@@ -1,0 +1,683 @@
+use crate::core::model_manager::{model_detail, validate_deployable};
+use crate::core::paths::AppPaths;
+use crate::core::process_manager::{
+    api_base_url, connect_host, log_path_for, LaunchSpec, ProcessManager,
+};
+use crate::core::runtime_manager::RuntimeManager;
+use crate::core::security::{protect_secret, unprotect_secret};
+use crate::database::Database;
+use crate::error::{AppError, AppResult};
+use crate::models::{
+    Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, RuntimeType, ServiceType,
+    SystemInfo,
+};
+use std::net::{IpAddr, TcpListener};
+use std::os::windows::process::CommandExt;
+use std::process::Command;
+use std::sync::{Arc, RwLock};
+
+pub struct DeploymentManager {
+    pub db: Arc<Database>,
+    pub processes: Arc<ProcessManager>,
+    pub runtime: Arc<RuntimeManager>,
+    pub hardware: Arc<RwLock<SystemInfo>>,
+    pub paths: AppPaths,
+}
+
+impl DeploymentManager {
+    pub fn new(
+        db: Arc<Database>,
+        processes: Arc<ProcessManager>,
+        runtime: Arc<RuntimeManager>,
+        hardware: Arc<RwLock<SystemInfo>>,
+        paths: AppPaths,
+    ) -> Self {
+        Self {
+            db,
+            processes,
+            runtime,
+            hardware,
+            paths,
+        }
+    }
+
+    pub fn list(&self) -> AppResult<Vec<DeploymentView>> {
+        let deployments = self.db.deployments()?;
+        deployments
+            .into_iter()
+            .map(|deployment| self.view(deployment))
+            .collect()
+    }
+
+    pub fn get_view(&self, id: &str) -> AppResult<DeploymentView> {
+        let deployment = self
+            .db
+            .deployment(id)?
+            .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
+        self.view(deployment)
+    }
+
+    pub fn create(&self, input: &DeploymentInput) -> AppResult<DeploymentView> {
+        let input = self.normalize_input(input)?;
+        self.validate_input(&input)?;
+        let api_key = self.new_api_key(&input)?;
+        let deployment =
+            self.db
+                .create_deployment(&input, self.runtime.pinned_version(), api_key)?;
+        self.view(deployment)
+    }
+
+    pub fn update(&self, id: &str, input: &DeploymentInput) -> AppResult<DeploymentView> {
+        if self.processes.status(id).is_active() {
+            return Err(AppError::new(
+                "deployment_active",
+                "Stop the deployment before changing its configuration.",
+            ));
+        }
+        let input = self.normalize_input(input)?;
+        let existing_key = self.db.deployment_api_key(id)?;
+        self.validate_input(&input)?;
+        let api_key_change = self.update_api_key(&input, existing_key)?;
+        let deployment =
+            self.db
+                .update_deployment(id, &input, self.runtime.pinned_version(), api_key_change)?;
+        self.view(deployment)
+    }
+
+    fn normalize_input(&self, input: &DeploymentInput) -> AppResult<DeploymentInput> {
+        let mut normalized = input.clone();
+        if normalized.service_type != ServiceType::Chat {
+            if let Some(model) = self.db.model(&normalized.model_id)? {
+                let detail = model_detail(&self.db, &model.id)?;
+                if let Some(context) = detail.gguf.as_ref().and_then(|gguf| gguf.context_length) {
+                    normalized.context_size = context.min(u32::MAX as u64) as u32;
+                }
+            }
+        }
+        Ok(normalized)
+    }
+
+    pub fn delete(&self, id: &str) -> AppResult<()> {
+        if self.processes.status(id).is_active() {
+            return Err(AppError::new(
+                "deployment_active",
+                "Stop the deployment before deleting it.",
+            ));
+        }
+        self.db.delete_deployment(id)?;
+        self.processes.remove(id);
+        let log_path = log_path_for(&self.paths.deployment_logs_dir, id);
+        let _ = std::fs::remove_file(log_path);
+        Ok(())
+    }
+
+    pub fn start_with_handle(&self, app: &tauri::AppHandle, id: &str) -> AppResult<DeploymentView> {
+        let deployment = self
+            .db
+            .deployment(id)?
+            .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
+        if self.processes.status(id).is_active() {
+            return Err(AppError::new(
+                "deployment_already_active",
+                "This deployment is already starting or running.",
+            ));
+        }
+        let model = self.db.model(&deployment.model_id)?.ok_or_else(|| {
+            AppError::new("model_not_found", "The deployment's model was not found.")
+        })?;
+        validate_deployable(&model)?;
+        let detail = model_detail(&self.db, &model.id)?;
+        if detail.shards.iter().any(|shard| !shard.exists) {
+            return Err(AppError::new(
+                "model_incomplete",
+                "One or more model shard files are missing. The deployment cannot be started.",
+            ));
+        }
+
+        let runtime = self.runtime.validate(deployment.runtime_type);
+        if !runtime.available {
+            let mut message = format!(
+                "The {} Runtime is not available or incomplete.",
+                deployment.runtime_type
+            );
+            if let Some(error) = &runtime.error {
+                message = error.clone();
+            }
+            return Err(
+                AppError::new("runtime_unavailable", message).with_details(format!(
+                    "Runtime path: {}\nMissing files: {}\nMissing dependencies: {}",
+                    runtime.path,
+                    runtime.missing_files.join(", "),
+                    runtime.missing_dependencies.join(", ")
+                )),
+            );
+        }
+        if deployment.runtime_type == RuntimeType::Cuda {
+            let hardware = self.hardware.read().unwrap();
+            if !hardware.cuda.available {
+                return Err(AppError::new(
+                    "cuda_unavailable",
+                    "CUDA was selected but no usable NVIDIA GPU / driver was detected. Switch this deployment to the CPU Runtime.",
+                )
+                .with_details(
+                    hardware
+                        .cuda
+                        .error
+                        .clone()
+                        .unwrap_or_else(|| "nvidia-smi did not report a CUDA-capable device.".into()),
+                ));
+            }
+        }
+        if deployment.runtime_type == RuntimeType::Cpu && deployment.gpu_layers != 0 {
+            return Err(AppError::new(
+                "invalid_gpu_layers",
+                "GPU layers must be 0 for the CPU Runtime.",
+            ));
+        }
+        ensure_port_available(&deployment.host, deployment.port)?;
+
+        let api_key = if deployment.api_key_enabled {
+            match self.db.deployment_api_key(id)? {
+                Some(blob) => Some(unprotect_secret(&blob)?),
+                None => {
+                    return Err(AppError::new(
+                        "api_key_missing",
+                        "API key authentication is enabled but no API key is stored. Edit the deployment and set one.",
+                    ))
+                }
+            }
+        } else {
+            None
+        };
+
+        let alias = format!("inferdeck-{}", deployment.id);
+        let api_key_file = if let Some(key) = api_key.as_deref() {
+            let directory = self.paths.cache_dir.join("api-keys");
+            std::fs::create_dir_all(&directory)?;
+            let path = directory.join(format!("{}.key", deployment.id));
+            std::fs::write(&path, key.as_bytes()).map_err(|err| {
+                AppError::new(
+                    "api_key_write_failed",
+                    format!("Unable to prepare the API key file: {err}"),
+                )
+            })?;
+            Some(path)
+        } else {
+            None
+        };
+        let args = build_server_args(&deployment, &model.path, &alias, api_key_file.as_deref());
+        let spec = LaunchSpec {
+            deployment_id: deployment.id.clone(),
+            executable: self.runtime.server_path(deployment.runtime_type),
+            args,
+            working_dir: self.runtime.build_dir(deployment.runtime_type),
+            log_path: log_path_for(&self.paths.deployment_logs_dir, &deployment.id),
+            host: deployment.host.clone(),
+            port: deployment.port,
+            context_size: deployment.context_size,
+            service_type: deployment.service_type,
+            alias,
+            api_key,
+            api_key_file,
+        };
+        self.processes.launch(app, spec)?;
+        self.view(deployment)
+    }
+    pub fn stop(&self, id: &str) -> AppResult<DeploymentView> {
+        self.processes.stop(id)?;
+        self.get_view(id)
+    }
+
+    pub fn restart_with_handle(
+        &self,
+        app: &tauri::AppHandle,
+        id: &str,
+    ) -> AppResult<DeploymentView> {
+        self.processes.stop(id)?;
+        self.start_with_handle(app, id)
+    }
+
+    pub fn api_info(&self, id: &str) -> AppResult<DeploymentApiInfo> {
+        let deployment = self
+            .db
+            .deployment(id)?
+            .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
+        Ok(DeploymentApiInfo {
+            deployment_id: deployment.id.clone(),
+            base_url: api_base_url(&deployment.host, deployment.port),
+            api_key_enabled: deployment.api_key_enabled,
+            model_alias: format!("inferdeck-{}", deployment.id),
+            service_type: deployment.service_type,
+            status: self.processes.status(id),
+        })
+    }
+
+    fn view(&self, deployment: Deployment) -> AppResult<DeploymentView> {
+        let model = self.db.model(&deployment.model_id)?;
+        let api_key_set = self.db.deployment_api_key_set(&deployment.id)?;
+        let embedding_dimension = if deployment.service_type == ServiceType::Embedding {
+            model
+                .as_ref()
+                .and_then(|model| {
+                    crate::core::gguf_parser::parse_gguf(std::path::Path::new(&model.path)).ok()
+                })
+                .and_then(|info| info.embedding_length)
+        } else {
+            None
+        };
+        let mut runtime = self.processes.runtime(&deployment.id);
+        runtime.api_base_url = Some(api_base_url(&deployment.host, deployment.port));
+        if runtime.model_alias.is_none() {
+            runtime.model_alias = Some(format!("inferdeck-{}", deployment.id));
+        }
+        if runtime.started_at.is_none() {
+            runtime.server_context_size = Some(deployment.context_size as u64);
+        }
+        Ok(DeploymentView {
+            model_name: model.as_ref().map(|model| model.name.clone()),
+            model_path: model.as_ref().map(|model| model.path.clone()),
+            model_status: model.as_ref().map(|model| model.status),
+            config: deployment,
+            runtime,
+            api_key_set,
+            embedding_dimension,
+        })
+    }
+
+    fn validate_input(&self, input: &DeploymentInput) -> AppResult<()> {
+        if input.name.trim().is_empty() {
+            return Err(AppError::new(
+                "invalid_name",
+                "Deployment name cannot be empty.",
+            ));
+        }
+        if input.name.chars().count() > 80 {
+            return Err(AppError::new(
+                "invalid_name",
+                "Deployment name must be 80 characters or fewer.",
+            ));
+        }
+        if self.db.model(&input.model_id)?.is_none() {
+            return Err(AppError::new(
+                "model_not_found",
+                "Select a model that exists in the model library.",
+            ));
+        }
+        validate_host(&input.host)?;
+        if !(1024..=65535).contains(&input.port) {
+            return Err(AppError::new(
+                "invalid_port",
+                "Port must be between 1024 and 65535.",
+            ));
+        }
+        if input.service_type == ServiceType::Chat
+            && !(256..=1_048_576).contains(&input.context_size)
+        {
+            return Err(AppError::new(
+                "invalid_context",
+                "Context size must be between 256 and 1,048,576.",
+            ));
+        }
+        if input.batch_size == 0 || input.batch_size > 65_536 {
+            return Err(AppError::new(
+                "invalid_batch",
+                "Batch size must be between 1 and 65,536.",
+            ));
+        }
+        if input.gpu_layers < -1 || input.gpu_layers > 512 {
+            return Err(AppError::new(
+                "invalid_gpu_layers",
+                "GPU layers must be -1 (Auto) or between 0 and 512.",
+            ));
+        }
+        if input.threads < 0 || input.threads > 256 {
+            return Err(AppError::new(
+                "invalid_threads",
+                "Threads must be 0 (Auto) or between 1 and 256.",
+            ));
+        }
+        if input.runtime_type == RuntimeType::Cpu && input.gpu_layers != 0 {
+            return Err(AppError::new(
+                "invalid_gpu_layers",
+                "CPU deployments must use 0 GPU layers.",
+            ));
+        }
+        if input.runtime_type == RuntimeType::Cuda && input.gpu_layers > 512 {
+            return Err(AppError::new(
+                "invalid_gpu_layers",
+                "GPU layers cannot exceed 512.",
+            ));
+        }
+        Ok(())
+    }
+
+    fn new_api_key(&self, input: &DeploymentInput) -> AppResult<Option<Vec<u8>>> {
+        if !input.api_key_enabled {
+            return Ok(None);
+        }
+        Ok(Some(protect_secret(&generate_api_key())?))
+    }
+
+    fn update_api_key(
+        &self,
+        input: &DeploymentInput,
+        existing: Option<Vec<u8>>,
+    ) -> AppResult<Option<Option<Vec<u8>>>> {
+        if !input.api_key_enabled {
+            return Ok(Some(None));
+        }
+        if existing.is_some() {
+            // Keep an already-generated key when editing unrelated settings.
+            return Ok(None);
+        }
+        Ok(Some(Some(protect_secret(&generate_api_key())?)))
+    }
+}
+
+fn generate_api_key() -> String {
+    format!(
+        "sk-inferdeck-{}{}",
+        uuid::Uuid::new_v4().simple(),
+        uuid::Uuid::new_v4().simple()
+    )
+}
+
+pub fn build_server_args(
+    deployment: &Deployment,
+    model_path: &str,
+    alias: &str,
+    api_key_file: Option<&std::path::Path>,
+) -> Vec<String> {
+    let mut args = vec![
+        "-m".into(),
+        model_path.to_string(),
+        "--host".into(),
+        deployment.host.clone(),
+        "--port".into(),
+        deployment.port.to_string(),
+        "-b".into(),
+        deployment.batch_size.to_string(),
+        "-fa".into(),
+        deployment.flash_attention.as_arg().into(),
+        "--parallel".into(),
+        "1".into(),
+        "--alias".into(),
+        alias.to_string(),
+        "--no-webui".into(),
+        "--metrics".into(),
+    ];
+    // Chat context is a user-facing setting. Embedding/rerank context is fixed by
+    // the model weights, so we deliberately let llama.cpp load it from the GGUF.
+    if deployment.service_type == ServiceType::Chat {
+        args.push("-c".into());
+        args.push(deployment.context_size.to_string());
+    }
+    match deployment.runtime_type {
+        RuntimeType::Cpu => {
+            args.push("-ngl".into());
+            args.push("0".into());
+        }
+        RuntimeType::Cuda => {
+            args.push("-ngl".into());
+            args.push(if deployment.gpu_layers < 0 {
+                "auto".into()
+            } else {
+                deployment.gpu_layers.to_string()
+            });
+        }
+    }
+    match deployment.service_type {
+        ServiceType::Chat => {}
+        ServiceType::Embedding => args.push("--embeddings".into()),
+        ServiceType::Rerank => args.push("--reranking".into()),
+    }
+    if deployment.threads > 0 {
+        args.push("-t".into());
+        args.push(deployment.threads.to_string());
+    }
+    if let Some(path) = api_key_file {
+        args.push("--api-key-file".into());
+        args.push(path.display().to_string());
+    }
+    args
+}
+
+pub fn validate_host(host: &str) -> AppResult<()> {
+    let host = host.trim();
+    if host.is_empty() {
+        return Err(AppError::new(
+            "invalid_host",
+            "Listen host cannot be empty.",
+        ));
+    }
+    if host.eq_ignore_ascii_case("localhost") {
+        return Ok(());
+    }
+    if host.parse::<IpAddr>().is_ok() {
+        return Ok(());
+    }
+    Err(AppError::new(
+        "invalid_host",
+        "Listen host must be an IP address or localhost.",
+    ))
+}
+
+pub fn ensure_port_available(host: &str, port: u16) -> AppResult<()> {
+    let host = connect_host(host);
+    let address = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    };
+    match TcpListener::bind(&address) {
+        Ok(listener) => {
+            drop(listener);
+            Ok(())
+        }
+        Err(err) => Err(AppError::new(
+            "port_unavailable",
+            format!("Port {port} is not available on {host}."),
+        )
+        .with_details(err.to_string())),
+    }
+}
+
+/// Find a free TCP port starting at `preferred`. This is used when creating a new
+/// deployment so multiple services can coexist without manual port hunting.
+pub fn find_available_port(host: &str, preferred: u16) -> AppResult<u16> {
+    let start = preferred.clamp(1024, 65535);
+    let host = connect_host(host);
+    for offset in 0..=200u16 {
+        let Some(port) = start.checked_add(offset) else {
+            break;
+        };
+        let address = if host.contains(':') && !host.starts_with('[') {
+            format!("[{host}]:{port}")
+        } else {
+            format!("{host}:{port}")
+        };
+        if let Ok(listener) = TcpListener::bind(&address) {
+            drop(listener);
+            return Ok(port);
+        }
+    }
+    Err(AppError::new(
+        "no_port_available",
+        format!("No free port was found near {preferred} on {host}."),
+    ))
+}
+
+/// Detect llama-server processes left behind by a previous InferDeck crash.
+/// Only processes whose command line contains our unique deployment alias are terminated.
+pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
+    let pids = match db.last_pids() {
+        Ok(pids) if !pids.is_empty() => pids,
+        _ => return,
+    };
+    let processes = match query_llama_processes() {
+        Ok(processes) => processes,
+        Err(err) => {
+            append_app_log(
+                paths,
+                &format!("Orphan cleanup skipped: unable to query processes: {err}"),
+            );
+            for (id, _) in pids {
+                let _ = db.set_deployment_pid(&id, None);
+            }
+            return;
+        }
+    };
+    for (id, pid) in pids {
+        let alias = format!("inferdeck-{id}");
+        if let Some((_, command_line)) = processes.iter().find(|(process_id, _)| *process_id == pid)
+        {
+            if command_line
+                .as_deref()
+                .map(|line| {
+                    line.to_ascii_lowercase()
+                        .contains(&alias.to_ascii_lowercase())
+                })
+                .unwrap_or(false)
+            {
+                let output = Command::new("taskkill")
+                    .args(["/PID", &pid.to_string(), "/F", "/T"])
+                    .creation_flags(0x0800_0000)
+                    .output();
+                append_app_log(
+                    paths,
+                    &format!(
+                        "Removed orphan llama-server PID {pid} for deployment {id}: {}",
+                        output.map(|out| out.status.success()).unwrap_or(false)
+                    ),
+                );
+            }
+        }
+        let _ = db.set_deployment_pid(&id, None);
+    }
+}
+
+#[allow(non_snake_case)]
+#[derive(Debug, serde::Deserialize)]
+struct Win32Process {
+    #[serde(rename = "ProcessId")]
+    process_id: u32,
+    #[serde(rename = "CommandLine")]
+    command_line: Option<String>,
+}
+
+fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
+    let connection = wmi::WMIConnection::new().map_err(|err| err.to_string())?;
+    let rows: Vec<Win32Process> = connection
+        .raw_query(
+            "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'llama-server.exe'",
+        )
+        .map_err(|err| err.to_string())?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.process_id, row.command_line))
+        .collect())
+}
+
+fn append_app_log(paths: &AppPaths, message: &str) {
+    use std::io::Write;
+    let path = paths.logs_dir.join("app.log");
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(file, "[{}] {message}", crate::database::now_rfc3339());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{Deployment, FlashAttention, ServiceType};
+
+    fn deployment() -> Deployment {
+        Deployment {
+            id: "abc".into(),
+            name: "Test".into(),
+            model_id: "model".into(),
+            runtime_type: RuntimeType::Cuda,
+            runtime_version: "b12921".into(),
+            service_type: ServiceType::Chat,
+            host: "127.0.0.1".into(),
+            port: 8080,
+            context_size: 8192,
+            gpu_layers: 20,
+            threads: 0,
+            batch_size: 512,
+            flash_attention: FlashAttention::Auto,
+            api_key_enabled: true,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn builds_independent_arguments() {
+        let args = build_server_args(
+            &deployment(),
+            "C:\\Models\\a b.gguf",
+            "inferdeck-abc",
+            Some(std::path::Path::new("C:\\Temp\\key.txt")),
+        );
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["-m", "C:\\Models\\a b.gguf"]));
+        assert!(args.windows(2).any(|pair| pair == ["-ngl", "20"]));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["--api-key-file", "C:\\Temp\\key.txt"]));
+        assert!(args.windows(2).any(|pair| pair == ["-c", "8192"]));
+        assert!(!args.iter().any(|arg| arg.contains("llama-server.exe -m")));
+    }
+
+    #[test]
+    fn cpu_uses_zero_gpu_layers() {
+        let mut config = deployment();
+        config.runtime_type = RuntimeType::Cpu;
+        config.gpu_layers = 0;
+        let args = build_server_args(&config, "model.gguf", "alias", None);
+        assert!(args.windows(2).any(|pair| pair == ["-ngl", "0"]));
+    }
+
+    #[test]
+    fn rejects_hostnames_other_than_localhost() {
+        assert!(validate_host("127.0.0.1").is_ok());
+        assert!(validate_host("localhost").is_ok());
+        assert!(validate_host("0.0.0.0").is_ok());
+        assert!(validate_host("example.com").is_err());
+    }
+
+    #[test]
+    fn embedding_service_enables_embedding_endpoint() {
+        let mut config = deployment();
+        config.service_type = ServiceType::Embedding;
+        let args = build_server_args(&config, "embed.gguf", "alias", None);
+        assert!(args.contains(&"--embeddings".to_string()));
+        assert!(!args.contains(&"--reranking".to_string()));
+        assert!(!args.contains(&"-c".to_string()));
+    }
+
+    #[test]
+    fn rerank_service_enables_rerank_endpoint() {
+        let mut config = deployment();
+        config.service_type = ServiceType::Rerank;
+        let args = build_server_args(&config, "rerank.gguf", "alias", None);
+        assert!(args.contains(&"--reranking".to_string()));
+        assert!(!args.contains(&"--embeddings".to_string()));
+        assert!(!args.contains(&"-c".to_string()));
+    }
+
+    #[test]
+    fn generates_unique_api_keys() {
+        let first = generate_api_key();
+        let second = generate_api_key();
+        assert!(first.starts_with("sk-inferdeck-"));
+        assert!(first.len() > 40);
+        assert_ne!(first, second);
+    }
+}
