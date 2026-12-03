@@ -1,0 +1,46 @@
+{
+  "runtime": "llama.cpp",
+  "pinnedVersion": "b12921",
+  "llamaCppVersion": "1.1.0-dev (build 12921, commit 08dc1cea9)",
+  "releasedAt": "2026-12-02",
+  "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b12921",
+  "license": "MIT",
+  "builds": {
+    "cpu": {
+      "archive": "llama-b12921-bin-win-cpu-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-win-cpu-x64.zip",
+      "sha256": "808655544475B6902463826516D6A7095E1C6F5CF10F13407DC73396006A5687",
+      "sizeBytes": 25565632
+    },
+    "cuda": {
+      "archive": "llama-b12921-bin-win-cuda-13.5-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-win-cuda-13.5-x64.zip",
+      "sha256": "DD5D768D35B606C438358D734BC8088946074D53AA07CC313FFFB3C876F67238",
+      "cudartArchive": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "cudartUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "cudartSha256": "C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA",
+      "cudartSizeBytes": 426314199,
+      "note": "The CUDA build requires the matching cudart archive. Both archives are extracted into the cuda runtime directory. NVIDIA display drivers are never redistributed."
+    }
+  },
+  "requiredFiles": {
+    "common": [
+      "llama-server.exe",
+      "llama-server-impl.dll",
+      "llama-common.dll",
+      "llama.dll",
+      "ggml.dll",
+      "ggml-base.dll",
+      "libomp.dll"
+    ],
+    "cpuPatterns": ["ggml-cpu-*.dll"],
+    "cudaPatterns": ["ggml-cuda.dll", "cudart64_*.dll", "cublas64_*.dll", "cublasLt64_*.dll"],
+    "cudaOptionalPatterns": ["cudart64_*.dll"]
+  },
+  "packaging": {
+    "cpuDirectory": "src-tauri/resources/runtime/llama.cpp/cpu",
+    "cudaDirectory": "src-tauri/resources/runtime/llama.cpp/cuda",
+    "fetchScript": "scripts/fetch-runtime.ps1",
+    "documentation": "docs/runtime-packaging.md"
+  }
+}
