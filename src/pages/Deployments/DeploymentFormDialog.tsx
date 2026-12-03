@@ -1,0 +1,683 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Boxes,
+  Cpu,
+  Gauge,
+  ListFilter,
+  Loader2,
+  LockKeyhole,
+  MessageSquareText,
+  RefreshCw,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import type {
+  DeploymentInput,
+  DeploymentView,
+  GpuLayerRecommendation,
+  RuntimeType,
+  ServiceType,
+} from "@/types";
+import { useAppStore } from "@/app/store/useAppStore";
+import { toast } from "@/app/store/useToastStore";
+import { useI18n } from "@/i18n/useI18n";
+import { normalizeError } from "@/utils/errors";
+import { formatBytes } from "@/utils/format";
+import { createDeployment, getAvailablePort, updateDeployment } from "@/services/deployments";
+import { getModelDetail } from "@/services/models";
+import { getGpuLayerRecommendation } from "@/services/runtime";
+import { Dialog } from "@/components/common/Dialog";
+import { Button } from "@/components/common/Button";
+import { Field, Input, Select } from "@/components/common/Input";
+import { Switch } from "@/components/common/Switch";
+import { Badge } from "@/components/common/Badge";
+
+const emptyForm: DeploymentInput = {
+  name: "",
+  modelId: "",
+  runtimeType: "cpu",
+  serviceType: "chat",
+  host: "127.0.0.1",
+  port: 8080,
+  contextSize: 8192,
+  gpuLayers: 0,
+  threads: 0,
+  batchSize: 512,
+  flashAttention: "auto",
+  apiKeyEnabled: false,
+};
+
+export function DeploymentFormDialog({
+  open,
+  onClose,
+  deployment,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  deployment?: DeploymentView | null;
+  onSaved?: (deployment: DeploymentView) => void;
+}) {
+  const { t } = useI18n();
+  const models = useAppStore((state) => state.models);
+  const settings = useAppStore((state) => state.settings);
+  const runtime = useAppStore((state) => state.runtime);
+  const hardware = useAppStore((state) => state.hardware);
+  const upsertDeployment = useAppStore((state) => state.upsertDeployment);
+  const [form, setForm] = useState<DeploymentInput>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [recommendation, setRecommendation] = useState<GpuLayerRecommendation | null>(null);
+  const [recommending, setRecommending] = useState(false);
+  const [findingPort, setFindingPort] = useState(false);
+  const [nativeContext, setNativeContext] = useState<number | null>(null);
+  const [nativeDimension, setNativeDimension] = useState<number | null>(null);
+  const editing = Boolean(deployment);
+
+  const availableModels = useMemo(
+    () => models.filter((model) => model.status === "valid" || model.id === deployment?.modelId),
+    [models, deployment?.modelId],
+  );
+  const cudaAvailable =
+    Boolean(runtime?.cuda.available) && Boolean(hardware?.cuda.available);
+  const selectedModel = models.find((model) => model.id === form.modelId);
+  const looksLikeReranker = /rerank/i.test(
+    `${selectedModel?.name ?? ""} ${selectedModel?.path ?? ""}`,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    setRecommendation(null);
+    if (deployment) {
+      setForm({
+        name: deployment.name,
+        modelId: deployment.modelId,
+        runtimeType: deployment.runtimeType,
+        serviceType: deployment.serviceType,
+        host: deployment.host,
+        port: deployment.port,
+        contextSize: deployment.contextSize,
+        gpuLayers: deployment.gpuLayers,
+        threads: deployment.threads,
+        batchSize: deployment.batchSize,
+        flashAttention: deployment.flashAttention,
+        apiKeyEnabled: deployment.apiKeyEnabled,
+      });
+    } else {
+      const useCuda = cudaAvailable;
+      setForm({
+        ...emptyForm,
+        host: settings?.defaultHost ?? "127.0.0.1",
+        port: settings?.defaultPort ?? 8080,
+        contextSize: settings?.defaultContextSize ?? 8192,
+        modelId: availableModels[0]?.id ?? "",
+        name: availableModels[0]?.name ?? "",
+        gpuLayers: useCuda ? -1 : 0,
+        runtimeType: useCuda ? "cuda" : "cpu",
+        serviceType: "chat",
+        apiKeyEnabled: false,
+      });
+    }
+  }, [open, deployment, settings, availableModels, cudaAvailable]);
+
+  useEffect(() => {
+    if (!open || deployment) return;
+    let cancelled = false;
+    const host = settings?.defaultHost ?? "127.0.0.1";
+    const preferred = settings?.defaultPort ?? 8080;
+    getAvailablePort(host, preferred)
+      .then((port) => {
+        if (cancelled) return;
+        setForm((current) =>
+          current.port === preferred ? { ...current, port } : current,
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, deployment, settings?.defaultHost, settings?.defaultPort]);
+
+  useEffect(() => {
+    if (!open || !form.modelId) {
+      setNativeContext(null);
+      setNativeDimension(null);
+      return;
+    }
+    let cancelled = false;
+    getModelDetail(form.modelId)
+      .then((detail) => {
+        if (cancelled) return;
+        const context = detail.gguf?.contextLength
+          ? Number(detail.gguf.contextLength)
+          : null;
+        const dimension = detail.gguf?.embeddingLength
+          ? Number(detail.gguf.embeddingLength)
+          : null;
+        setNativeContext(context);
+        setNativeDimension(dimension);
+        if (context && form.serviceType !== "chat") {
+          setForm((current) =>
+            current.modelId === form.modelId && current.serviceType !== "chat"
+              ? { ...current, contextSize: context }
+              : current,
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNativeContext(null);
+          setNativeDimension(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, form.modelId]);
+
+  useEffect(() => {
+    if (!open || form.runtimeType !== "cuda" || !form.modelId) return;
+    let cancelled = false;
+    setRecommending(true);
+    getGpuLayerRecommendation(form.modelId, form.contextSize)
+      .then((result) => {
+        if (cancelled) return;
+        setRecommendation(result);
+        if (!editing && result.recommendedLayers >= 0) {
+          setForm((current) =>
+            current.modelId === form.modelId
+              ? { ...current, gpuLayers: result.recommendedLayers }
+              : current,
+          );
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setRecommending(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, form.runtimeType, form.modelId, form.contextSize, editing]);
+
+  const update = <K extends keyof DeploymentInput>(key: K, value: DeploymentInput[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const findPort = async () => {
+    setFindingPort(true);
+    try {
+      const port = await getAvailablePort(form.host, form.port);
+      update("port", port);
+    } catch (err) {
+      toast.error(t("errors.actionFailed"), normalizeError(err).message);
+    } finally {
+      setFindingPort(false);
+    }
+  };
+
+  const changeServiceType = (serviceType: ServiceType) => {
+    setForm((current) => ({
+      ...current,
+      serviceType,
+      contextSize:
+        serviceType !== "chat" && nativeContext ? nativeContext : current.contextSize,
+    }));
+  };
+
+  const loadRecommendation = async (runtimeType: RuntimeType = form.runtimeType) => {
+    if (runtimeType !== "cuda" || !form.modelId) {
+      setRecommendation(null);
+      return;
+    }
+    setRecommending(true);
+    try {
+      const result = await getGpuLayerRecommendation(form.modelId, form.contextSize);
+      setRecommendation(result);
+      if (result.recommendedLayers >= 0) {
+        setForm((current) => ({ ...current, gpuLayers: result.recommendedLayers }));
+      }
+    } catch (err) {
+      toast.error(t("deployments.recommendFailed"), normalizeError(err).message);
+    } finally {
+      setRecommending(false);
+    }
+  };
+
+  const onRuntimeChange = (runtimeType: RuntimeType) => {
+    setForm((current) => ({
+      ...current,
+      runtimeType,
+      gpuLayers: runtimeType === "cpu" ? 0 : -1,
+    }));
+    if (runtimeType === "cpu") {
+      setRecommendation(null);
+    }
+  };
+
+  const onModelChange = (modelId: string) => {
+    const model = models.find((item) => item.id === modelId);
+    setForm((current) => ({
+      ...current,
+      modelId,
+      name:
+        !editing && (!current.name.trim() || availableModels.some((item) => item.name === current.name))
+          ? model?.name ?? current.name
+          : current.name,
+    }));
+    setRecommendation(null);
+  };
+
+  const save = async () => {
+    setError(null);
+    if (!form.modelId) {
+      setError(t("deployments.modelRequired"));
+      return;
+    }
+    if (!form.name.trim()) {
+      setError(t("errors.actionFailed"));
+      return;
+    }
+    if (form.port < 1024 || form.port > 65535) {
+      setError(t("deployments.portHint"));
+      return;
+    }
+    if (form.serviceType === "chat" && form.contextSize < 256) {
+      setError(t("deployments.contextHint"));
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload: DeploymentInput = {
+        ...form,
+        name: form.name.trim(),
+      };
+      const saved = deployment
+        ? await updateDeployment(deployment.id, payload)
+        : await createDeployment(payload);
+      upsertDeployment(saved);
+      toast.success(
+        editing ? t("deployments.updated") : t("toast.deploymentCreated"),
+        saved.name,
+      );
+      if (form.apiKeyEnabled && !deployment?.apiKeySet) {
+        toast.info(
+          t("deployments.apiKeyGeneratedToast"),
+          t("deployments.apiKeyGeneratedHint"),
+        );
+      }
+      onSaved?.(saved);
+      onClose();
+    } catch (err) {
+      setError(normalizeError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={editing ? t("deployments.editTitle") : t("deployments.newTitle")}
+      description={t("deployments.subtitle")}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={save}
+            loading={saving}
+            disabled={availableModels.length === 0}
+          >
+            {editing ? t("common.save") : t("common.create")}
+          </Button>
+        </>
+      }
+    >
+      {availableModels.length === 0 ? (
+        <div className="rounded-lg border border-warning/25 bg-warning/5 p-4 text-sm text-warning">
+          {t("deployments.noModel")}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("deployments.name")} className="sm:col-span-2">
+              <Input
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+                placeholder={selectedModel?.name ?? "My local server"}
+              />
+            </Field>
+
+            <Field label={t("deployments.model")} className="sm:col-span-2">
+              <Select
+                value={form.modelId}
+                onChange={(event) => onModelChange(event.target.value)}
+              >
+                {availableModels.map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {model.name} · {model.quantization ?? model.format} · {formatBytes(model.size)}
+                  </option>
+                ))}
+              </Select>
+              {selectedModel ? (
+                <p className="mt-1.5 truncate font-mono text-[10px] text-subtle" title={selectedModel.path}>
+                  {selectedModel.path}
+                </p>
+              ) : null}
+            </Field>
+
+            <Field
+              label={t("deployments.serviceType")}
+              hint={t("deployments.serviceTypeHint")}
+              className="sm:col-span-2"
+            >
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      value: "chat" as ServiceType,
+                      label: t("service.chat"),
+                      description: t("service.chatDesc"),
+                      icon: MessageSquareText,
+                    },
+                    {
+                      value: "embedding" as ServiceType,
+                      label: t("service.embedding"),
+                      description: t("service.embeddingDesc"),
+                      icon: Boxes,
+                    },
+                    {
+                      value: "rerank" as ServiceType,
+                      label: t("service.rerank"),
+                      description: t("service.rerankDesc"),
+                      icon: ListFilter,
+                    },
+                  ] as const
+                ).map((option) => {
+                  const Icon = option.icon;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => changeServiceType(option.value)}
+                      className={`flex flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors ${
+                        form.serviceType === option.value
+                          ? "border-accent/50 bg-accent/10"
+                          : "border-border bg-surface-1 hover:border-border-bright"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <Icon className="size-3.5 text-accent" />
+                        {option.label}
+                      </span>
+                      <span className="text-[10px] leading-relaxed text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+
+            {form.serviceType === "embedding" && looksLikeReranker ? (
+              <div className="sm:col-span-2 flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                {t("deployments.rerankerEmbeddingWarning")}
+              </div>
+            ) : null}
+
+            <Field label={t("deployments.runtime")}>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onRuntimeChange("cpu")}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                    form.runtimeType === "cpu"
+                      ? "border-accent/50 bg-accent/10 text-foreground"
+                      : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright"
+                  }`}
+                >
+                  <Cpu className="size-3.5" />
+                  CPU
+                </button>
+                <button
+                  type="button"
+                  onClick={() => cudaAvailable && onRuntimeChange("cuda")}
+                  disabled={!cudaAvailable}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    form.runtimeType === "cuda"
+                      ? "border-accent/50 bg-accent/10 text-foreground"
+                      : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright"
+                  }`}
+                >
+                  <Zap className="size-3.5" />
+                  CUDA
+                </button>
+              </div>
+              {!cudaAvailable ? (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-warning">
+                  {t("deployments.runtimeCudaUnavailable")}
+                </p>
+              ) : null}
+            </Field>
+
+            <Field label={t("deployments.port")} hint={t("deployments.portHint")}>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min={1024}
+                  max={65535}
+                  value={form.port}
+                  onChange={(event) => update("port", Number(event.target.value))}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => void findPort()}
+                  loading={findingPort}
+                  title={t("deployments.findPort")}
+                >
+                  {findingPort ? null : <RefreshCw className="size-4" />}
+                </Button>
+              </div>
+            </Field>
+
+            <Field label={t("deployments.host")}>
+              <Input
+                value={form.host}
+                onChange={(event) => update("host", event.target.value)}
+                placeholder="127.0.0.1"
+              />
+            </Field>
+
+            <Field
+              label={t("deployments.context")}
+              hint={
+                form.serviceType === "chat"
+                  ? t("deployments.contextHint")
+                  : t("deployments.contextFixedHint")
+              }
+            >
+              {form.serviceType === "chat" ? (
+                <Input
+                  type="number"
+                  min={256}
+                  max={1048576}
+                  value={form.contextSize}
+                  onChange={(event) => update("contextSize", Number(event.target.value))}
+                />
+              ) : (
+                <div className="flex h-9.5 items-center justify-between rounded-lg border border-border bg-surface-2 px-3 text-sm">
+                  <span className="text-foreground">
+                    {nativeContext
+                      ? t("deployments.contextModelValue", {
+                          tokens: nativeContext.toLocaleString(),
+                        })
+                      : t("deployments.contextModelUnknown")}
+                  </span>
+                  <Badge variant="muted">{t("deployments.contextFixed")}</Badge>
+                </div>
+              )}
+            </Field>
+
+            {form.serviceType === "embedding" ? (
+              <Field
+                label={t("deployments.dimensions")}
+                hint={t("deployments.dimensionsHint")}
+              >
+                <div className="flex h-9.5 items-center justify-between rounded-lg border border-border bg-surface-2 px-3 text-sm">
+                  <span className="font-mono text-foreground">
+                    {nativeDimension ?? t("common.na")}
+                  </span>
+                  <Badge variant="muted">{t("deployments.contextFixed")}</Badge>
+                </div>
+              </Field>
+            ) : null}
+
+            <Field
+              label={t("deployments.gpuLayers")}
+              hint={t("deployments.gpuHint")}
+            >
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min={-1}
+                  max={512}
+                  disabled={form.runtimeType === "cpu"}
+                  value={form.gpuLayers}
+                  onChange={(event) => update("gpuLayers", Number(event.target.value))}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  disabled={form.runtimeType !== "cuda" || !form.modelId || recommending}
+                  onClick={() => void loadRecommendation()}
+                  title={t("deployments.gpuRecommend")}
+                >
+                  {recommending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Gauge className="size-4" />
+                  )}
+                </Button>
+              </div>
+            </Field>
+
+            <Field label={t("deployments.threads")} hint={t("deployments.threadsHint")}>
+              <Input
+                type="number"
+                min={0}
+                max={256}
+                value={form.threads}
+                onChange={(event) => update("threads", Number(event.target.value))}
+              />
+            </Field>
+
+            <Field label={t("deployments.batch")}>
+              <Input
+                type="number"
+                min={1}
+                max={65536}
+                value={form.batchSize}
+                onChange={(event) => update("batchSize", Number(event.target.value))}
+              />
+            </Field>
+
+            <Field label={t("deployments.flashAttention")}>
+              <Select
+                value={form.flashAttention}
+                onChange={(event) =>
+                  update("flashAttention", event.target.value as DeploymentInput["flashAttention"])
+                }
+              >
+                <option value="auto">{t("deployments.flashAuto")}</option>
+                <option value="on">{t("deployments.flashOn")}</option>
+                <option value="off">{t("deployments.flashOff")}</option>
+              </Select>
+            </Field>
+          </div>
+
+          {form.host === "0.0.0.0" ? (
+            <div className="flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              {t("deployments.hostWarning")}
+            </div>
+          ) : null}
+
+          {recommendation ? (
+            <div className="rounded-lg border border-accent/20 bg-accent/5 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Sparkles className="size-3.5 text-accent" />
+                <span className="text-xs font-medium text-foreground">
+                  {t("deployments.recommendedLayers", {
+                    layers: recommendation.recommendedLayers === -1 ? t("common.auto") : recommendation.recommendedLayers,
+                  })}
+                </span>
+                {recommendation.totalLayers ? (
+                  <Badge variant="default">
+                    {t("deployments.totalLayers", { count: recommendation.totalLayers })}
+                  </Badge>
+                ) : null}
+                <Badge variant="info">
+                  {t("deployments.vramBudget", {
+                    size: formatBytes(recommendation.vramBudgetBytes),
+                  })}
+                </Badge>
+                {recommendation.estimated ? (
+                  <Badge variant="muted">{t("deployments.estimate")}</Badge>
+                ) : null}
+              </div>
+              {recommendation.notes.length ? (
+                <ul className="mt-2 space-y-1 text-[10px] leading-relaxed text-muted-foreground">
+                  {recommendation.notes.map((note, index) => (
+                    <li key={index}>· {note}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="rounded-lg border border-border bg-surface-1/50 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-start gap-2.5">
+                <LockKeyhole className="mt-0.5 size-4 text-subtle" />
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    {t("deployments.apiKeyEnable")}
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                    {deployment?.apiKeySet
+                      ? t("deployments.apiKeyExisting")
+                      : t("deployments.apiKeyAutoGenerate")}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={form.apiKeyEnabled}
+                onCheckedChange={(checked) => update("apiKeyEnabled", checked)}
+              />
+            </div>
+          </div>
+
+          {error ? (
+            <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-xs text-danger">
+              {error}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Dialog>
+  );
+}
