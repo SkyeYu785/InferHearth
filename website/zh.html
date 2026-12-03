@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InferHearth 炉边 — 本地 AI，就在炉边</title>
+    <meta
+      name="description"
+      content="InferHearth（炉边）是一款开源、本地优先的大模型部署与推理管理台。在 Windows 上运行、部署和监控本地 LLM，无需云端，没有 token 账单，也不用命令行。"
+    />
+    <meta name="theme-color" content="#070b10" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <link rel="alternate" hreflang="en" href="index.html" />
+    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+    <script>
+      document.documentElement.classList.add("js");
+      window.addEventListener("load", function () {
+        if (!window.__inferhearthReady) {
+          document.documentElement.classList.remove("js");
+        }
+      });
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="InferHearth 炉边 — 本地 AI，就在炉边" />
+    <meta
+      property="og:description"
+      content="在自己的机器上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。"
+    />
+    <meta property="og:image" content="assets/og.svg" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 12 9 5 9-5" />
+        <path d="m3 17 9 5 9-5" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+        <path d="M1 14h6M9 8h6M17 16h6" />
+      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24">
+        <path d="M3 12h4l3 8 4-16 3 8h4" />
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
+      </symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24">
+        <path d="M12 22v-5M9 7V2M15 7V2" />
+        <path d="M6 7h12v4a6 6 0 0 1-12 0V7Z" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
+        <path d="M3 5v14a2 2 0 0 0 2 2h15V7" />
+        <path d="M16 13h.01" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <rect x="7" y="7" width="10" height="10" rx="2" />
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-box" viewBox="0 0 24 24">
+        <path d="m21 8-9-5-9 5v8l9 5 9-5V8Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </symbol>
+      <symbol id="i-server" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="7" rx="2" />
+        <rect x="3" y="14" width="18" height="7" rx="2" />
+        <path d="M7 6.5h.01M7 17.5h.01" />
+      </symbol>
+    </svg>
+
+    <header class="site-header" id="site-header">
+      <nav class="nav container" aria-label="主导航">
+        <a class="brand" href="zh.html" aria-label="InferHearth 炉边首页">
+          <img src="assets/logo.svg" alt="" />
+          <span>InferHearth</span>
+        </a>
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="打开菜单"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <svg class="icon"><use href="#i-menu" /></svg>
+        </button>
+        <div class="nav-links" id="nav-links">
+          <a href="#why">为什么本地</a>
+          <a href="#features">功能</a>
+          <a href="#start">快速开始</a>
+          <a href="download.html">下载</a>
+          <a href="index.html" hreflang="en">EN</a>
+          <a class="nav-cta" data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub ↗</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero container">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="dot"></span> 开源 · MIT · Windows x64</div>
+          <h1>本地 AI，<br /><span class="gradient">就在炉边。</span></h1>
+          <p class="lede">
+            在自己的机器上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。
+          </p>
+          <p class="hero-cn">InferHearth · Local AI, by your hearth.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+              <svg class="icon"><use href="#i-download" /></svg>
+              下载 Windows 版
+            </a>
+            <a class="btn btn-ghost" data-repo href="https://github.com/SkyeYu785/InferHearth">
+              在 GitHub 查看
+              <svg class="icon"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+          <p class="hero-meta">免费开源 · Windows 10/11 x64 · macOS / Linux 即将支持</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="app-window" aria-hidden="true">
+            <div class="app-titlebar">
+              <div class="traffic"><i></i><i></i><i></i></div>
+              <span class="app-titlebar-title">InferHearth 炉边</span>
+              <span class="app-titlebar-status">● 2 个服务运行中</span>
+            </div>
+            <div class="app-main" style="min-height: 330px; padding: 18px">
+              <div class="app-topline">
+                <span class="app-page-title">总览</span>
+                <span class="pill">2 个服务</span>
+              </div>
+              <div class="metric-grid">
+                <div class="metric">
+                  <div class="metric-label">CPU</div>
+                  <div class="metric-value">18%</div>
+                  <div class="bar"><i style="width: 18%"></i></div>
+                </div>
+                <div class="metric">
+                  <div class="metric-label">内存</div>
+                  <div class="metric-value">6.4 GB</div>
+                  <div class="bar"><i style="width: 42%"></i></div>
+                </div>
+                <div class="metric">
+                  <div class="metric-label">显存</div>
+                  <div class="metric-value">9.1 GB</div>
+                  <div class="bar"><i style="width: 57%"></i></div>
+                </div>
+              </div>
+              <div class="deploy-list">
+                <div class="deploy-card">
+                  <div class="deploy-head">
+                    <span class="deploy-name">Qwen 2.5 7B Instruct</span>
+                    <span class="status">运行中</span>
+                  </div>
+                  <div class="deploy-meta">chat · 127.0.0.1:8080 · CUDA</div>
+                  <div class="spark">
+                    <i style="height: 32%"></i><i style="height: 48%"></i><i style="height: 40%"></i>
+                    <i style="height: 62%"></i><i style="height: 54%"></i><i style="height: 76%"></i>
+                    <i style="height: 68%"></i><i style="height: 88%"></i><i style="height: 72%"></i>
+                    <i style="height: 94%"></i><i style="height: 80%"></i><i style="height: 86%"></i>
+                    <i style="height: 66%"></i><i style="height: 74%"></i><i style="height: 58%"></i>
+                    <i style="height: 70%"></i><i style="height: 84%"></i><i style="height: 78%"></i>
+                  </div>
+                </div>
+                <div class="deploy-card">
+                  <div class="deploy-head">
+                    <span class="deploy-name">nomic-embed-text</span>
+                    <span class="status">运行中</span>
+                  </div>
+                  <div class="deploy-meta">embedding · 127.0.0.1:8081 · CPU</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="api-badge">
+            <svg class="icon" style="width: 14px; height: 14px"><use href="#i-plug" /></svg>
+            <span><strong>OpenAI 兼容</strong> · /v1/chat</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust container" aria-label="技术栈">
+        <span class="trust-label">构建于</span>
+        <div class="trust-items">
+          <span class="trust-item">llama.cpp</span>
+          <span class="trust-item">GGUF</span>
+          <span class="trust-item">Tauri 2</span>
+          <span class="trust-item">OpenAI 兼容 API</span>
+          <span class="trust-item">CPU + CUDA</span>
+          <span class="trust-item">MIT 许可证</span>
+        </div>
+      </section>
+
+      <section id="why" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 为什么本地</div>
+          <h2 class="section-title">你的机器，你的模型，你的规则。</h2>
+          <p class="section-lede">
+            云端 AI 很方便，直到它不再方便。InferHearth 把整条链路放回你能掌控的硬件上，
+            并且让它像一个桌面应用，而不是一个服务器项目。
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
+            <h3>默认私密</h3>
+            <p>
+              提示词、文档和向量都不会离开你的电脑。默认绑定 <code>127.0.0.1</code>，
+              数据留在房间里。
+            </p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-wallet" /></svg></div>
+            <h3>没有 token 账单</h3>
+            <p>
+              模型下载一次，想跑多少次就跑多少次。用的是你的显卡和电费，不是按 token 计费的 API。
+            </p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-cpu" /></svg></div>
+            <h3>完全掌控</h3>
+            <p>
+              模型、运行时、端口、上下文、GPU 层数都由你决定。日志、指标和 API Key 在一个界面里。
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="features" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 功能</div>
+          <h2 class="section-title">从 GGUF 文件到 API 之间的一切。</h2>
+          <p class="section-lede">
+            InferHearth 负责本地推理里那些琐碎的部分，让你把时间花在模型和上层应用上。
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-layers" /></svg></div>
+            <h3>模型库</h3>
+            <p>自动扫描单文件和多分片 GGUF 模型，解析元数据，直接看到架构、量化方式和上下文。</p>
+            <span class="card-tag">GGUF · 分片 · 元数据</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-sliders" /></svg></div>
+            <h3>可视化部署</h3>
+            <p>选择 chat、embedding 或 rerank，设置上下文和 GPU 层数，一键启动托管的 llama-server。</p>
+            <span class="card-tag">chat · embedding · rerank</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-activity" /></svg></div>
+            <h3>实时监控</h3>
+            <p>两秒一次的 CPU、内存、GPU 利用率和显存监控，配合健康检查与每个服务的日志。</p>
+            <span class="card-tag">健康检查 · 指标 · 日志</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-chat" /></svg></div>
+            <h3>内置聊天</h3>
+            <p>流式输出、停止生成，并测量首 token 延迟和每秒 token 数，不用离开应用。</p>
+            <span class="card-tag">流式 · 停止 · tok/s</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-plug" /></svg></div>
+            <h3>OpenAI 兼容 API</h3>
+            <p>把现有客户端指向 <code>http://127.0.0.1:8080/v1</code>，聊天、向量和重排端点直接可用。</p>
+            <span class="card-tag">/v1/chat · /v1/embeddings · /rerank</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-box" /></svg></div>
+            <h3>多服务并发</h3>
+            <p>聊天、向量和重排服务可以同时运行，每个都有独立的端口、API Key、日志和进程。</p>
+            <span class="card-tag">并发 · 隔离 · 托管</span>
+          </article>
+        </div>
+      </section>
+
+      <section id="start" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 快速开始</div>
+          <h2 class="section-title">三步，从下载到第一个 token。</h2>
+          <p class="section-lede">
+            安装包已经内置 llama.cpp 运行时。你只需要准备一个 GGUF 模型，剩下的交给炉边。
+          </p>
+        </div>
+        <div class="steps">
+          <div class="step reveal">
+            <div class="step-number">01</div>
+            <h3>下载并安装</h3>
+            <p>运行 Windows 安装包。不需要 Python、Docker 或额外的后端。</p>
+            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">02</div>
+            <h3>放入 GGUF 模型</h3>
+            <p>把模型放进模型库目录，或者在“模型”页面导入。</p>
+            <div class="code-block"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">03</div>
+            <h3>启动服务</h3>
+            <p>选择 chat、embedding 或 rerank，点击启动，然后使用内置聊天或 API。</p>
+            <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 路线图</div>
+          <h2 class="section-title">今天支持 Windows，下一步是更多平台。</h2>
+          <p class="section-lede">
+            InferHearth 基于 Tauri 和 Rust，同一套核心可以迁移到其他桌面平台，而不需要重写。
+          </p>
+        </div>
+        <div class="roadmap">
+          <div class="roadmap-item done reveal">
+            <div class="roadmap-status">已支持</div>
+            <h3>Windows x64</h3>
+            <p>Windows 10/11，内置 CPU 和 CUDA 13.5 运行时。</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">计划中</div>
+            <h3>macOS</h3>
+            <p>Apple silicon 和 Metal 加速。</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">计划中</div>
+            <h3>Linux</h3>
+            <p>桌面和无头主机。</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">探索中</div>
+            <h3>更多运行时</h3>
+            <p>不止 llama.cpp，工作流保持不变。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta container">
+        <div class="cta-panel reveal">
+          <div class="eyebrow" style="justify-content: center">
+            <span class="dot"></span> 准备好了吗
+          </div>
+          <h2>把模型请回家。</h2>
+          <p>
+            下载 InferHearth，几分钟内跑起第一个本地模型。免费、开源，完全属于你。
+          </p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+              <svg class="icon"><use href="#i-download" /></svg>
+              下载 Windows 版
+            </a>
+            <a class="btn btn-ghost" data-repo href="https://github.com/SkyeYu785/InferHearth">
+              在 GitHub 关注
+              <svg class="icon"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="zh.html">
+              <img src="assets/logo.svg" alt="" />
+              <span>InferHearth</span>
+            </a>
+            <p>
+              炉边 · 本地 AI，就在炉边。开源、本地优先的大模型部署与推理管理台。
+            </p>
+          </div>
+          <div class="footer-col">
+            <h3>产品</h3>
+            <a href="#features">功能</a>
+            <a href="download.html">下载</a>
+            <a href="#roadmap">路线图</a>
+            <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">版本发布</a>
+          </div>
+          <div class="footer-col">
+            <h3>资源</h3>
+            <a data-repo-path="tree/master/docs" href="https://github.com/SkyeYu785/InferHearth/tree/master/docs">文档</a>
+            <a data-repo-path="blob/master/README.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md">README</a>
+            <a data-repo-path="blob/master/LICENSE" href="https://github.com/SkyeYu785/InferHearth/blob/master/LICENSE">许可证</a>
+            <a data-repo-path="blob/master/THIRD_PARTY_LICENSES.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/THIRD_PARTY_LICENSES.md">第三方许可</a>
+          </div>
+          <div class="footer-col">
+            <h3>社区</h3>
+            <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">问题反馈</a>
+            <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">讨论</a>
+            <a href="index.html" hreflang="en">English</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
+          <span>基于 Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>

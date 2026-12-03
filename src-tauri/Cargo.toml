@@ -1,13 +1,13 @@
 [package]
-name = "inferdeck"
+name = "inferhearth"
 version = "1.0.0"
-description = "InferDeck — Local LLM Deployment Platform"
-authors = ["InferDeck contributors"]
+description = "InferHearth — Local LLM Deployment Platform"
+authors = ["InferHearth contributors"]
 edition = "2021"
 rust-version = "1.80"
 
 [lib]
-name = "inferdeck_lib"
+name = "inferhearth_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

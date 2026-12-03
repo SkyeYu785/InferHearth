@@ -116,7 +116,7 @@ pub fn get_app_paths(state: State<'_, AppState>) -> AppResult<AppPathsInfo> {
 #[tauri::command]
 pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppResult<AppInfo> {
     Ok(AppInfo {
-        name: "InferDeck".into(),
+        name: "InferHearth".into(),
         version: app.package_info().version.to_string(),
         tauri_version: tauri::VERSION.to_string(),
         runtime_version: state.runtime.llama_cpp_version().to_string(),

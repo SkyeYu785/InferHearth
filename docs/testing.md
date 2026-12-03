@@ -35,7 +35,7 @@ Environment: Windows 11 x64 build 26300, NVIDIA GeForce RTX 4060 8 GB,
 driver 610.60, CUDA 13.0 driver API.
 
 Model: `stories260K.gguf` (1.18 MB) placed in
-`%LOCALAPPDATA%\InferDeck\models`.
+`%LOCALAPPDATA%\InferHearth\models`.
 
 | Check | Result |
 | --- | --- |
@@ -50,14 +50,14 @@ Model: `stories260K.gguf` (1.18 MB) placed in
 | Runtime archives SHA-256 | Verified (see `docs/runtime-packaging.md`) |
 | Shard grouping | Unit-tested with synthetic 3-shard files |
 
-> The tiny test model is intentionally **not** shipped with InferDeck.
+> The tiny test model is intentionally **not** shipped with InferHearth.
 
 ## V1.0 acceptance checklist
 
 | # | Item | Expected | Verification |
 | --- | --- | --- | --- |
 | 01 | Install | NSIS installs and launches | **Passed** — silent install to a temp directory, app launched; reinstall over existing installation also passed |
-| 02 | Data directories | `%LOCALAPPDATA%\InferDeck` created | **Passed** |
+| 02 | Data directories | `%LOCALAPPDATA%\InferHearth` created | **Passed** |
 | 03 | Hardware detection | OS/CPU/RAM/GPU/driver shown | **Passed** — i5-14400F, 31.7 GiB, RTX 4060, driver 610.60, CUDA 13.3 |
 | 04 | Runtime check | CPU/CUDA status and validation | **Passed** — both bundled builds available |
 | 05 | Model scan | GGUF discovered after startup/scan | **Passed** — `stories260K.gguf` discovered on launch |
@@ -89,10 +89,11 @@ Model: `stories260K.gguf` (1.18 MB) placed in
 | 31 | Tray quit / quit action | Quit stops managed services and exits | **Passed** — quit command stopped the service and terminated the app |
 | 32 | WebView2 shutdown warning | No `Chrome_WidgetWin_0 / 1412` log on quit | **Passed** — window is closed before `app.exit(0)`; warning no longer emitted |
 | 33 | Copy saved API key | Copy key from deployment detail without restarting | **Passed** — DPAPI decrypt/copy returned the exact saved key; no service restart needed |
-| 34 | Auto-generated API key | Enabling auth generates a random key; edits preserve it; disabling clears it | **Passed** — 77-char `sk-inferdeck-…` key generated, preserved on edit, cleared on disable |
+| 34 | Auto-generated API key | Enabling auth generates a random key; edits preserve it; disabling clears it | **Passed** — 77-char `sk-inferhearth-…` key generated, preserved on edit, cleared on disable |
 | 35 | Tray menu language | Tray labels follow the UI language | **Passed** — menu rebuilt on `language` change; English and Chinese labels |
 
-Installer produced: `InferDeck_1.0.0_x64-setup.exe` (594.46 MiB), includes both runtimes.
+Installer produced: `InferHearth_1.0.0_x64-setup.exe` (594.46 MiB), including both
+runtimes.
 
 ## Manual E2E script
 
@@ -110,7 +111,7 @@ Installer produced: `InferDeck_1.0.0_x64-setup.exe` (594.46 MiB), includes both 
 12. Open Logs; verify llama-server output and auto-scroll.
 13. Stop the deployment; verify status Stopped and no process remains.
 14. Repeat with CUDA if an NVIDIA GPU is available.
-15. Close InferDeck; verify no managed `llama-server.exe` remains.
+15. Close InferHearth; verify no managed `llama-server.exe` remains.
 
 ## Security checks
 
@@ -120,7 +121,7 @@ Installer produced: `InferDeck_1.0.0_x64-setup.exe` (594.46 MiB), includes both 
 - `0.0.0.0` shows the network exposure warning.
 - Deleting a model file requires confirmation and does not touch other files.
 - Deleting a model record keeps the files and hides the record (restorable).
-- A manually launched `llama-server.exe` not carrying the InferDeck alias is never killed.
+- A manually launched `llama-server.exe` not carrying the InferHearth alias is never killed.
 
 ## Performance/limits
 
@@ -139,7 +140,7 @@ Installer produced: `InferDeck_1.0.0_x64-setup.exe` (594.46 MiB), includes both 
 - Token throughput comes from llama.cpp timings/usage when available; otherwise N/A.
 - Context **usage** is not exposed by llama-server, so it is not shown; only context size.
 - Per-process VRAM is read from `nvidia-smi --query-compute-apps`; on some WDDM drivers
-  this returns `[N/A]`, in which case InferDeck falls back to device-wide VRAM usage and
+  this returns `[N/A]`, in which case InferHearth falls back to device-wide VRAM usage and
   labels it as device memory.
 - Multi-shard models are covered by unit tests but should also be exercised with a real
   large model during release QA.

@@ -1,8 +1,8 @@
-# InferDeck
+# InferHearth
 
 **Local LLM deployment platform for Windows — llama.cpp without the command line.**
 
-InferDeck is a Tauri 2 desktop application that discovers local GGUF models, configures
+InferHearth is a Tauri 2 desktop application that discovers local GGUF models, configures
 and launches bundled `llama-server.exe` processes, monitors them, serves an
 OpenAI-compatible API, and provides a built-in streaming chat client.
 
@@ -10,6 +10,24 @@ OpenAI-compatible API, and provides a built-in streaming chat client.
 ![tauri](https://img.shields.io/badge/Tauri-2-24C8DB)
 ![runtime](https://img.shields.io/badge/llama.cpp-b12921-55F0C7)
 ![license](https://img.shields.io/badge/license-MIT-green)
+![github](https://img.shields.io/badge/github-SkyeYu785%2FInferHearth-181717)
+
+> Repository: [SkyeYu785/InferHearth](https://github.com/SkyeYu785/InferHearth)
+
+> 中文名：**炉边** · Local inference, by your hearth.
+
+## Website
+
+The official site lives in [`website/`](website/README.md) — a dependency-free static site
+with English and Chinese landing pages and a download page.
+
+```powershell
+npx serve website
+```
+
+Deployment is handled by [`.github/workflows/deploy-website.yml`](.github/workflows/deploy-website.yml)
+(GitHub Pages). The download page's primary button points at the repository's latest
+GitHub Release; update the `REPO` constant in `website/main.js` if the repository moves.
 
 ---
 
@@ -17,7 +35,7 @@ OpenAI-compatible API, and provides a built-in streaming chat client.
 
 - **Bundled llama.cpp Runtime** — pinned **b12921**, CPU and CUDA 13.5 Windows x64
   builds, including the matching CUDA runtime DLLs.
-- **Model library** — scans `%LOCALAPPDATA%\InferDeck\models` for single-file and
+- **Model library** — scans `%LOCALAPPDATA%\InferHearth\models` for single-file and
   multi-shard GGUF models, parses GGUF headers/metadata, and groups shards correctly.
 - **Chat, Embedding and Rerank services** — each deployment chooses `chat`,
   `embedding` or `rerank`; llama-server is launched with the matching
@@ -42,7 +60,7 @@ OpenAI-compatible API, and provides a built-in streaming chat client.
   dimensions and ranked relevance scores. Embedding dimension is read from GGUF metadata
   and shown on the service card/detail before the first request. Startup probes verify
   the endpoint works before the service is reported as running.
-- **Single instance** — a second InferDeck launch focuses the existing window instead of
+- **Single instance** — a second InferHearth launch focuses the existing window instead of
   starting a second backend or duplicate service.
 - **Tray and close behavior** — first close asks whether to minimize to the tray or quit;
   “remember my choice” is honored, and Settings can switch between Ask / Tray / Quit.
@@ -88,16 +106,16 @@ pnpm tauri dev
 The first launch creates:
 
 ```text
-%LOCALAPPDATA%\InferDeck\
+%LOCALAPPDATA%\InferHearth\
   models\        <- put .gguf files here
   configs\
   logs\
     deployments\
   cache\
-  database\inferdeck.db
+  database\inferhearth.db
 ```
 
-Copy a GGUF file into `%LOCALAPPDATA%\InferDeck\models`, click **Scan models**, then
+Copy a GGUF file into `%LOCALAPPDATA%\InferHearth\models`, click **Scan models**, then
 create a deployment and press **Start**.
 
 ## Build the Windows installer
@@ -112,7 +130,7 @@ pnpm tauri build        # NSIS installer
 Output:
 
 ```text
-src-tauri\target\release\bundle\nsis\InferDeck_1.0.0_x64-setup.exe
+src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe
 ```
 
 The installer bundles both runtimes and the third-party license files. Model weights
@@ -121,7 +139,7 @@ verified installer and its SHA-256 are placed in [`release/`](release/README.md)
 
 ## Using the API
 
-When a deployment is running, InferDeck exposes an endpoint and the model alias shown
+When a deployment is running, InferHearth exposes an endpoint and the model alias shown
 on the deployment detail screen.
 
 ### Chat
@@ -129,7 +147,7 @@ on the deployment detail screen.
 ```powershell
 curl http://127.0.0.1:8080/v1/chat/completions `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferdeck-<deployment-id>","messages":[{"role":"user","content":"Hello!"}]}'
+  -d '{"model":"inferhearth-<deployment-id>","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
 ### Embedding
@@ -137,7 +155,7 @@ curl http://127.0.0.1:8080/v1/chat/completions `
 ```powershell
 curl http://127.0.0.1:8080/v1/embeddings `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferdeck-<deployment-id>","input":"Hello from InferDeck"}'
+  -d '{"model":"inferhearth-<deployment-id>","input":"Hello from InferHearth"}'
 ```
 
 ### Rerank
@@ -171,6 +189,7 @@ src-tauri/
   resources/runtime/llama.cpp/  Bundled CPU/CUDA runtime + manifest
 docs/                        Architecture, development, runtime packaging, tests
 scripts/fetch-runtime.ps1    Verified pinned runtime downloader
+website/                     Official static website (landing + download)
 ```
 
 ## Security notes
@@ -182,7 +201,7 @@ scripts/fetch-runtime.ps1    Verified pinned runtime downloader
 - All filesystem/process operations go through Rust commands; the frontend has no shell
   or raw filesystem access.
 - Large model imports use buffered streaming copies.
-- Only processes carrying InferDeck's unique `--alias inferdeck-<id>` marker are
+- Only processes carrying InferHearth's unique `--alias inferhearth-<id>` marker are
   considered for orphan cleanup.
 
 ## V1.0 limitations
@@ -190,11 +209,11 @@ scripts/fetch-runtime.ps1    Verified pinned runtime downloader
 - Windows x64 only.
 - llama.cpp is the only runtime.
 - Multiple services are supported, but the host machine's RAM/VRAM is the practical
-  limit; InferDeck does not pre-flight a full VRAM budget across all services.
+  limit; InferHearth does not pre-flight a full VRAM budget across all services.
 - No model download marketplace, training, RAG or agents.
-- Closing InferDeck stops managed services by default. If you disable that setting,
+- Closing InferHearth stops managed services by default. If you disable that setting,
   a leftover service is cleaned up on the next launch.
-- Only one InferDeck instance can run; launching it again focuses the existing window.
+- Only one InferHearth instance can run; launching it again focuses the existing window.
 
 ## Documentation
 
@@ -206,5 +225,5 @@ scripts/fetch-runtime.ps1    Verified pinned runtime downloader
 
 ## License
 
-InferDeck is released under the MIT License. See [LICENSE](LICENSE).
+InferHearth is released under the MIT License. See [LICENSE](LICENSE).
 llama.cpp is MIT-licensed; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

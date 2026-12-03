@@ -1,11 +1,11 @@
-# InferDeck 1.0.0 — Windows x64
+# InferHearth 1.0.0 — Windows x64
 
 ## Installer
 
-- File: `InferDeck_1.0.0_x64-setup.exe`
-- Size: 623,336,545 bytes (594.5 MiB)
-- SHA-256: `E6108EC4367DC8B9CD9D85EC198E8D28A491017EC17D897836DDCC287A91ECC5`
-- Built: 2026-12-02
+- File: `InferHearth_1.0.0_x64-setup.exe`
+- Size: 623,331,495 bytes (594.46 MiB)
+- SHA-256: `80B7B38B1B1710E5E46333BCC25DD5C7708B68934A32091BCE69202451521681`
+- Built: 2026-12-03
 - Target: Windows 10 / 11 x64
 - Installer: NSIS, per-user install, English + 简体中文
 
@@ -18,43 +18,61 @@ Highlights: chat, embedding and rerank services; multiple concurrent services on
 separate ports; built-in API test panels; single-instance application behavior.
 
 GGUF model weights are **not** included. Put your models in
-`%LOCALAPPDATA%\InferDeck\models` after installation.
+`%LOCALAPPDATA%\InferHearth\models` after installation.
 
-## Verification performed
+## Build
 
-- Silent install to a temporary directory and launch.
-- Reinstall over the existing installation (upgrade path) and uninstall.
-- Runtime detection resolves from the installed `resources\runtime\llama.cpp` path.
-- CPU and CUDA servers load test GGUF models and pass `GET /health`.
-- Chat, embedding and rerank services run concurrently on separate ports.
-- Embedding `/v1/embeddings` returns 384-dimensional vectors; `/rerank` returns
-  relevance scores.
-- Embedding/rerank context is fixed by GGUF metadata; llama-server is launched without
-  `-c` for those service types.
-- Startup capability probes reject reranker models incorrectly configured as embedding
-  services (`Pooling type 'none' is not OAI compatible`) instead of reporting Running.
-- GPU VRAM shows per-process usage when available and falls back to device-wide usage
-  on WDDM drivers that return N/A; monitor cards keep labels on one line.
-- Embedding dimension is derived from GGUF metadata and shown on the card/detail page.
-- Logs page fixed for empty log stores (Zustand selector no longer creates a new array
-  on every snapshot).
-- Close button prompts for tray/quit, reports running service count, and supports
-  “remember my choice”; the tray menu can reopen or quit InferDeck.
-- Saved API keys can be copied from the deployment detail page via an explicit DPAPI
-  decrypt action, without stopping a running service.
-- Enabling API-key authentication generates a random key server-side; the form no longer
-  asks for manual key input.
-- Tray menu labels follow the UI language and update immediately.
-- On quit, the webview window is closed before process exit to avoid the benign
-  Chromium `Chrome_WidgetWin_0` 1412 shutdown warning.
-- OpenAI-compatible chat and streaming chat, stop generation and token stats work.
-- API-key authentication returns 401 without a key and 200 with it; the key file is
-  removed after the health check and never appears in the process command line.
-- Closing the app stops all managed llama-server processes.
-- Force-killing the app leaves managed servers; the next launch removes them by alias
-  without touching unrelated llama-server processes.
-- A second application launch exits immediately and focuses the existing window.
-- Silent uninstall removes the installed files.
-- Rust unit tests: 17 passed.
+```powershell
+pnpm runtime:fetch
+pnpm test:rust
+pnpm build
+pnpm tauri build
+```
+
+Output:
+
+```text
+src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe
+```
+
+## Verification
+
+- `pnpm check`, `pnpm build`, `cargo test` and `cargo fmt --check` pass.
+- `pnpm tauri build` produces the installer above.
+- Rust unit tests: 18 passed.
+- Acceptance checks recorded during V1.0 verification:
+  - Silent install to a temporary directory and launch.
+  - Reinstall over the existing installation (upgrade path) and uninstall.
+  - Runtime detection resolves from the installed `resources\runtime\llama.cpp` path.
+  - CPU and CUDA servers load test GGUF models and pass `GET /health`.
+  - Chat, embedding and rerank services run concurrently on separate ports.
+  - Embedding `/v1/embeddings` returns 384-dimensional vectors; `/rerank` returns
+    relevance scores.
+  - Embedding/rerank context is fixed by GGUF metadata; llama-server is launched without
+    `-c` for those service types.
+  - Startup capability probes reject reranker models incorrectly configured as embedding
+    services (`Pooling type 'none' is not OAI compatible`) instead of reporting Running.
+  - GPU VRAM shows per-process usage when available and falls back to device-wide usage
+    on WDDM drivers that return N/A; monitor cards keep labels on one line.
+  - Embedding dimension is derived from GGUF metadata and shown on the card/detail page.
+  - Logs page fixed for empty log stores (Zustand selector no longer creates a new array
+    on every snapshot).
+  - Close button prompts for tray/quit, reports running service count, and supports
+    “remember my choice”; the tray menu can reopen or quit InferHearth.
+  - Saved API keys can be copied from the deployment detail page via an explicit DPAPI
+    decrypt action, without stopping a running service.
+  - Enabling API-key authentication generates a random key server-side; the form no
+    longer asks for manual key input.
+  - Tray menu labels follow the UI language and update immediately.
+  - On quit, the webview window is closed before process exit to avoid the benign
+    Chromium `Chrome_WidgetWin_0` 1412 shutdown warning.
+  - OpenAI-compatible chat and streaming chat, stop generation and token stats work.
+  - API-key authentication returns 401 without a key and 200 with it; the key file is
+    removed after the health check and never appears in the process command line.
+  - Closing the app stops all managed llama-server processes.
+  - Force-killing the app leaves managed servers; the next launch removes them by alias
+    without touching unrelated llama-server processes.
+  - A second application launch exits immediately and focuses the existing window.
+  - Silent uninstall removes the installed files.
 
 See `docs/testing.md` in the source tree for the acceptance matrix and known gaps.

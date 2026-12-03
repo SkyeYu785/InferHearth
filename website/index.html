@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InferHearth — Local AI, by your hearth</title>
+    <meta
+      name="description"
+      content="InferHearth is an open-source desktop app for running, serving and monitoring local LLMs on Windows. No cloud, no token bills, no command line."
+    />
+    <meta name="theme-color" content="#070b10" />
+    <link rel="alternate" hreflang="en" href="index.html" />
+    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <script>
+      document.documentElement.classList.add("js");
+      window.addEventListener("load", function () {
+        if (!window.__inferhearthReady) {
+          document.documentElement.classList.remove("js");
+        }
+      });
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="InferHearth — Local AI, by your hearth" />
+    <meta
+      property="og:description"
+      content="Run, serve and monitor local LLMs on your own machine. No cloud, no token bills, no command line."
+    />
+    <meta property="og:image" content="assets/og.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="InferHearth — Local AI, by your hearth" />
+    <meta
+      name="twitter:description"
+      content="Run, serve and monitor local LLMs on your own machine."
+    />
+    <meta name="twitter:image" content="assets/og.svg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "InferHearth",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "description": "Open-source desktop app for deploying, serving and monitoring local GGUF models with llama.cpp.",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://inferhearth.com/"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 12 9 5 9-5" />
+        <path d="m3 17 9 5 9-5" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+        <path d="M1 14h6M9 8h6M17 16h6" />
+      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24">
+        <path d="M3 12h4l3 8 4-16 3 8h4" />
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
+      </symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24">
+        <path d="M12 22v-5M9 7V2M15 7V2" />
+        <path d="M6 7h12v4a6 6 0 0 1-12 0V7Z" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <path d="M20 7H5a2 2 0 0 1 0-4h13v4" />
+        <path d="M3 5v14a2 2 0 0 0 2 2h15V7" />
+        <path d="M16 13h.01" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <rect x="7" y="7" width="10" height="10" rx="2" />
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24">
+        <path d="m4 17 6-6-6-6" />
+        <path d="M12 19h8" />
+      </symbol>
+      <symbol id="i-box" viewBox="0 0 24 24">
+        <path d="m21 8-9-5-9 5v8l9 5 9-5V8Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+      </symbol>
+      <symbol id="i-server" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="7" rx="2" />
+        <rect x="3" y="14" width="18" height="7" rx="2" />
+        <path d="M7 6.5h.01M7 17.5h.01" />
+      </symbol>
+    </svg>
+
+    <header class="site-header" id="site-header">
+      <nav class="nav container" aria-label="Main navigation">
+        <a class="brand" href="index.html" aria-label="InferHearth home">
+          <img src="assets/logo.svg" alt="" />
+          <span>InferHearth</span>
+        </a>
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <svg class="icon"><use href="#i-menu" /></svg>
+        </button>
+        <div class="nav-links" id="nav-links">
+          <a href="#why">Why local</a>
+          <a href="#features">Features</a>
+          <a href="#start">Quick start</a>
+          <a href="download.html">Download</a>
+          <a href="zh.html" hreflang="zh-CN">中文</a>
+          <a
+            class="nav-cta"
+            data-repo
+            href="https://github.com/SkyeYu785/InferHearth"
+            >GitHub ↗</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero container">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="dot"></span> Open source · MIT · Windows x64</div>
+          <h1>Local AI,<br /><span class="gradient">by your hearth.</span></h1>
+          <p class="lede">
+            Run, serve and monitor local LLMs on your own machine. No cloud, no token
+            bills, no command line.
+          </p>
+          <p class="hero-cn">炉边 · 本地推理，就在炉边。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" data-download-page href="download.html">
+              <svg class="icon"><use href="#i-download" /></svg>
+              Download for Windows
+            </a>
+            <a
+              class="btn btn-ghost"
+              data-repo
+              href="https://github.com/SkyeYu785/InferHearth"
+            >
+              View on GitHub
+              <svg class="icon"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+          <p class="hero-meta">
+            Free &amp; open source · Windows 10/11 x64 · macOS &amp; Linux coming
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="app-window" aria-hidden="true">
+            <div class="app-titlebar">
+              <div class="traffic"><i></i><i></i><i></i></div>
+              <span class="app-titlebar-title">InferHearth</span>
+              <span class="app-titlebar-status">● 2 running</span>
+            </div>
+            <div class="app-body">
+              <aside class="app-sidebar">
+                <div class="app-brand">
+                  <img src="assets/logo.svg" alt="" />
+                  InferHearth
+                </div>
+                <nav class="app-nav">
+                  <span class="app-nav-item active">
+                    <svg class="icon"><use href="#i-activity" /></svg>
+                    <span>Overview</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-layers" /></svg>
+                    <span>Models</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-server" /></svg>
+                    <span>Deployments</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-sliders" /></svg>
+                    <span>Settings</span>
+                  </span>
+                </nav>
+              </aside>
+              <div class="app-main">
+                <div class="app-topline">
+                  <span class="app-page-title">Overview</span>
+                  <span class="pill">2 services</span>
+                </div>
+                <div class="metric-grid">
+                  <div class="metric">
+                    <div class="metric-label">CPU</div>
+                    <div class="metric-value">18%</div>
+                    <div class="bar"><i style="width: 18%"></i></div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-label">RAM</div>
+                    <div class="metric-value">6.4 GB</div>
+                    <div class="bar"><i style="width: 42%"></i></div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-label">VRAM</div>
+                    <div class="metric-value">9.1 GB</div>
+                    <div class="bar"><i style="width: 57%"></i></div>
+                  </div>
+                </div>
+                <div class="deploy-list">
+                  <div class="deploy-card">
+                    <div class="deploy-head">
+                      <span class="deploy-name">Qwen 2.5 7B Instruct</span>
+                      <span class="status">Running</span>
+                    </div>
+                    <div class="deploy-meta">chat · 127.0.0.1:8080 · CUDA</div>
+                    <div class="spark">
+                      <i style="height: 32%"></i><i style="height: 48%"></i><i style="height: 40%"></i>
+                      <i style="height: 62%"></i><i style="height: 54%"></i><i style="height: 76%"></i>
+                      <i style="height: 68%"></i><i style="height: 88%"></i><i style="height: 72%"></i>
+                      <i style="height: 94%"></i><i style="height: 80%"></i><i style="height: 86%"></i>
+                      <i style="height: 66%"></i><i style="height: 74%"></i><i style="height: 58%"></i>
+                      <i style="height: 70%"></i><i style="height: 84%"></i><i style="height: 78%"></i>
+                    </div>
+                  </div>
+                  <div class="deploy-card">
+                    <div class="deploy-head">
+                      <span class="deploy-name">nomic-embed-text</span>
+                      <span class="status">Running</span>
+                    </div>
+                    <div class="deploy-meta">embedding · 127.0.0.1:8081 · CPU</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="api-badge">
+            <svg class="icon" style="width: 14px; height: 14px"><use href="#i-plug" /></svg>
+            <span><strong>OpenAI-compatible</strong> · /v1/chat</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust container" aria-label="Technologies">
+        <span class="trust-label">Built with</span>
+        <div class="trust-items">
+          <span class="trust-item">llama.cpp</span>
+          <span class="trust-item">GGUF</span>
+          <span class="trust-item">Tauri 2</span>
+          <span class="trust-item">OpenAI-compatible API</span>
+          <span class="trust-item">CPU + CUDA</span>
+          <span class="trust-item">MIT License</span>
+        </div>
+      </section>
+
+      <section id="why" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Why local</div>
+          <h2 class="section-title">Your machine. Your models. Your rules.</h2>
+          <p class="section-lede">
+            Cloud AI is convenient until it isn't. InferHearth keeps the whole stack on
+            hardware you control — and makes it feel like a desktop app, not a server
+            project.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
+            <h3>Private by default</h3>
+            <p>
+              Prompts, documents and embeddings never leave your computer. Bind to
+              <code>127.0.0.1</code> and your data stays in the room.
+            </p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-wallet" /></svg></div>
+            <h3>No token bills</h3>
+            <p>
+              Download a model once and run it as often as you like. Your GPU, your
+              electricity, your budget — no monthly API invoice.
+            </p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-cpu" /></svg></div>
+            <h3>Full control</h3>
+            <p>
+              Choose the model, runtime, port, context size and GPU layers. Inspect logs,
+              metrics and API keys from one place.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="features" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Features</div>
+          <h2 class="section-title">Everything between a GGUF file and an API.</h2>
+          <p class="section-lede">
+            InferHearth handles the boring parts of local inference, so you can spend your
+            time on the model and the app around it.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-layers" /></svg></div>
+            <h3>Model library</h3>
+            <p>
+              Scan single-file and multi-shard GGUF models, parse metadata, and see
+              architecture, quantization and context at a glance.
+            </p>
+            <span class="card-tag">GGUF · shards · metadata</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-sliders" /></svg></div>
+            <h3>Visual deployments</h3>
+            <p>
+              Pick chat, embedding or rerank, set context and GPU layers, and start a
+              managed <code>llama-server</code> without writing a command line.
+            </p>
+            <span class="card-tag">chat · embedding · rerank</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-activity" /></svg></div>
+            <h3>Live monitoring</h3>
+            <p>
+              CPU, RAM, GPU utilization and VRAM in a two-second loop, with health checks
+              and per-deployment logs.
+            </p>
+            <span class="card-tag">health · metrics · logs</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-chat" /></svg></div>
+            <h3>Built-in chat</h3>
+            <p>
+              Stream responses, stop generation, and measure first-token latency and
+              tokens per second without leaving the app.
+            </p>
+            <span class="card-tag">streaming · stop · tok/s</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-plug" /></svg></div>
+            <h3>OpenAI-compatible API</h3>
+            <p>
+              Point your existing client at <code>http://127.0.0.1:8080/v1</code>. Chat,
+              embeddings and rerank endpoints are ready to use.
+            </p>
+            <span class="card-tag">/v1/chat · /v1/embeddings · /rerank</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg class="icon"><use href="#i-box" /></svg></div>
+            <h3>Multiple services</h3>
+            <p>
+              Run chat, embedding and rerank services side by side, each with its own
+              port, API key, logs and process lifecycle.
+            </p>
+            <span class="card-tag">concurrent · isolated · managed</span>
+          </article>
+        </div>
+      </section>
+
+      <section id="screens" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> A quiet control room</div>
+          <h2 class="section-title">Designed for people who run things locally.</h2>
+          <p class="section-lede">
+            No YAML, no shell scripts, no mystery ports. Just models, services and the
+            numbers that tell you they are healthy.
+          </p>
+        </div>
+        <div class="screens-grid">
+          <div class="screen reveal" aria-label="Models screen preview">
+            <div class="screen-bar"><i></i><i></i><i></i></div>
+            <div class="screen-body">
+              <div class="screen-title">Models · 12 found</div>
+              <div class="model-row">
+                <span class="model-icon">Q</span>
+                <span>
+                  <span class="model-name">Qwen2.5-7B-Instruct-Q4_K_M</span>
+                  <span class="model-meta">7B · Q4_K_M · 4.7 GB</span>
+                </span>
+              </div>
+              <div class="model-row">
+                <span class="model-icon">N</span>
+                <span>
+                  <span class="model-name">nomic-embed-text-v1.5</span>
+                  <span class="model-meta">embedding · F16 · 274 MB</span>
+                </span>
+              </div>
+              <div class="model-row">
+                <span class="model-icon">B</span>
+                <span>
+                  <span class="model-name">bge-reranker-v2-m3</span>
+                  <span class="model-meta">rerank · Q8_0 · 606 MB</span>
+                </span>
+              </div>
+              <div class="model-row">
+                <span class="model-icon">L</span>
+                <span>
+                  <span class="model-name">Llama-3.2-3B-Instruct</span>
+                  <span class="model-meta">3B · Q5_K_M · 2.3 GB</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="screen reveal" aria-label="Deployments screen preview">
+            <div class="screen-bar"><i></i><i></i><i></i></div>
+            <div class="screen-body">
+              <div class="screen-title">Deployments · 2 running</div>
+              <div class="deploy-card" style="margin-bottom: 8px">
+                <div class="deploy-head">
+                  <span class="deploy-name">Qwen 2.5 7B — chat</span>
+                  <span class="status">Running</span>
+                </div>
+                <div class="deploy-meta">127.0.0.1:8080 · CUDA · ctx 8192</div>
+                <div class="spark" style="height: 26px">
+                  <i style="height: 30%"></i><i style="height: 52%"></i><i style="height: 44%"></i>
+                  <i style="height: 70%"></i><i style="height: 58%"></i><i style="height: 82%"></i>
+                  <i style="height: 66%"></i><i style="height: 90%"></i><i style="height: 74%"></i>
+                  <i style="height: 86%"></i><i style="height: 62%"></i><i style="height: 78%"></i>
+                </div>
+              </div>
+              <div class="deploy-card" style="margin-bottom: 8px">
+                <div class="deploy-head">
+                  <span class="deploy-name">nomic-embed — embedding</span>
+                  <span class="status">Running</span>
+                </div>
+                <div class="deploy-meta">127.0.0.1:8081 · CPU · ctx 2048</div>
+              </div>
+              <div class="deploy-card">
+                <div class="deploy-head">
+                  <span class="deploy-name">bge-reranker — rerank</span>
+                  <span class="status stopped">Stopped</span>
+                </div>
+                <div class="deploy-meta">127.0.0.1:8082 · CPU</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="screen reveal" aria-label="Chat screen preview">
+            <div class="screen-bar"><i></i><i></i><i></i></div>
+            <div class="screen-body">
+              <div class="screen-title">Chat · Qwen 2.5 7B</div>
+              <div class="chat">
+                <div class="bubble user">Summarize this contract in three bullets.</div>
+                <div class="bubble assistant">
+                  • Term ends 31 Dec 2026.<br />
+                  • Renewal is automatic unless cancelled 30 days prior.<br />
+                  • Data stays on the customer's machine.
+                </div>
+                <div class="bubble user">What about the SLA?</div>
+                <div class="bubble assistant">
+                  <span class="typing"><i></i><i></i><i></i></span>
+                </div>
+              </div>
+              <div class="deploy-meta" style="margin-top: 12px">
+                18.4 tok/s · first token 312 ms · 127.0.0.1:8080
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="start" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Quick start</div>
+          <h2 class="section-title">From download to first token in three steps.</h2>
+          <p class="section-lede">
+            The installer bundles the llama.cpp runtimes. You bring a GGUF model; InferHearth
+            handles the rest.
+          </p>
+        </div>
+        <div class="steps">
+          <div class="step reveal">
+            <div class="step-number">01</div>
+            <h3>Download &amp; install</h3>
+            <p>Run the Windows installer. No Python, Docker or separate backend required.</p>
+            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">02</div>
+            <h3>Add a GGUF model</h3>
+            <p>Drop a model into the library folder, or import it from the Models screen.</p>
+            <div class="code-block"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">03</div>
+            <h3>Start a service</h3>
+            <p>Choose chat, embedding or rerank, press Start, then use the built-in chat or API.</p>
+            <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Roadmap</div>
+          <h2 class="section-title">Windows today. Everywhere next.</h2>
+          <p class="section-lede">
+            InferHearth is built on Tauri and Rust, so the same core can travel to other
+            desktop platforms without a rewrite.
+          </p>
+        </div>
+        <div class="roadmap">
+          <div class="roadmap-item done reveal">
+            <div class="roadmap-status">Available now</div>
+            <h3>Windows x64</h3>
+            <p>Windows 10/11, CPU and CUDA 13.5 runtimes bundled.</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">Planned</div>
+            <h3>macOS</h3>
+            <p>Apple silicon and Metal acceleration.</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">Planned</div>
+            <h3>Linux</h3>
+            <p>Desktop and headless hosts.</p>
+          </div>
+          <div class="roadmap-item reveal">
+            <div class="roadmap-status">Exploring</div>
+            <h3>More runtimes</h3>
+            <p>Beyond llama.cpp, without changing the workflow.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> FAQ</div>
+          <h2 class="section-title">Questions, answered plainly.</h2>
+        </div>
+        <div class="faq">
+          <details class="faq-item reveal">
+            <summary>Is InferHearth really free?</summary>
+            <p>
+              Yes. InferHearth is open source under the MIT License. You can use it, modify
+              it and redistribute it. Model weights have their own licenses — check each
+              model before you use it commercially.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Does it send my data anywhere?</summary>
+            <p>
+              No. Models run locally and the API binds to <code>127.0.0.1</code> by default.
+              If you choose <code>0.0.0.0</code>, InferHearth warns you before exposing the
+              service to your network.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Which models can I run?</summary>
+            <p>
+              Single-file and multi-shard GGUF models supported by llama.cpp: chat models,
+              embedding models and rerankers. InferHearth reads GGUF metadata to show
+              architecture, quantization and context size.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Do I need an NVIDIA GPU?</summary>
+            <p>
+              No. The CPU runtime works on any Windows x64 machine. An NVIDIA GPU with a
+              recent driver unlocks the CUDA runtime and GPU offloading for faster
+              generation.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Can I use my existing OpenAI client?</summary>
+            <p>
+              Yes. Point the base URL at <code>http://127.0.0.1:8080/v1</code> and use the
+              model alias shown on the deployment detail page. Chat, embeddings and rerank
+              endpoints are available.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Why does Windows SmartScreen warn me?</summary>
+            <p>
+              Community builds may be unsigned. Verify the SHA-256 published on the GitHub
+              release page, or build from source if you prefer. Signed builds are on the
+              roadmap.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="cta container">
+        <div class="cta-panel reveal">
+          <div class="eyebrow" style="justify-content: center">
+            <span class="dot"></span> Ready when you are
+          </div>
+          <h2>Bring your models home.</h2>
+          <p>
+            Download InferHearth for Windows and run your first local model in minutes.
+            Free, open source, and yours to keep.
+          </p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" data-download-page href="download.html">
+              <svg class="icon"><use href="#i-download" /></svg>
+              Download for Windows
+            </a>
+            <a
+              class="btn btn-ghost"
+              data-repo
+              href="https://github.com/SkyeYu785/InferHearth"
+            >
+              Star on GitHub
+              <svg class="icon"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/logo.svg" alt="" />
+              <span>InferHearth</span>
+            </a>
+            <p>
+              Local AI, by your hearth. An open-source desktop app for deploying, serving
+              and monitoring local LLMs.
+            </p>
+            <p style="color: var(--subtle); font-size: 0.8rem">炉边 · 本地推理，就在炉边。</p>
+          </div>
+          <div class="footer-col">
+            <h3>Product</h3>
+            <a href="#features">Features</a>
+            <a href="download.html">Download</a>
+            <a href="#roadmap">Roadmap</a>
+            <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">Releases</a>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <a data-repo-path="tree/master/docs" href="https://github.com/SkyeYu785/InferHearth/tree/master/docs">Documentation</a>
+            <a data-repo-path="blob/master/README.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md">README</a>
+            <a data-repo-path="blob/master/LICENSE" href="https://github.com/SkyeYu785/InferHearth/blob/master/LICENSE">License</a>
+            <a data-repo-path="blob/master/THIRD_PARTY_LICENSES.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/THIRD_PARTY_LICENSES.md">Third-party licenses</a>
+          </div>
+          <div class="footer-col">
+            <h3>Community</h3>
+            <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Issues</a>
+            <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">Discussions</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Report an issue</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
+          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>

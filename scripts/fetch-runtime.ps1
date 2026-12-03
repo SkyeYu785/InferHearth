@@ -41,7 +41,7 @@ function Get-Archive {
     if (-not (Test-Path $Destination) -or $Force) {
         Write-Host "Downloading $(Split-Path -Leaf $Destination) ..." -ForegroundColor Cyan
         try {
-            Start-BitsTransfer -Source $Url -Destination $Destination -Description "InferDeck runtime"
+            Start-BitsTransfer -Source $Url -Destination $Destination -Description "InferHearth runtime"
         }
         catch {
             Write-Host "BITS transfer unavailable, falling back to HTTP download." -ForegroundColor Yellow

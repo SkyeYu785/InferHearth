@@ -1,8 +1,8 @@
 {
-  "name": "inferdeck",
+  "name": "inferhearth",
   "private": true,
   "version": "1.0.0",
-  "description": "InferDeck — Local LLM Deployment Platform",
+  "description": "InferHearth — Local LLM Deployment Platform",
   "type": "module",
   "scripts": {
     "dev": "vite",

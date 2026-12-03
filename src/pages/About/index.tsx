@@ -4,13 +4,13 @@ import {
   Cpu,
   GitBranch,
   Heart,
-  Layers3,
   ScrollText,
   ShieldCheck,
   Sparkles,
   Terminal,
   Zap,
 } from "lucide-react";
+import logoUrl from "@/assets/logo.svg";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -47,13 +47,15 @@ export default function AboutPage() {
           <div className="absolute -right-16 -top-16 size-64 rounded-full bg-accent/10 blur-3xl" />
           <CardContent className="relative p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-accent/25 bg-gradient-to-br from-accent/20 to-accent/5 text-accent shadow-[0_0_40px_-12px_var(--accent)]">
-                <Layers3 className="size-8" />
-              </div>
+              <img
+                src={logoUrl}
+                alt=""
+                className="size-16 shrink-0 rounded-2xl shadow-[0_0_40px_-12px_var(--accent)]"
+              />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                    InferDeck
+                    {t("app.name")}
                   </h2>
                   <Badge variant="accent">V{appInfo?.version ?? "1.0.0"}</Badge>
                   <Badge variant="outline">{t("about.madeFor")}</Badge>

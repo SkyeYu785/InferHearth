@@ -205,7 +205,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             {deployment.modelName ?? deployment.name}
           </p>
           <p className="text-[10px] text-subtle">
-            {deployment.modelAlias ?? "inferdeck"} · {contextLabel}
+            {deployment.modelAlias ?? "inferhearth"} · {contextLabel}
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">

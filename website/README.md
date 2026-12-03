@@ -1,0 +1,85 @@
+# InferHearth 官网
+
+静态官网，位于 `website/`，与桌面应用分开构建。无需 Node 依赖，直接部署即可。
+
+## 本地预览
+
+任选一种：
+
+```powershell
+# 方式一：Node（推荐，npx 会临时下载 serve）
+npx serve website
+
+# 方式二：Python
+python -m http.server 4321 --directory website
+```
+
+然后打开 `http://localhost:3000` 或 `http://localhost:4321`。
+
+## 上线前要改的地方
+
+1. **GitHub 仓库地址**：编辑 `main.js` 顶部的 `REPO` 常量，改成你的实际仓库地址：
+
+   ```js
+   const REPO = "https://github.com/SkyeYu785/InferHearth";
+   ```
+
+   `index.html` / `download.html` 里也有用于 SEO / 分享的硬编码地址，建议一并替换。
+
+2. **下载链接**：所有 `data-download` 链接会自动指向 `${REPO}/releases/latest`。请确保 GitHub Releases 里已经有 Windows 安装包，且文件名类似：
+
+   ```text
+   InferHearth_1.0.0_x64-setup.exe
+   ```
+
+3. **版本 / 大小 / 校验和**：在 `download.html` 中更新版本号、安装包大小；SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
+
+   如果默认分支不是 `master`，请同步修改页脚中的 `tree/master/...` 和 `blob/master/...` 链接。
+
+4. **OG 分享图**：当前使用 `assets/og.svg`。部分社交平台更偏好 PNG，建议用 1200×630 的 PNG 替换，并同步修改 `<meta property="og:image">`。
+
+5. **域名**：如果使用 `inferhearth.com`，在 GitHub Pages 设置里绑定自定义域名，并在仓库根目录或 `website/` 下添加 `CNAME` 文件（内容为域名）。
+
+## GitHub Pages 部署
+
+仓库已包含 `.github/workflows/deploy-website.yml`，推送 `website/` 的改动即可自动部署。
+
+首次使用需要在 GitHub 仓库中设置：
+
+1. **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
+2. 推送到 `master` 或 `main`，或手动运行 **Deploy website** workflow。
+3. 部署完成后，站点地址会显示在 Actions 的 `github-pages` 环境里。
+
+## 目录结构
+
+```text
+website/
+  index.html          英文首页
+  zh.html             中文首页
+  download.html       下载页（英文）
+  styles.css          全站样式
+  main.js             导航、OS 检测、下载链接、滚动动画
+  robots.txt          搜索引擎抓取规则
+  sitemap.xml         站点地图
+  assets/
+    logo.svg          品牌 Logo / favicon
+    og.svg            社交分享图
+  README.md
+```
+
+中文首页为 `zh.html`，英文首页导航中有“中文”入口，中文页有“EN”返回入口。
+
+## 设计说明
+
+- 深色底 + 暖琥珀色，呼应“炉边”的品牌意象。
+- 首页包含 Hero、Why local、Features、界面预览、Quick start、Roadmap、FAQ、CTA。
+- 下载页包含平台卡片、系统要求、校验说明和源码构建说明。
+- 所有界面预览均为 HTML/CSS 绘制的 mockup，后续可替换为真实截图。
+- 移动端适配、键盘焦点、`prefers-reduced-motion` 均已处理。
+
+## 后续可加
+
+- 中文下载页（目前中文首页的下载按钮直达 GitHub Releases，导航里的下载页仍是英文）。
+- 真实应用截图或录屏。
+- 版本更新日志页（从 GitHub Releases API 自动生成）。
+- 隐私友好的访问统计（Plausible / Umami）。

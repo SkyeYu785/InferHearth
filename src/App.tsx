@@ -15,7 +15,7 @@ class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("InferDeck UI error", error, info);
+    console.error("InferHearth UI error", error, info);
   }
 
   render() {
@@ -29,7 +29,7 @@ class ErrorBoundary extends Component<
             {this.state.error.message}
           </p>
           <Button variant="primary" onClick={() => window.location.reload()}>
-            Reload InferDeck
+            Reload InferHearth
           </Button>
         </div>
       );

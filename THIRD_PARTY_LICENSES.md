@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-InferDeck V1.0 bundles the following third-party components. This file must be
+InferHearth V1.0 bundles the following third-party components. This file must be
 included in every installer and redistributed alongside the application.
 
 ## llama.cpp
@@ -30,7 +30,7 @@ https://github.com/ggml-org/llama.cpp/blob/master/LICENSE
 - Component: NVIDIA CUDA Runtime redistributable DLLs (`cudart64_*.dll`,
   `cublas64_*.dll`, `cublasLt64_*.dll`), when present.
 - License: NVIDIA CUDA Toolkit End User License Agreement (EULA).
-- NVIDIA display drivers are **not** bundled or redistributed by InferDeck.
+- NVIDIA display drivers are **not** bundled or redistributed by InferHearth.
 - Source: the `cudart-llama-bin-win-cuda-*` archive published with the pinned
   llama.cpp release.
 - See https://docs.nvidia.com/cuda/eula/index.html
@@ -57,5 +57,5 @@ JavaScript.
 
 ## Model weights
 
-InferDeck does **not** distribute GGUF model weights. Users are responsible for
+InferHearth does **not** distribute GGUF model weights. Users are responsible for
 the models they add and for complying with each model's license.

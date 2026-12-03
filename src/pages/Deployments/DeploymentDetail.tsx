@@ -210,12 +210,12 @@ export default function DeploymentDetailPage() {
   const curl = useMemo(() => {
     if (!deployment) return "";
     const base = deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`;
-    const alias = deployment.modelAlias ?? `inferdeck-${deployment.id}`;
+    const alias = deployment.modelAlias ?? `inferhearth-${deployment.id}`;
     const auth = deployment.apiKeyEnabled ? ' \\\n  -H "Authorization: Bearer <API_KEY>"' : "";
     if (deployment.serviceType === "embedding") {
       return `curl ${base}/v1/embeddings \\
   -H "Content-Type: application/json"${auth} \\
-  -d '{"model":"${alias}","input":"Hello from InferDeck"}'`;
+  -d '{"model":"${alias}","input":"Hello from InferHearth"}'`;
     }
     if (deployment.serviceType === "rerank") {
       return `curl ${base}/rerank \\
@@ -614,7 +614,7 @@ export default function DeploymentDetailPage() {
                   {t("deployments.modelAlias")}
                 </span>
                 <span className="min-w-0 break-all text-right font-mono text-[10px] leading-relaxed text-foreground">
-                  {deployment.modelAlias ?? `inferdeck-${deployment.id}`}
+                  {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2 text-xs">

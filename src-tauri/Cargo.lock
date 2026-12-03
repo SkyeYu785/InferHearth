@@ -1750,7 +1750,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "inferdeck"
+name = "inferhearth"
 version = "1.0.0"
 dependencies = [
  "chrono",

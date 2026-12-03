@@ -100,7 +100,7 @@ impl ProcessManager {
             })?;
         let _ = writeln!(
             log_file,
-            "\n===== InferDeck session {} =====",
+            "\n===== InferHearth session {} =====",
             now_rfc3339()
         );
         let masked_args = mask_args(&spec.args, spec.api_key.as_deref());
@@ -630,11 +630,11 @@ async fn probe_service_api(process: &ManagedProcess, api_key: Option<&str>) -> R
     let payload = match process.service_type {
         ServiceType::Embedding => serde_json::json!({
             "model": process.alias,
-            "input": "InferDeck embedding health probe",
+            "input": "InferHearth embedding health probe",
         }),
         ServiceType::Rerank => serde_json::json!({
-            "query": "InferDeck rerank health probe",
-            "documents": ["InferDeck rerank probe document."],
+            "query": "InferHearth rerank health probe",
+            "documents": ["InferHearth rerank probe document."],
         }),
         ServiceType::Chat => return Ok(()),
     };

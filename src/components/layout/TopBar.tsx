@@ -35,7 +35,7 @@ export function TopBar() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-6 border-b border-border bg-background/55 px-8 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2 text-xs">
-        <span className="font-semibold tracking-tight text-foreground">InferDeck</span>
+        <span className="font-semibold tracking-tight text-foreground">{t("app.name")}</span>
         <span className="text-subtle">/</span>
         <span className="truncate text-muted-foreground">{t(titleKey)}</span>
       </div>

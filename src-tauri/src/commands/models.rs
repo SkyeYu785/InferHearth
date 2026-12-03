@@ -130,7 +130,7 @@ pub fn validate_model_directory(state: &AppState, raw: &str) -> AppResult<PathBu
     if state.paths.is_inside_install_dir(&path) {
         return Err(AppError::new(
             "invalid_model_directory",
-            "The model directory cannot be inside the InferDeck installation directory or Program Files.",
+            "The model directory cannot be inside the InferHearth installation directory or Program Files.",
         ));
     }
     std::fs::create_dir_all(&path).map_err(|err| {
@@ -145,7 +145,7 @@ pub fn validate_model_directory(state: &AppState, raw: &str) -> AppResult<PathBu
             "The selected path is not a directory.",
         ));
     }
-    let probe = path.join(format!(".inferdeck-write-test-{}", uuid::Uuid::new_v4()));
+    let probe = path.join(format!(".inferhearth-write-test-{}", uuid::Uuid::new_v4()));
     std::fs::write(&probe, b"probe").map_err(|err| {
         AppError::new(
             "model_directory_not_writable",

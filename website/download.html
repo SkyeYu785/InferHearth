@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Download — InferHearth</title>
+    <meta
+      name="description"
+      content="Download InferHearth for Windows 10/11 x64. Free and open source, with bundled CPU and CUDA llama.cpp runtimes."
+    />
+    <meta name="theme-color" content="#070b10" />
+    <link rel="alternate" hreflang="en" href="download.html" />
+    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <script>
+      document.documentElement.classList.add("js");
+      window.addEventListener("load", function () {
+        if (!window.__inferhearthReady) {
+          document.documentElement.classList.remove("js");
+        }
+      });
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Download InferHearth" />
+    <meta
+      property="og:description"
+      content="Run local LLMs on Windows. Free, open source, no cloud."
+    />
+    <meta property="og:image" content="assets/og.svg" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24">
+        <path d="m4 17 6-6-6-6" />
+        <path d="M12 19h8" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <rect x="7" y="7" width="10" height="10" rx="2" />
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+    </svg>
+
+    <header class="site-header" id="site-header">
+      <nav class="nav container" aria-label="Main navigation">
+        <a class="brand" href="index.html" aria-label="InferHearth home">
+          <img src="assets/logo.svg" alt="" />
+          <span>InferHearth</span>
+        </a>
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <svg class="icon"><use href="#i-menu" /></svg>
+        </button>
+        <div class="nav-links" id="nav-links">
+          <a href="index.html#why">Why local</a>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#start">Quick start</a>
+          <a href="download.html">Download</a>
+          <a href="zh.html" hreflang="zh-CN">中文</a>
+          <a class="nav-cta" data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub ↗</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="download-hero container">
+        <div class="eyebrow" style="justify-content: center">
+          <span class="dot"></span> Download
+        </div>
+        <h1>Download InferHearth</h1>
+        <p>
+          Windows 10/11 x64. Free and open source. The installer bundles both the CPU and
+          CUDA 13.5 llama.cpp runtimes — you bring the model.
+        </p>
+        <div class="os-note" id="os-note">
+          The Windows build is available now. macOS and Linux are on the roadmap — follow
+          the GitHub releases page to be notified.
+        </div>
+
+        <div class="platform-grid">
+          <article class="platform-card featured">
+            <div class="platform-head">
+              <h2>Windows</h2>
+              <span class="platform-badge">Available</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>Version</strong> 1.0.0</span>
+              <span><strong>Installer</strong> NSIS · per-user</span>
+              <span><strong>Size</strong> ~594 MiB</span>
+              <span><strong>Architecture</strong> x64</span>
+              <span><strong>Requirements</strong> Windows 10/11 · WebView2</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+                <svg class="icon"><use href="#i-download" /></svg>
+                Download for Windows
+              </a>
+              <a class="btn btn-ghost btn-small" data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">
+                All releases
+              </a>
+            </div>
+          </article>
+
+          <article class="platform-card">
+            <div class="platform-head">
+              <h2>macOS</h2>
+              <span class="platform-badge soon">Coming soon</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>Target</strong> Apple silicon</span>
+              <span><strong>Runtime</strong> Metal</span>
+              <span><strong>Status</strong> Planned</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-ghost btn-small" href="index.html#roadmap">Follow roadmap</a>
+            </div>
+          </article>
+
+          <article class="platform-card">
+            <div class="platform-head">
+              <h2>Linux</h2>
+              <span class="platform-badge soon">Coming soon</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>Target</strong> x64</span>
+              <span><strong>Runtime</strong> CPU / CUDA</span>
+              <span><strong>Status</strong> Planned</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-ghost btn-small" href="index.html#roadmap">Follow roadmap</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="notice reveal">
+          <strong>A note on signing:</strong> community builds may not be code-signed yet, so
+          Windows SmartScreen may show a warning. Verify the SHA-256 published on the GitHub
+          release page before running the installer. Signed builds are on the roadmap.
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Verify</div>
+          <h2 class="section-title">Check what you downloaded.</h2>
+          <p class="section-lede">
+            Every release publishes a SHA-256 checksum. Compare it with the file on your
+            machine before installing.
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>Release</strong>
+            <span>1.0.0 · Windows x64 · NSIS installer</span>
+          </div>
+          <div class="check-row">
+            <strong>Checksum</strong>
+            <span class="checksum">Published on the GitHub release page for each build.</span>
+          </div>
+          <div class="check-row">
+            <strong>PowerShell</strong>
+            <div class="code-block" style="margin-top: 0">
+              <span class="prompt">›</span> Get-FileHash .\InferHearth_1.0.0_x64-setup.exe -Algorithm SHA256
+            </div>
+          </div>
+          <div class="check-row">
+            <strong>Compare</strong>
+            <span>Match the output with the SHA-256 listed on the release page. If they differ, do not run the installer.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Requirements</div>
+          <h2 class="section-title">What you need.</h2>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>Operating system</strong>
+            <span>Windows 10 or Windows 11, x64.</span>
+          </div>
+          <div class="check-row">
+            <strong>WebView2</strong>
+            <span>Included in current Windows 10/11 images. The installer can bootstrap it if needed.</span>
+          </div>
+          <div class="check-row">
+            <strong>Memory</strong>
+            <span>16 GB recommended for 7B Q4 models. Larger models need more RAM or VRAM.</span>
+          </div>
+          <div class="check-row">
+            <strong>GPU</strong>
+            <span>Optional. NVIDIA GPUs with a recent driver unlock the CUDA runtime; the CPU runtime works everywhere.</span>
+          </div>
+          <div class="check-row">
+            <strong>Disk</strong>
+            <span>~600 MiB for the app and runtimes, plus the size of your GGUF models.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> Build from source</div>
+          <h2 class="section-title">Prefer to compile it yourself?</h2>
+          <p class="section-lede">
+            You need Node.js 20+, pnpm 10+, Rust 1.80+, and Visual Studio Build Tools with
+            the Desktop development with C++ workload.
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="code-block multiline"><span class="prompt">›</span> git clone https://github.com/SkyeYu785/InferHearth.git
+<span class="prompt">›</span> cd inferhearth
+<span class="prompt">›</span> pnpm install
+<span class="prompt">›</span> pnpm runtime:fetch
+<span class="prompt">›</span> pnpm tauri build</div>
+          <p style="margin-top: 14px">
+            The installer is written to
+            <code>src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe</code>.
+            Model weights are not bundled.
+          </p>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> FAQ</div>
+          <h2 class="section-title">Before you install.</h2>
+        </div>
+        <div class="faq">
+          <details class="faq-item reveal">
+            <summary>Does the installer include models?</summary>
+            <p>
+              No. Model weights are not bundled. Download a GGUF model separately, then place
+              it in <code>%LOCALAPPDATA%\InferHearth\models</code> or import it from the
+              Models screen.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Can I run it on a laptop without a GPU?</summary>
+            <p>
+              Yes. The CPU runtime is bundled and works on any Windows x64 machine. Expect
+              lower throughput; small quantized models are the best fit.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Will it conflict with Ollama or LM Studio?</summary>
+            <p>
+              No. InferHearth manages its own <code>llama-server</code> processes and uses
+              its own ports. It only cleans up processes carrying its own deployment alias,
+              so manually launched servers are left alone.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>How do I uninstall?</summary>
+            <p>
+              Use Windows Settings → Apps → InferHearth → Uninstall. Your models and
+              configuration live under <code>%LOCALAPPDATA%</code> and are not removed
+              automatically; delete that folder if you want a clean slate.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/logo.svg" alt="" />
+              <span>InferHearth</span>
+            </a>
+            <p>
+              Local AI, by your hearth. An open-source desktop app for deploying, serving
+              and monitoring local LLMs.
+            </p>
+          </div>
+          <div class="footer-col">
+            <h3>Product</h3>
+            <a href="index.html#features">Features</a>
+            <a href="download.html">Download</a>
+            <a href="index.html#roadmap">Roadmap</a>
+            <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">Releases</a>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <a data-repo-path="tree/master/docs" href="https://github.com/SkyeYu785/InferHearth/tree/master/docs">Documentation</a>
+            <a data-repo-path="blob/master/README.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md">README</a>
+            <a data-repo-path="blob/master/LICENSE" href="https://github.com/SkyeYu785/InferHearth/blob/master/LICENSE">License</a>
+            <a data-repo-path="blob/master/THIRD_PARTY_LICENSES.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/THIRD_PARTY_LICENSES.md">Third-party licenses</a>
+          </div>
+          <div class="footer-col">
+            <h3>Community</h3>
+            <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Issues</a>
+            <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">Discussions</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Report an issue</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
+          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>

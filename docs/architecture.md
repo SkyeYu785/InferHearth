@@ -1,8 +1,8 @@
 # Architecture
 
-InferDeck V1.0 is a desktop application: a React webview and a Rust core inside a single
+InferHearth V1.0 is a desktop application: a React webview and a Rust core inside a single
 Tauri 2 process, plus one or more managed `llama-server.exe` child processes. A
-single-instance plugin guarantees only one InferDeck backend runs; a second launch
+single-instance plugin guarantees only one InferHearth backend runs; a second launch
 focuses the existing window.
 
 ```text
@@ -104,7 +104,7 @@ API key and metrics stream. New deployments choose a free port automatically.
 
 PIDs are persisted in `deployments.last_pid`. On startup, WMI is queried for
 `llama-server.exe` command lines. A process is killed only when its command line
-contains the unique `inferdeck-<deployment-id>` alias. PIDs are then cleared.
+contains the unique `inferhearth-<deployment-id>` alias. PIDs are then cleared.
 This avoids harming manually launched llama.cpp servers.
 
 ## Service types
@@ -117,7 +117,7 @@ Each deployment has a `service_type` persisted in SQLite:
 | `embedding` | `--embeddings` (no `-c`) | `POST /v1/embeddings` | Vector dimension/preview |
 | `rerank` | `--reranking` (no `-c`) | `POST /rerank` (fallback `/v1/rerank`) | Ranked relevance scores |
 
-Embedding and rerank context is fixed by the model GGUF metadata. InferDeck deliberately
+Embedding and rerank context is fixed by the model GGUF metadata. InferHearth deliberately
 does not pass `-c` for these service types, so llama.cpp uses the model's native context;
 the UI displays it read-only. Chat deployments keep a user-configurable context.
 
@@ -133,13 +133,13 @@ tests are proxied through Rust commands so the frontend never reads the API key.
 ## Single instance
 
 `tauri-plugin-single-instance` is registered before all other plugins. If a second
-InferDeck process starts, it exits immediately and the existing window is restored,
+InferHearth process starts, it exits immediately and the existing window is restored,
 unminimized and focused. This prevents duplicate databases, duplicate managed
 `llama-server` processes and competing runtime state.
 
 ## Tray and window close
 
-InferDeck keeps a system-tray icon. The close button is intercepted:
+InferHearth keeps a system-tray icon. The close button is intercepted:
 
 | `close_behavior` | Behavior |
 | --- | --- |
@@ -148,8 +148,8 @@ InferDeck keeps a system-tray icon. The close button is intercepted:
 | `quit` | Quit directly if idle; if services are running, ask before stopping and exiting |
 
 The first close can persist the choice with “Remember my choice”. Settings exposes the
-same three options at any time. The tray menu provides “Show InferDeck” and “Quit
-InferDeck”; tray quit also requests confirmation when services are running. The close
+same three options at any time. The tray menu provides “Show InferHearth” and “Quit
+InferHearth”; tray quit also requests confirmation when services are running. The close
 dialog always reports how many inference services are currently running. Tray menu
 labels are localized and update immediately when the UI language changes.
 
@@ -161,7 +161,7 @@ labels are localized and update immediately when the UI language changes.
   removes the stored key; enabling it again generates a new key.
 - The plaintext is never included in normal deployment payloads; the UI normally only
   sees `apiKeySet`. An explicit “Copy API key” command decrypts it for the clipboard.
-- Before launch, the key is written to `%LOCALAPPDATA%\InferDeck\cache\api-keys\<id>.key`
+- Before launch, the key is written to `%LOCALAPPDATA%\InferHearth\cache\api-keys\<id>.key`
   and passed via `--api-key-file`. The file is deleted as soon as the health check
   passes, or when the process exits.
 - log lines are additionally scrubbed for the key value.

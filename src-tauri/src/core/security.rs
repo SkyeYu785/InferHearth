@@ -100,7 +100,7 @@ pub fn unprotect_secret(blob: &[u8]) -> AppResult<String> {
 pub fn protect_secret(_secret: &str) -> AppResult<Vec<u8>> {
     Err(AppError::new(
         "unsupported_platform",
-        "InferDeck V1 requires Windows.",
+        "InferHearth V1 requires Windows.",
     ))
 }
 
@@ -108,7 +108,7 @@ pub fn protect_secret(_secret: &str) -> AppResult<Vec<u8>> {
 pub fn unprotect_secret(_blob: &[u8]) -> AppResult<String> {
     Err(AppError::new(
         "unsupported_platform",
-        "InferDeck V1 requires Windows.",
+        "InferHearth V1 requires Windows.",
     ))
 }
 
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn dpapi_round_trip() {
-        let secret = "sk-inferdeck-test-123";
+        let secret = "sk-inferhearth-test-123";
         let encrypted = protect_secret(secret).expect("protect");
         assert!(!encrypted.is_empty());
         assert_ne!(encrypted, secret.as_bytes());

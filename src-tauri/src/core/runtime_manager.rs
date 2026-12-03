@@ -225,7 +225,7 @@ impl RuntimeManager {
 }
 
 fn resolve_runtime_root(resource_dir: Option<&Path>) -> PathBuf {
-    if let Some(explicit) = std::env::var_os("INFERDECK_RUNTIME_DIR") {
+    if let Some(explicit) = std::env::var_os("INFERHEARTH_RUNTIME_DIR") {
         return PathBuf::from(explicit);
     }
     let mut candidates = Vec::new();

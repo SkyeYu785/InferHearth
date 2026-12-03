@@ -97,7 +97,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
           </p>
           <p className="text-[10px] text-subtle">
             {isEmbedding ? "/v1/embeddings" : "/rerank"} ·{" "}
-            {deployment.modelAlias ?? `inferdeck-${deployment.id}`}
+            {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">

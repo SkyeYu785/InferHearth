@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "InferDeck",
+  "productName": "InferHearth",
   "version": "1.0.0",
-  "identifier": "io.inferdeck.desktop",
+  "identifier": "io.inferhearth.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "InferDeck",
+        "title": "InferHearth",
         "width": 1440,
         "height": 900,
         "minWidth": 1080,
@@ -33,8 +33,8 @@
     "targets": ["nsis"],
     "category": "DeveloperTool",
     "shortDescription": "Run local GGUF models with llama.cpp",
-    "longDescription": "InferDeck is a desktop platform for discovering local GGUF models, configuring and running llama.cpp inference servers, monitoring them, and testing them through a built-in chat and an OpenAI-compatible API.",
-    "copyright": "Copyright © 2026 InferDeck contributors",
+    "longDescription": "InferHearth is a desktop platform for discovering local GGUF models, configuring and running llama.cpp inference servers, monitoring them, and testing them through a built-in chat and an OpenAI-compatible API.",
+    "copyright": "Copyright © 2026 InferHearth contributors",
     "licenseFile": "../THIRD_PARTY_LICENSES.md",
     "icon": [
       "icons/32x32.png",

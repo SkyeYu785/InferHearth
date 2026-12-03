@@ -1,6 +1,9 @@
 use crate::error::{AppError, AppResult};
 use std::path::{Path, PathBuf};
 
+const APP_DIR_NAME: &str = "InferHearth";
+const DATABASE_FILE_NAME: &str = "inferhearth.db";
+
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     pub data_dir: PathBuf,
@@ -24,7 +27,7 @@ impl AppPaths {
                     "Unable to resolve the Windows LocalAppData directory.",
                 )
             })?;
-        let data_dir = base.join("InferDeck");
+        let data_dir = base.join(APP_DIR_NAME);
         let paths = Self {
             models_dir: data_dir.join("models"),
             configs_dir: data_dir.join("configs"),
@@ -32,7 +35,7 @@ impl AppPaths {
             deployment_logs_dir: data_dir.join("logs").join("deployments"),
             cache_dir: data_dir.join("cache"),
             database_dir: data_dir.join("database"),
-            database_path: data_dir.join("database").join("inferdeck.db"),
+            database_path: data_dir.join("database").join(DATABASE_FILE_NAME),
             data_dir,
         };
         for dir in [

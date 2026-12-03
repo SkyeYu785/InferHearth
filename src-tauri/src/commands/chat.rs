@@ -90,7 +90,7 @@ pub async fn chat_completion(
         Some(blob) => Some(crate::core::security::unprotect_secret(&blob)?),
         None => None,
     };
-    let alias = format!("inferdeck-{}", deployment.id);
+    let alias = format!("inferhearth-{}", deployment.id);
     let url = format!(
         "http://{}:{}/v1/chat/completions",
         connect_host(&deployment.host),

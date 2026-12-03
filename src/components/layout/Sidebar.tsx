@@ -4,10 +4,10 @@ import {
   Cpu,
   Info,
   LayoutDashboard,
-  Layers3,
   Rocket,
   Settings,
 } from "lucide-react";
+import logoUrl from "@/assets/logo.svg";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
 import { cn } from "@/utils/cn";
@@ -84,11 +84,13 @@ export function Sidebar() {
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-background-elevated/55 backdrop-blur-xl">
       <div className="flex items-center gap-3 px-5 pb-5 pt-6">
-        <div className="relative flex size-9 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-accent/20 to-accent/5 text-accent shadow-[0_0_24px_-8px_var(--accent)]">
-          <Layers3 className="size-5" />
-        </div>
+        <img
+          src={logoUrl}
+          alt=""
+          className="size-9 shrink-0 rounded-xl shadow-[0_0_24px_-8px_var(--accent)]"
+        />
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold tracking-tight">InferDeck</div>
+          <div className="text-[15px] font-semibold tracking-tight">{t("app.name")}</div>
           <div className="truncate text-[11px] text-subtle">{t("app.tagline")}</div>
         </div>
       </div>

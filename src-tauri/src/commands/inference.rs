@@ -88,7 +88,7 @@ pub async fn test_embeddings(
         ));
     }
     let deployment = require_running_deployment(&state, &deployment_id, ServiceType::Embedding)?;
-    let alias = format!("inferdeck-{}", deployment.id);
+    let alias = format!("inferhearth-{}", deployment.id);
     let key = api_key(&state, &deployment_id)?;
     let url = format!("{}/v1/embeddings", base_url(&deployment));
     let payload = serde_json::json!({

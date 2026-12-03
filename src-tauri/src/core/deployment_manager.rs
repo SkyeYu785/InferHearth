@@ -190,7 +190,7 @@ impl DeploymentManager {
             None
         };
 
-        let alias = format!("inferdeck-{}", deployment.id);
+        let alias = format!("inferhearth-{}", deployment.id);
         let api_key_file = if let Some(key) = api_key.as_deref() {
             let directory = self.paths.cache_dir.join("api-keys");
             std::fs::create_dir_all(&directory)?;
@@ -246,7 +246,7 @@ impl DeploymentManager {
             deployment_id: deployment.id.clone(),
             base_url: api_base_url(&deployment.host, deployment.port),
             api_key_enabled: deployment.api_key_enabled,
-            model_alias: format!("inferdeck-{}", deployment.id),
+            model_alias: format!("inferhearth-{}", deployment.id),
             service_type: deployment.service_type,
             status: self.processes.status(id),
         })
@@ -268,7 +268,7 @@ impl DeploymentManager {
         let mut runtime = self.processes.runtime(&deployment.id);
         runtime.api_base_url = Some(api_base_url(&deployment.host, deployment.port));
         if runtime.model_alias.is_none() {
-            runtime.model_alias = Some(format!("inferdeck-{}", deployment.id));
+            runtime.model_alias = Some(format!("inferhearth-{}", deployment.id));
         }
         if runtime.started_at.is_none() {
             runtime.server_context_size = Some(deployment.context_size as u64);
@@ -376,7 +376,7 @@ impl DeploymentManager {
 
 fn generate_api_key() -> String {
     format!(
-        "sk-inferdeck-{}{}",
+        "sk-inferhearth-{}{}",
         uuid::Uuid::new_v4().simple(),
         uuid::Uuid::new_v4().simple()
     )
@@ -507,7 +507,7 @@ pub fn find_available_port(host: &str, preferred: u16) -> AppResult<u16> {
     ))
 }
 
-/// Detect llama-server processes left behind by a previous InferDeck crash.
+/// Detect llama-server processes left behind by a previous InferHearth crash.
 /// Only processes whose command line contains our unique deployment alias are terminated.
 pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
     let pids = match db.last_pids() {
@@ -528,7 +528,7 @@ pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
         }
     };
     for (id, pid) in pids {
-        let alias = format!("inferdeck-{id}");
+        let alias = format!("inferhearth-{id}");
         if let Some((_, command_line)) = processes.iter().find(|(process_id, _)| *process_id == pid)
         {
             if command_line
@@ -621,7 +621,7 @@ mod tests {
         let args = build_server_args(
             &deployment(),
             "C:\\Models\\a b.gguf",
-            "inferdeck-abc",
+            "inferhearth-abc",
             Some(std::path::Path::new("C:\\Temp\\key.txt")),
         );
         assert!(args
@@ -676,7 +676,7 @@ mod tests {
     fn generates_unique_api_keys() {
         let first = generate_api_key();
         let second = generate_api_key();
-        assert!(first.starts_with("sk-inferdeck-"));
+        assert!(first.starts_with("sk-inferhearth-"));
         assert!(first.len() > 40);
         assert_ne!(first, second);
     }

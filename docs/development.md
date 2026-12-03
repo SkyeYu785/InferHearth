@@ -35,7 +35,7 @@ pnpm tauri dev
 - `runtime:fetch` downloads the pinned CPU and CUDA archives, verifies their SHA-256
   hashes and installs them under `src-tauri/resources/runtime/llama.cpp/{cpu,cuda}`.
 - In development, the Rust runtime resolver also accepts
-  `INFERDECK_RUNTIME_DIR=/path/to/llama.cpp` if you want to test a custom runtime.
+  `INFERHEARTH_RUNTIME_DIR=/path/to/llama.cpp` if you want to test a custom runtime.
 - Vite runs on `http://localhost:1420`. The Tauri window loads it automatically.
 
 ## Useful commands
@@ -58,17 +58,17 @@ cargo fmt   --manifest-path src-tauri/Cargo.toml
 
 ## Data directories
 
-The app deliberately uses `%LOCALAPPDATA%\InferDeck` rather than Tauri's identifier
+The app deliberately uses `%LOCALAPPDATA%\InferHearth` rather than Tauri's identifier
 folder so that paths match the product specification.
 
 ```text
-%LOCALAPPDATA%\InferDeck\
+%LOCALAPPDATA%\InferHearth\
   models\                 user GGUF files
   configs\                reserved
   logs\app.log            application events
   logs\deployments\*.log  per-deployment llama-server output
   cache\api-keys\*.key    short-lived API key handoff files
-  database\inferdeck.db   SQLite
+  database\inferhearth.db   SQLite
 ```
 
 To reset the app during development, close it and remove that directory. Do not delete
@@ -78,7 +78,7 @@ the runtime folder in `src-tauri/resources`.
 
 ### Backend
 
-Rust logs are written to `%LOCALAPPDATA%\InferDeck\logs\app.log` and per-deployment log
+Rust logs are written to `%LOCALAPPDATA%\InferHearth\logs\app.log` and per-deployment log
 files. `deployment-log` events also stream into the UI’s Logs tab.
 
 To test llama-server manually:

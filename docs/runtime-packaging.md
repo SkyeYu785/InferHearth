@@ -1,6 +1,6 @@
 # Runtime Packaging
 
-InferDeck V1.0 bundles a **fixed** llama.cpp runtime. Never use `latest`.
+InferHearth V1.0 bundles a **fixed** llama.cpp runtime. Never use `latest`.
 
 ## Pinned build
 
@@ -111,4 +111,4 @@ CPU runtime is always required. CUDA is optional for users without an NVIDIA GPU
 - The CUDA runtime DLLs are redistributable under the NVIDIA CUDA Toolkit EULA. Review
   the EULA before publishing an installer.
 - Never bundle NVIDIA display drivers.
-- InferDeck does not distribute GGUF model weights.
+- InferHearth does not distribute GGUF model weights.

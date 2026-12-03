@@ -110,7 +110,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip("InferDeck")
+        .tooltip("InferHearth")
         .on_menu_event(|app, event| match event.id.as_ref() {
             "show" => show_main_window(app),
             "quit" => tray_quit(app),
@@ -154,14 +154,14 @@ fn tray_is_chinese(language: &str) -> bool {
 
 fn build_tray_menu(app: &tauri::AppHandle, chinese: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let show_label = if chinese {
-        "显示 InferDeck"
+        "显示炉边"
     } else {
-        "Show InferDeck"
+        "Show InferHearth"
     };
     let quit_label = if chinese {
-        "退出 InferDeck"
+        "退出炉边"
     } else {
-        "Quit InferDeck"
+        "Quit InferHearth"
     };
     let show_item = MenuItem::with_id(app, "show", show_label, true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
@@ -178,12 +178,12 @@ pub(crate) fn update_tray_language(app: &tauri::AppHandle, language: &str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let paths = AppPaths::initialize().expect("InferDeck data directories could not be created");
+    let paths = AppPaths::initialize().expect("InferHearth data directories could not be created");
     let db = Arc::new(
-        Database::open(&paths.database_path).expect("InferDeck database could not be opened"),
+        Database::open(&paths.database_path).expect("InferHearth database could not be opened"),
     );
     db.ensure_default_settings(&paths.models_dir.display().to_string())
-        .expect("InferDeck default settings could not be written");
+        .expect("InferHearth default settings could not be written");
     let system_info = detect_system_info().unwrap_or_else(|err| {
         append_log(&paths, &format!("Initial hardware detection failed: {err}"));
         fallback_system_info()
@@ -325,7 +325,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building InferDeck");
+        .expect("error while building InferHearth");
 
     app.run(move |_app_handle, event| {
         if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) && !shutdown_done {

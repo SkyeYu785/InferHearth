@@ -1,5 +1,5 @@
 const en = {
-  "app.name": "InferDeck",
+  "app.name": "InferHearth",
   "app.tagline": "Local LLM deployment platform",
 
   "nav.overview": "Overview",
@@ -162,7 +162,7 @@ const en = {
   "models.searchPlaceholder": "Search models…",
   "models.emptyTitle": "No local models yet",
   "models.emptyBody": "Download a GGUF model and place it in your model directory.",
-  "models.emptyHint": "InferDeck scans single-file and multi-shard GGUF models automatically.",
+  "models.emptyHint": "InferHearth scans single-file and multi-shard GGUF models automatically.",
   "models.emptyAction": "Open model directory",
   "models.addFromDisk": "Import from disk",
   "models.detailTitle": "Model details",
@@ -194,7 +194,7 @@ const en = {
   "models.deleteFile": "Delete from disk",
   "models.deleteRecordTitle": "Delete model record?",
   "models.deleteRecordBody":
-    "The record will be hidden from InferDeck. The GGUF file stays on disk.",
+    "The record will be hidden from InferHearth. The GGUF file stays on disk.",
   "models.deleteFileTitle": "Delete model from disk?",
   "models.deleteFileBody":
     "This permanently deletes {count} file(s) from disk. This cannot be undone.",
@@ -361,7 +361,7 @@ const en = {
   "settings.modelDir": "Default model directory",
   "settings.changeDir": "Change directory",
   "settings.dirHint":
-    "InferDeck scans this directory for .gguf files. Model files are never written to Program Files.",
+    "InferHearth scans this directory for .gguf files. Model files are never written to Program Files.",
   "settings.runtimeSection": "llama.cpp Runtime",
   "settings.runtimeSubtitle":
     "Runtime builds are pinned and bundled with the application.",
@@ -384,9 +384,9 @@ const en = {
   "settings.gpuPolicyAuto": "Auto recommend",
   "settings.gpuPolicyManual": "Manual",
   "settings.application": "Application",
-  "settings.stopOnExit": "Stop services when InferDeck closes",
+  "settings.stopOnExit": "Stop services when InferHearth closes",
   "settings.stopOnExitHint":
-    "Recommended. If disabled, a service may keep running until the next InferDeck launch.",
+    "Recommended. If disabled, a service may keep running until the next InferHearth launch.",
   "settings.language": "Language",
   "settings.languageAuto": "Follow system",
   "settings.languageEn": "English",
@@ -420,7 +420,7 @@ const en = {
 
   "about.title": "About",
   "about.description":
-    "InferDeck is an open-source desktop platform for running local GGUF models with llama.cpp on Windows — no terminal required.",
+    "InferHearth is an open-source desktop platform for running local GGUF models with llama.cpp on Windows — no terminal required.",
   "about.version": "Application version",
   "about.tauri": "Tauri",
   "about.platform": "Platform",
@@ -439,7 +439,7 @@ const en = {
   "about.copyLink": "Copy project link",
   "about.thirdParty": "Third-party licenses",
   "about.modelDisclaimer":
-    "InferDeck does not ship model weights. You are responsible for the models you download and their licenses.",
+    "InferHearth does not ship model weights. You are responsible for the models you download and their licenses.",
   "about.runtimeVersion": "llama.cpp {version}",
   "about.madeFor": "Designed for Windows 10 / 11 x64",
 
@@ -477,24 +477,24 @@ const en = {
   "confirm.deleteFile": "Delete files",
   "confirm.deleteDeployment": "Delete deployment",
 
-  "close.title": "Close InferDeck?",
+  "close.title": "Close InferHearth?",
   "close.description":
     "Keep services running in the system tray, or quit and stop everything.",
   "close.descriptionQuit":
-    "Services are running. Quitting InferDeck will stop them.",
+    "Services are running. Quitting InferHearth will stop them.",
   "close.servicesRunning": "{count} inference service(s) are running.",
   "close.minimize": "Minimize to tray",
   "close.minimizeHint": "Services keep running in the background.",
   "close.quit": "Quit and stop services",
-  "close.quitNoServices": "Quit InferDeck",
+  "close.quitNoServices": "Quit InferHearth",
   "close.remember": "Remember my choice",
-  "close.trayNote": "InferDeck will stay in the system tray. Click the tray icon to reopen it.",
+  "close.trayNote": "InferHearth will stay in the system tray. Click the tray icon to reopen it.",
 } as const;
 
 type Keys = keyof typeof en;
 
 const zh: Record<Keys, string> = {
-  "app.name": "InferDeck",
+  "app.name": "炉边",
   "app.tagline": "本地大模型部署平台",
 
   "nav.overview": "总览",
@@ -652,7 +652,7 @@ const zh: Record<Keys, string> = {
   "models.searchPlaceholder": "搜索模型…",
   "models.emptyTitle": "还没有本地模型",
   "models.emptyBody": "下载 GGUF 模型并放入模型目录。",
-  "models.emptyHint": "InferDeck 会自动识别单文件和多分片 GGUF 模型。",
+  "models.emptyHint": "炉边会自动识别单文件和多分片 GGUF 模型。",
   "models.emptyAction": "打开模型目录",
   "models.addFromDisk": "从磁盘导入",
   "models.detailTitle": "模型详情",
@@ -683,7 +683,7 @@ const zh: Record<Keys, string> = {
   "models.deleteRecord": "删除记录",
   "models.deleteFile": "从磁盘删除",
   "models.deleteRecordTitle": "删除模型记录？",
-  "models.deleteRecordBody": "记录将从 InferDeck 中隐藏，GGUF 文件仍保留在磁盘上。",
+  "models.deleteRecordBody": "记录将从炉边中隐藏，GGUF 文件仍保留在磁盘上。",
   "models.deleteFileTitle": "从磁盘删除模型？",
   "models.deleteFileBody": "将永久删除磁盘上的 {count} 个文件，此操作不可撤销。",
   "models.deletedRecord": "模型记录已删除",
@@ -843,7 +843,7 @@ const zh: Record<Keys, string> = {
   "settings.modelDir": "默认模型目录",
   "settings.changeDir": "修改目录",
   "settings.dirHint":
-    "InferDeck 会扫描该目录下的 .gguf 文件，模型文件不会写入 Program Files。",
+    "炉边会扫描该目录下的 .gguf 文件，模型文件不会写入 Program Files。",
   "settings.runtimeSection": "llama.cpp 运行时",
   "settings.runtimeSubtitle": "运行时版本固定并随应用一起分发。",
   "settings.runtimeCpu": "CPU 运行时",
@@ -866,7 +866,7 @@ const zh: Record<Keys, string> = {
   "settings.gpuPolicyManual": "手动设置",
   "settings.application": "应用设置",
   "settings.stopOnExit": "关闭应用时停止服务",
-  "settings.stopOnExitHint": "推荐开启。关闭后服务可能会持续运行，直到下次启动 InferDeck。",
+  "settings.stopOnExitHint": "推荐开启。关闭后服务可能会持续运行，直到下次启动炉边。",
   "settings.language": "界面语言",
   "settings.languageAuto": "跟随系统",
   "settings.languageEn": "English",
@@ -899,7 +899,7 @@ const zh: Record<Keys, string> = {
 
   "about.title": "关于",
   "about.description":
-    "InferDeck 是一个开源桌面平台，让 Windows 用户无需命令行即可用 llama.cpp 运行本地 GGUF 模型。",
+    "炉边是一个开源桌面平台，让 Windows 用户无需命令行即可用 llama.cpp 运行本地 GGUF 模型。",
   "about.version": "应用版本",
   "about.tauri": "Tauri",
   "about.platform": "平台",
@@ -917,7 +917,7 @@ const zh: Record<Keys, string> = {
   "about.llamaCpp": "llama.cpp 项目",
   "about.copyLink": "复制项目链接",
   "about.thirdParty": "第三方许可证",
-  "about.modelDisclaimer": "InferDeck 不分发模型权重，请自行确认所下载模型的许可证。",
+  "about.modelDisclaimer": "炉边不分发模型权重，请自行确认所下载模型的许可证。",
   "about.runtimeVersion": "llama.cpp {version}",
   "about.madeFor": "面向 Windows 10 / 11 x64",
 
@@ -955,16 +955,16 @@ const zh: Record<Keys, string> = {
   "confirm.deleteFile": "删除文件",
   "confirm.deleteDeployment": "删除服务",
 
-  "close.title": "关闭 InferDeck？",
+  "close.title": "关闭炉边？",
   "close.description": "可以最小化到系统托盘继续运行服务，或退出并停止所有服务。",
-  "close.descriptionQuit": "当前有服务正在运行，退出 InferDeck 将停止这些服务。",
+  "close.descriptionQuit": "当前有服务正在运行，退出炉边将停止这些服务。",
   "close.servicesRunning": "当前有 {count} 个推理服务正在运行。",
   "close.minimize": "最小化到托盘",
   "close.minimizeHint": "服务将在后台继续运行。",
   "close.quit": "退出并停止服务",
-  "close.quitNoServices": "退出 InferDeck",
+  "close.quitNoServices": "退出炉边",
   "close.remember": "记住我的选择",
-  "close.trayNote": "InferDeck 将保留在系统托盘，点击托盘图标可重新打开。",
+  "close.trayNote": "炉边将保留在系统托盘，点击托盘图标可重新打开。",
 };
 
 export type TranslationKey = Keys;
