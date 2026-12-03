@@ -932,6 +932,8 @@ a:focus-visible {
 }
 
 .step {
+  display: flex;
+  flex-direction: column;
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -958,6 +960,9 @@ a:focus-visible {
 }
 
 .step p {
+  /* 0.9rem × 1.6 line-height × 2 lines */
+  min-height: 2.88rem;
+  margin-bottom: 12px;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -977,6 +982,10 @@ a:focus-visible {
 
 .code-block.multiline {
   white-space: pre-wrap;
+}
+
+.step .code-block {
+  margin-top: auto;
 }
 
 .code-block .prompt {
