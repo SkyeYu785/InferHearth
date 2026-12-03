@@ -66,12 +66,24 @@ function StatCard({
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-wide text-subtle">{label}</p>
           <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
-          {hint ? <p className="mt-1 truncate text-[11px] text-muted-foreground">{hint}</p> : null}
+          {hint ? (
+            <p
+              className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground"
+              title={hint}
+            >
+              {hint}
+            </p>
+          ) : null}
         </div>
-        <div className={cn("flex size-9 items-center justify-center rounded-lg border", tones[tone])}>
+        <div
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+            tones[tone],
+          )}
+        >
           <Icon className="size-4.5" />
         </div>
       </div>
@@ -117,7 +129,7 @@ function HardwareCard() {
   return (
     <Card>
       <CardHeader>
-        <div>
+        <div className="min-w-0">
           <CardTitle className="flex items-center gap-2">
             <Monitor className="size-4 text-accent" />
             {t("overview.hardware")}
@@ -301,7 +313,7 @@ function RuntimeCard() {
     <Card className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
       <CardHeader className="relative">
-        <div>
+        <div className="min-w-0 flex-1">
           <CardTitle className="flex items-center gap-2">
             <Layers3 className="size-4 text-accent" />
             {t("overview.runtime")}
@@ -310,7 +322,7 @@ function RuntimeCard() {
             {build?.path ?? "llama.cpp"}
           </CardDescription>
         </div>
-        <Badge variant={build?.available ? "success" : "warning"}>
+        <Badge variant={build?.available ? "success" : "warning"} className="shrink-0">
           {build?.available ? t("overview.runtimeReady") : t("overview.runtimeMissing")}
         </Badge>
       </CardHeader>
@@ -534,7 +546,7 @@ export default function OverviewPage() {
         <div className="xl:col-span-4">
           <Card className="h-full">
             <CardHeader>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <Rocket className="size-4 text-accent" />
                   {t("overview.service")}
@@ -624,12 +636,19 @@ export default function OverviewPage() {
 
         <Card className="xl:col-span-12">
           <CardHeader>
-            <div>
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 <Boxes className="size-4 text-accent" />
                 {t("overview.recentModels")}
               </CardTitle>
-              <CardDescription>
+              <CardDescription
+                className="truncate"
+                title={
+                  settings?.modelDirectory
+                    ? `${t("overview.modelDir")}: ${settings.modelDirectory}`
+                    : undefined
+                }
+              >
                 {t("overview.modelDir")}: <span className="font-mono">{settings?.modelDirectory}</span>
               </CardDescription>
             </div>
