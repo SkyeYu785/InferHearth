@@ -1,0 +1,26 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101A22"/>
+      <stop offset="1" stop-color="#060A0E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="220" y1="230" x2="820" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38F2C8"/>
+      <stop offset="1" stop-color="#B6F24B"/>
+    </linearGradient>
+    <filter id="glow" x="120" y="150" width="784" height="724" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <rect x="24" y="24" width="976" height="976" rx="212" stroke="#20303B" stroke-width="8"/>
+  <g filter="url(#glow)" opacity="0.45">
+    <path d="M512 214L812 372L512 530L212 372L512 214Z" fill="#38F2C8"/>
+  </g>
+  <path d="M512 206L818 368L512 530L206 368L512 206Z" fill="url(#accent)" fill-opacity="0.16" stroke="url(#accent)" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M206 490L512 652L818 490" stroke="url(#accent)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M206 614L512 776L818 614" stroke="url(#accent)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+  <path d="M512 300L690 392L512 484L334 392L512 300Z" fill="#071016"/>
+  <circle cx="512" cy="392" r="52" fill="url(#accent)"/>
+  <path d="M512 368V416M488 392H536" stroke="#071016" stroke-width="16" stroke-linecap="round"/>
+</svg>
