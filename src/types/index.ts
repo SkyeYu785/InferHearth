@@ -1,0 +1,355 @@
+export type RuntimeType = "cpu" | "cuda";
+export type ServiceType = "chat" | "embedding" | "rerank";
+export type FlashAttention = "auto" | "on" | "off";
+export type DeploymentStatus =
+  | "stopped"
+  | "starting"
+  | "running"
+  | "stopping"
+  | "failed";
+export type ModelStatus = "valid" | "incomplete" | "invalid";
+
+export interface Model {
+  id: string;
+  name: string;
+  path: string;
+  format: "GGUF";
+  size: number;
+  architecture?: string | null;
+  parameterSize?: string | null;
+  quantization?: string | null;
+  shardCount: number;
+  status: ModelStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GgufInfo {
+  version: number;
+  tensorCount: number;
+  metadataCount: number;
+  architecture?: string | null;
+  name?: string | null;
+  fileType?: number | null;
+  quantization?: string | null;
+  parameterCount?: number | null;
+  blockCount?: number | null;
+  contextLength?: number | null;
+  embeddingLength?: number | null;
+  headCount?: number | null;
+  headCountKv?: number | null;
+  keyLength?: number | null;
+  valueLength?: number | null;
+  warnings: string[];
+}
+
+export interface ModelShard {
+  index: number;
+  total: number;
+  path: string;
+  fileName: string;
+  size: number;
+  exists: boolean;
+}
+
+export interface ModelDetail {
+  model: Model;
+  fileExists: boolean;
+  shards: ModelShard[];
+  gguf?: GgufInfo | null;
+  parseError?: string | null;
+}
+
+export interface IgnoredModel {
+  path: string;
+  createdAt: string;
+}
+
+export interface ScanProgress {
+  phase: string;
+  current: number;
+  total: number;
+  message: string;
+}
+
+export interface ImportProgress {
+  fileName: string;
+  copiedBytes: number;
+  totalBytes: number;
+  percent: number;
+}
+
+export interface Deployment {
+  id: string;
+  name: string;
+  modelId: string;
+  runtimeType: RuntimeType;
+  runtimeVersion: string;
+  serviceType: ServiceType;
+  host: string;
+  port: number;
+  contextSize: number;
+  gpuLayers: number;
+  threads: number;
+  batchSize: number;
+  flashAttention: FlashAttention;
+  apiKeyEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeploymentView extends Deployment {
+  status: DeploymentStatus;
+  pid?: number | null;
+  startedAt?: string | null;
+  lastHealthAt?: string | null;
+  exitCode?: number | null;
+  error?: string | null;
+  apiBaseUrl?: string | null;
+  modelAlias?: string | null;
+  uptimeSeconds?: number | null;
+  serverContextSize?: number | null;
+  modelName?: string | null;
+  modelPath?: string | null;
+  modelStatus?: ModelStatus | null;
+  apiKeySet: boolean;
+  embeddingDimension?: number | null;
+}
+
+export interface DeploymentInput {
+  name: string;
+  modelId: string;
+  runtimeType: RuntimeType;
+  runtimeVersion?: string | null;
+  serviceType: ServiceType;
+  host: string;
+  port: number;
+  contextSize: number;
+  gpuLayers: number;
+  threads: number;
+  batchSize: number;
+  flashAttention: FlashAttention;
+  apiKeyEnabled: boolean;
+}
+
+export interface DeploymentStatusEvent {
+  deploymentId: string;
+  status: DeploymentStatus;
+  pid?: number | null;
+  startedAt?: string | null;
+  lastHealthAt?: string | null;
+  exitCode?: number | null;
+  error?: string | null;
+  apiBaseUrl?: string | null;
+  modelAlias?: string | null;
+  uptimeSeconds?: number | null;
+  serverContextSize?: number | null;
+}
+
+export interface DeploymentLog {
+  deploymentId: string;
+  timestamp: string;
+  stream: "stdout" | "stderr" | string;
+  line: string;
+}
+
+export interface DeploymentMetrics {
+  deploymentId: string;
+  timestamp: string;
+  pid?: number | null;
+  cpuPercent?: number | null;
+  memoryBytes?: number | null;
+  uptimeSeconds?: number | null;
+  gpuName?: string | null;
+  gpuUtilization?: number | null;
+  gpuMemoryUsed?: number | null;
+  gpuMemoryTotal?: number | null;
+  gpuMemoryScope?: "process" | "device" | null;
+  systemMemoryUsed?: number | null;
+  systemMemoryTotal?: number | null;
+  source: string;
+}
+
+export interface AppSettings {
+  modelDirectory: string;
+  defaultHost: string;
+  defaultPort: number;
+  defaultContextSize: number;
+  defaultGpuLayersPolicy: "auto" | "manual";
+  stopServicesOnExit: boolean;
+  language: "auto" | "en" | "zh";
+  theme: "dark" | "light";
+  closeBehavior: "ask" | "tray" | "quit";
+}
+
+export interface SettingsPatch {
+  modelDirectory?: string;
+  defaultHost?: string;
+  defaultPort?: number;
+  defaultContextSize?: number;
+  defaultGpuLayersPolicy?: "auto" | "manual";
+  stopServicesOnExit?: boolean;
+  language?: "auto" | "en" | "zh";
+  theme?: "dark" | "light";
+  closeBehavior?: "ask" | "tray" | "quit";
+}
+
+export interface AppPathsInfo {
+  dataDir: string;
+  modelsDir: string;
+  logsDir: string;
+  cacheDir: string;
+  databasePath: string;
+  configsDir: string;
+}
+
+export interface GpuInfo {
+  name: string;
+  vendor: string;
+  vramTotal?: number | null;
+  vramUsed?: number | null;
+  driverVersion?: string | null;
+  utilization?: number | null;
+  source: string;
+}
+
+export interface CudaInfo {
+  available: boolean;
+  driverCudaVersion?: string | null;
+  deviceName?: string | null;
+  nvidiaSmiAvailable: boolean;
+  error?: string | null;
+}
+
+export interface SystemInfo {
+  osName: string;
+  osVersion: string;
+  architecture: string;
+  cpuBrand: string;
+  cpuCores: number;
+  cpuThreads: number;
+  memoryTotal: number;
+  memoryAvailable: number;
+  gpus: GpuInfo[];
+  cuda: CudaInfo;
+  detectedAt: string;
+}
+
+export interface MemoryInfo {
+  total: number;
+  available: number;
+  used: number;
+}
+
+export interface RuntimeBuildInfo {
+  runtimeType: RuntimeType;
+  displayName: string;
+  version?: string | null;
+  build?: string | null;
+  path: string;
+  available: boolean;
+  dependenciesOk: boolean;
+  missingFiles: string[];
+  missingDependencies: string[];
+  warning?: string | null;
+  error?: string | null;
+  sizeBytes: number;
+}
+
+export interface RuntimeInfo {
+  pinnedVersion: string;
+  manifestVersion: string;
+  source: string;
+  checkedAt: string;
+  cpu: RuntimeBuildInfo;
+  cuda: RuntimeBuildInfo;
+  recommended: RuntimeType;
+}
+
+export interface GpuLayerRecommendation {
+  recommendedLayers: number;
+  totalLayers?: number | null;
+  modelSizeBytes: number;
+  vramTotalBytes?: number | null;
+  vramBudgetBytes: number;
+  estimatedKvCacheBytes: number;
+  perLayerBytes?: number | null;
+  estimated: boolean;
+  notes: string[];
+}
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  deploymentId: string;
+  messages: ChatMessage[];
+  temperature: number;
+  maxTokens: number;
+  topP: number;
+}
+
+export type ChatEvent =
+  | { type: "start"; model: string; startedAt: string }
+  | { type: "delta"; content: string; reasoning?: string }
+  | {
+      type: "done";
+      completionTokens?: number;
+      promptTokens?: number;
+      firstTokenMs?: number;
+      tokensPerSecond?: number;
+      totalMs: number;
+    }
+  | { type: "stopped"; totalMs: number }
+  | { type: "error"; message: string };
+
+export interface DeploymentApiInfo {
+  deploymentId: string;
+  baseUrl: string;
+  apiKeyEnabled: boolean;
+  modelAlias: string;
+  serviceType: ServiceType;
+  status: DeploymentStatus;
+}
+
+export interface EmbeddingItem {
+  index: number;
+  embedding: number[];
+}
+
+export interface EmbeddingResult {
+  model?: string | null;
+  dimension: number;
+  data: EmbeddingItem[];
+  promptTokens?: number | null;
+  totalTokens?: number | null;
+  totalMs: number;
+}
+
+export interface RerankItem {
+  index: number;
+  relevanceScore: number;
+  document?: string | null;
+}
+
+export interface RerankResult {
+  model?: string | null;
+  results: RerankItem[];
+  totalMs: number;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  tauriVersion: string;
+  runtimeVersion: string;
+  platform: string;
+}
+
+export interface CloseRequest {
+  mode: "ask" | "quit";
+  runningServices: number;
+  totalServices: number;
+}

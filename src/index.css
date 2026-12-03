@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-background-elevated: var(--bg-elevated);
+  --color-card: var(--card);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-bright: var(--border-bright);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter",
+    system-ui, sans-serif;
+  --font-mono:
+    "Cascadia Code", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono",
+    monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f3f7f8;
+  --bg-elevated: #ffffff;
+  --card: #ffffff;
+  --surface-1: #f8fbfc;
+  --surface-2: #eef4f6;
+  --surface-3: #e3ecef;
+  --border: #dce6ea;
+  --border-strong: #cbd9df;
+  --border-bright: #aec3cc;
+  --foreground: #0b1720;
+  --muted-foreground: #526774;
+  --subtle: #768b97;
+  --accent: #0f9f83;
+  --accent-foreground: #ffffff;
+  --success: #178a55;
+  --warning: #a86a00;
+  --danger: #c23d4a;
+  --info: #1c6fb4;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #070b10;
+  --bg-elevated: #0b1118;
+  --card: #0a1016;
+  --surface-1: #0c141b;
+  --surface-2: #111b24;
+  --surface-3: #17242e;
+  --border: #1a2731;
+  --border-strong: #243542;
+  --border-bright: #354c5c;
+  --foreground: #e9f1f5;
+  --muted-foreground: #93a5b3;
+  --subtle: #637786;
+  --accent: #55f0c7;
+  --accent-foreground: #03251d;
+  --success: #5bdd95;
+  --warning: #f2b95c;
+  --danger: #f47c82;
+  --info: #6cbcf7;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+/* Ambient app background */
+.app-shell {
+  background:
+    radial-gradient(1100px 520px at 15% -10%, rgba(85, 240, 199, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(83, 144, 255, 0.07), transparent 55%),
+    var(--bg);
+}
+
+.dark .app-shell {
+  background:
+    radial-gradient(1100px 520px at 15% -10%, rgba(85, 240, 199, 0.09), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(74, 130, 255, 0.07), transparent 55%),
+    var(--bg);
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse 80% 90% at 50% 0%, black 20%, transparent 75%);
+}
+
+.scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--border-bright);
+  background-clip: content-box;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-page {
+  animation: fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-dialog {
+  animation: dialog-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-in {
+  animation: fade-in 0.2s ease both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-toast {
+  animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.glass {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.btn-glow {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent),
+    0 10px 30px -12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, var(--foreground) 15%, var(--accent) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
