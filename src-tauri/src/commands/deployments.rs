@@ -1,0 +1,240 @@
+use crate::core::deployment_manager::find_available_port;
+use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot};
+use crate::core::process_manager::{log_path_for, read_log_file};
+use crate::core::security::unprotect_secret;
+use crate::database::now_rfc3339;
+use crate::error::{AppError, AppResult};
+use crate::models::{
+    DeploymentApiInfo, DeploymentInput, DeploymentLog, DeploymentMetrics, DeploymentView,
+};
+use crate::state::AppState;
+use std::time::Duration;
+use sysinfo::{Pid, System};
+use tauri::{AppHandle, Emitter, State};
+
+#[tauri::command]
+pub fn get_available_port(host: String, preferred: u16) -> AppResult<u16> {
+    find_available_port(&host, preferred)
+}
+
+#[tauri::command]
+pub fn get_deployments(state: State<'_, AppState>) -> AppResult<Vec<DeploymentView>> {
+    state.deployments.list()
+}
+
+#[tauri::command]
+pub fn get_deployment(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentView> {
+    state.deployments.get_view(&deployment_id)
+}
+
+#[tauri::command]
+pub fn get_deployment_status(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentView> {
+    state.deployments.get_view(&deployment_id)
+}
+
+#[tauri::command]
+pub fn create_deployment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    input: DeploymentInput,
+) -> AppResult<DeploymentView> {
+    let view = state.deployments.create(&input)?;
+    let _ = app.emit("deployment-config-changed", view.clone());
+    Ok(view)
+}
+
+#[tauri::command]
+pub fn update_deployment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    deployment_id: String,
+    input: DeploymentInput,
+) -> AppResult<DeploymentView> {
+    let view = state.deployments.update(&deployment_id, &input)?;
+    let _ = app.emit("deployment-config-changed", view.clone());
+    Ok(view)
+}
+
+#[tauri::command]
+pub fn delete_deployment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<()> {
+    state.chat.cancel(&deployment_id);
+    state.deployments.delete(&deployment_id)?;
+    let _ = app.emit("deployment-deleted", deployment_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn start_deployment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentView> {
+    state.deployments.start_with_handle(&app, &deployment_id)
+}
+
+#[tauri::command]
+pub fn stop_deployment(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentView> {
+    state.chat.cancel(&deployment_id);
+    state.deployments.stop(&deployment_id)
+}
+
+#[tauri::command]
+pub fn restart_deployment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentView> {
+    state.chat.cancel(&deployment_id);
+    state.deployments.restart_with_handle(&app, &deployment_id)
+}
+
+#[tauri::command]
+pub fn get_deployment_logs(
+    state: State<'_, AppState>,
+    deployment_id: String,
+    limit: Option<usize>,
+) -> AppResult<Vec<DeploymentLog>> {
+    let limit = limit.unwrap_or(500).clamp(1, 5_000);
+    if let Some(process) = state.processes.get(&deployment_id) {
+        if process.log_tail.lock().unwrap().is_empty() {
+            let path = log_path_for(&state.paths.deployment_logs_dir, &deployment_id);
+            if path.exists() {
+                return read_log_file(&path, &deployment_id, limit);
+            }
+        }
+    }
+    let logs = state.processes.tail_logs(&deployment_id, limit)?;
+    if logs.is_empty() {
+        let path = log_path_for(&state.paths.deployment_logs_dir, &deployment_id);
+        if path.exists() {
+            return read_log_file(&path, &deployment_id, limit);
+        }
+    }
+    Ok(logs)
+}
+
+#[tauri::command]
+pub fn clear_deployment_logs(state: State<'_, AppState>, deployment_id: String) -> AppResult<()> {
+    if state.processes.get(&deployment_id).is_some() {
+        return state.processes.clear_logs(&deployment_id);
+    }
+    let path = log_path_for(&state.paths.deployment_logs_dir, &deployment_id);
+    if path.exists() {
+        std::fs::write(
+            &path,
+            format!("===== Log cleared {} =====\n", now_rfc3339()),
+        )?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_deployment_api_info(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<DeploymentApiInfo> {
+    state.deployments.api_info(&deployment_id)
+}
+
+/// Explicit user action only: decrypt a saved API key so the UI can put it on the
+/// clipboard. It is never included in normal deployment payloads.
+#[tauri::command]
+pub fn get_deployment_api_key(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<String> {
+    let deployment = state
+        .db
+        .deployment(&deployment_id)?
+        .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
+    if !deployment.api_key_enabled {
+        return Err(AppError::new(
+            "api_key_disabled",
+            "API key authentication is disabled for this deployment.",
+        ));
+    }
+    let blob = state
+        .db
+        .deployment_api_key(&deployment_id)?
+        .ok_or_else(|| {
+            AppError::new(
+                "api_key_missing",
+                "No API key is stored for this deployment.",
+            )
+        })?;
+    unprotect_secret(&blob)
+}
+
+#[tauri::command]
+pub async fn get_deployment_metrics(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<Option<DeploymentMetrics>> {
+    let Some(process) = state.processes.get(&deployment_id) else {
+        return Ok(None);
+    };
+    if !process.is_active() {
+        return Ok(None);
+    }
+    let pid = process.pid;
+    let started = process.started_at;
+    let deployment_id_for_task = deployment_id.clone();
+    let metrics = tokio::task::spawn_blocking(move || {
+        let mut system = System::new_all().ok();
+        if let Some(system) = system.as_mut() {
+            system.refresh_all();
+            std::thread::sleep(Duration::from_millis(250));
+            system.refresh_all();
+        }
+        let process = system
+            .as_ref()
+            .and_then(|system| system.process(Pid::from_u32(pid)));
+        let gpu = gpu_snapshot();
+        let gpu_process_memory = gpu_process_memory_map();
+        let process_vram = gpu_process_memory.get(&pid).copied();
+        let device_vram = gpu.as_ref().and_then(|gpu| gpu.memory_used);
+        DeploymentMetrics {
+            deployment_id: deployment_id_for_task,
+            timestamp: now_rfc3339(),
+            pid: Some(pid),
+            cpu_percent: process.map(|process| process.cpu_usage()),
+            memory_bytes: process.map(|process| process.memory()),
+            uptime_seconds: Some(
+                chrono::Utc::now()
+                    .signed_duration_since(started)
+                    .num_seconds()
+                    .max(0) as u64,
+            ),
+            gpu_name: gpu.as_ref().map(|gpu| gpu.name.clone()),
+            gpu_utilization: gpu.as_ref().and_then(|gpu| gpu.utilization),
+            gpu_memory_used: process_vram.or(device_vram),
+            gpu_memory_total: gpu.as_ref().and_then(|gpu| gpu.memory_total),
+            gpu_memory_scope: if process_vram.is_some() {
+                Some("process".into())
+            } else if device_vram.is_some() {
+                Some("device".into())
+            } else {
+                None
+            },
+            system_memory_used: system.as_ref().map(|system| system.used_memory()),
+            system_memory_total: system.as_ref().map(|system| system.total_memory()),
+            source: "windows+nvidia-smi".into(),
+        }
+    })
+    .await
+    .map_err(|err| AppError::new("metrics_failed", err.to_string()))?;
+    Ok(Some(metrics))
+}
