@@ -360,6 +360,10 @@ pub struct GpuInfo {
     pub vram_total: Option<u64>,
     pub vram_used: Option<u64>,
     pub driver_version: Option<String>,
+    /// Best-effort classification: `integrated`, `discrete` or `unknown`.
+    pub adapter_type: String,
+    /// NVIDIA CUDA compute capability, for example `8.9` for Ada / RTX 40.
+    pub compute_capability: Option<String>,
     pub utilization: Option<f32>,
     pub source: String,
 }
@@ -377,8 +381,14 @@ pub struct MemoryInfo {
 pub struct CudaInfo {
     pub available: bool,
     pub driver_cuda_version: Option<String>,
+    pub driver_version: Option<String>,
+    /// Minimum driver branch accepted by the bundled CUDA 13.x runtime.
+    pub minimum_driver_version: String,
+    pub driver_compatible: bool,
     pub device_name: Option<String>,
     pub nvidia_smi_available: bool,
+    /// Non-fatal compatibility note (for example a PTX-only GPU architecture).
+    pub warning: Option<String>,
     pub error: Option<String>,
 }
 
@@ -388,6 +398,8 @@ pub struct SystemInfo {
     pub os_name: String,
     pub os_version: String,
     pub architecture: String,
+    /// Best-effort machine class: `laptop`, `desktop`, `mini_pc` or `unknown`.
+    pub device_type: String,
     pub cpu_brand: String,
     pub cpu_cores: usize,
     pub cpu_threads: usize,

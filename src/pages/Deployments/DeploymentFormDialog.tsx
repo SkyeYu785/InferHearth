@@ -469,6 +469,16 @@ export function DeploymentFormDialog({
                   {t("deployments.runtimeCudaUnavailable")}
                 </p>
               ) : null}
+              {hardware?.cuda.warning ? (
+                <p className="mt-1 text-[10px] leading-relaxed text-warning">
+                  {hardware.cuda.warning}
+                </p>
+              ) : null}
+              {!cudaAvailable && hardware?.cuda.error ? (
+                <p className="mt-1 text-[10px] leading-relaxed text-warning">
+                  {hardware.cuda.error}
+                </p>
+              ) : null}
             </Field>
 
             <Field label={t("deployments.port")} hint={t("deployments.portHint")}>

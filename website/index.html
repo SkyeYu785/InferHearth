@@ -588,9 +588,22 @@
           <details class="faq-item reveal">
             <summary>Do I need an NVIDIA GPU?</summary>
             <p>
-              No. The CPU runtime works on any Windows x64 machine. An NVIDIA GPU with a
-              recent driver unlocks the CUDA runtime and GPU offloading for faster
-              generation.
+              No. The CPU runtime works on any Windows x64 machine, including laptops,
+              desktops and mini PCs with Intel or AMD graphics. The bundled CUDA 13.5
+              runtime requires NVIDIA driver R580 or newer and natively supports GeForce
+              RTX 50, RTX 40 and RTX 30. RTX 20 / GTX 16 need driver R620+ for the PTX
+              fallback; Pascal and Maxwell are CPU-only. Intel Arc, AMD Radeon and all
+              integrated GPUs use the CPU runtime in V1.0.
+              <a href="download.html#gpu-support">See the GPU support table</a>.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Can I use an AMD or Intel GPU?</summary>
+            <p>
+              InferHearth detects AMD Radeon/Ryzen and Intel UHD/Iris/Arc adapters, but
+              V1.0 only bundles CUDA for GPU offloading. Those systems, including
+              integrated-only laptops and mini PCs, use the CPU runtime. Vulkan, ROCm and
+              SYCL backends are not bundled in V1.0.
             </p>
           </details>
           <details class="faq-item reveal">

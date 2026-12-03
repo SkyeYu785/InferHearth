@@ -360,6 +360,49 @@
         </div>
       </section>
 
+      <section id="gpu-support" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 显卡支持</div>
+          <h2 class="section-title">哪些显卡可以加速推理？</h2>
+          <p class="section-lede">
+            安装包内置 CUDA 13.5。CUDA 13.x 的最低驱动是 R580；只有依赖 PTX JIT 的架构才需要 R620。Intel 和 AMD 显卡使用内置 CPU 运行时。
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>RTX 50 / 40 / 30</strong>
+            <span><strong>原生 CUDA。</strong>GeForce RTX 50（Blackwell）、RTX 40（Ada）和 RTX 30（Ampere）在 R580 及以上驱动可正常使用。</span>
+          </div>
+          <div class="check-row">
+            <strong>RTX 20 / GTX 16</strong>
+            <span>Turing 架构没有内置原生内核。R580–R615 驱动建议使用 CPU 运行时；升级到 R620+ 后可使用 PTX 回退。</span>
+          </div>
+          <div class="check-row">
+            <strong>GTX 10 / GTX 900</strong>
+            <span>Pascal 和 Maxwell 架构不受 CUDA 13 支持，请使用 CPU 运行时。</span>
+          </div>
+          <div class="check-row">
+            <strong>A100 / H100</strong>
+            <span>需要 R620+ 驱动通过 PTX 运行；旧驱动建议使用 CPU 运行时。</span>
+          </div>
+          <div class="check-row">
+            <strong>AMD 显卡</strong>
+            <span>Radeon RX、Radeon Pro 和 Ryzen APU 显卡会被识别，但 V1.0 使用 CPU 运行时；未内置 ROCm。</span>
+          </div>
+          <div class="check-row">
+            <strong>Intel 显卡</strong>
+            <span>UHD / Iris Xe 集成显卡和 Arc A/B 独立显卡会被识别，但 V1.0 使用 CPU 运行时；未内置 SYCL / Vulkan。</span>
+          </div>
+          <div class="check-row">
+            <strong>笔记本 / Mini PC</strong>
+            <span>带 NVIDIA Optimus 的笔记本会使用独立 NVIDIA 显卡，并遵循上面的表格。只有集成显卡的笔记本和 Mini PC 使用 CPU 运行时；共享内存和散热会限制持续速度。</span>
+          </div>
+          <p style="margin-top: 14px">
+            InferHearth 会列出所有显卡，尽量标注集成/独立，识别笔记本 / 台式机 / Mini PC，并在启动时检查 NVIDIA 驱动和计算能力。CUDA 不可用时会显示原因，并始终保留 CPU 运行时。完整矩阵见仓库的 <code>docs/gpu-compatibility.md</code>。
+          </p>
+        </div>
+      </section>
+
       <section class="cta container">
         <div class="cta-panel reveal">
           <div class="eyebrow" style="justify-content: center">

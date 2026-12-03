@@ -49,7 +49,7 @@ Each manager owns a single concern:
 
 | Module | Responsibility | Must not |
 | --- | --- | --- |
-| `hardware_manager` | Detect CPU/RAM/GPU/CUDA | Spawn inference |
+| `hardware_manager` | Detect CPU/RAM/GPU/CUDA, device class, adapter type, driver branch and compute capability | Spawn inference |
 | `gguf_parser` | Validate header, read selected metadata | Decide deployment validity alone |
 | `model_manager` | Scan/group/import/delete files | Launch processes |
 | `runtime_manager` | Locate/validate bundled builds, estimate GPU layers | Manage deployments |

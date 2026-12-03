@@ -41,6 +41,7 @@ impl Default for RequiredFiles {
                 "llama-server-impl.dll",
                 "llama-common.dll",
                 "llama.dll",
+                "mtmd.dll",
                 "ggml.dll",
                 "ggml-base.dll",
                 "libomp.dll",

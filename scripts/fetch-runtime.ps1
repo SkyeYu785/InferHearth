@@ -57,6 +57,54 @@ function Get-Archive {
     }
 }
 
+# Only the files needed by llama-server are installed. The official archives also
+# contain the CLI tools (llama-cli, llama-bench, llama-connect, ...), the RPC backend
+# and their implementation DLLs; keeping them only inflates the installer and the
+# antivirus surface. llama-server.exe is a thin launcher and cannot run without the
+# implementation, llama, mtmd, ggml and CPU backend DLLs below.
+$KeepFiles = @(
+    "llama-server.exe",
+    "llama-server-impl.dll",
+    "llama-common.dll",
+    "llama.dll",
+    "mtmd.dll",
+    "ggml.dll",
+    "ggml-base.dll",
+    "libomp.dll",
+    "LICENSE-LLVM-OpenMP"
+)
+$KeepPatterns = @("ggml-cpu-*.dll")
+$CudaKeepFiles = @("ggml-cuda.dll")
+$CudaKeepPatterns = @(
+    "cudart64_*.dll",
+    "cublas64_*.dll",
+    "cublasLt64_*.dll"
+)
+
+function Copy-RuntimeFiles {
+    param(
+        [string]$SourceRoot,
+        [string]$Target,
+        [string[]]$Files,
+        [string[]]$Patterns
+    )
+    Get-ChildItem -Path $SourceRoot -Recurse -File | ForEach-Object {
+        $name = $_.Name
+        $keep = $Files -contains $name
+        if (-not $keep) {
+            foreach ($pattern in $Patterns) {
+                if ($name -like $pattern) {
+                    $keep = $true
+                    break
+                }
+            }
+        }
+        if ($keep) {
+            Copy-Item -Path $_.FullName -Destination (Join-Path $Target $name) -Force
+        }
+    }
+}
+
 function Install-Runtime {
     param(
         [string]$Kind,
@@ -68,7 +116,9 @@ function Install-Runtime {
 
     Get-Archive -Url $Spec.Url -Destination $CacheArchive -ExpectedSha256 $Spec.Sha256
 
-    if ((Test-Path $Target) -and $Force) {
+    # Recreate the directory so files left over from an older, full-archive install
+    # (for example llama-cli.exe or ggml-rpc.dll) do not survive an upgrade.
+    if (Test-Path $Target) {
         Remove-Item -Recurse -Force $Target
     }
     New-Item -ItemType Directory -Force -Path $Target | Out-Null
@@ -77,7 +127,13 @@ function Install-Runtime {
     New-Item -ItemType Directory -Force -Path $ExtractRoot | Out-Null
     Write-Host "Extracting $Kind runtime ..." -ForegroundColor Cyan
     Expand-Archive -Path $CacheArchive -DestinationPath $ExtractRoot -Force
-    Copy-Item -Path (Join-Path $ExtractRoot "*") -Destination $Target -Recurse -Force
+    $files = @($KeepFiles)
+    $patterns = @($KeepPatterns)
+    if ($Kind -eq "cuda") {
+        $files += $CudaKeepFiles
+        $patterns += $CudaKeepPatterns
+    }
+    Copy-RuntimeFiles -SourceRoot $ExtractRoot -Target $Target -Files $files -Patterns $patterns
 
     if ($Spec.ExtraArchive) {
         $ExtraCache = Join-Path $CacheRoot $Spec.ExtraArchive
@@ -87,12 +143,28 @@ function Install-Runtime {
         if (Test-Path $ExtraExtract) { Remove-Item -Recurse -Force $ExtraExtract }
         New-Item -ItemType Directory -Force -Path $ExtraExtract | Out-Null
         Expand-Archive -Path $ExtraCache -DestinationPath $ExtraExtract -Force
-        Copy-Item -Path (Join-Path $ExtraExtract "*") -Destination $Target -Recurse -Force
+        Copy-RuntimeFiles -SourceRoot $ExtraExtract -Target $Target -Files @() -Patterns $CudaKeepPatterns
     }
 
     $server = Join-Path $Target "llama-server.exe"
     if (-not (Test-Path $server)) {
         throw "Runtime installation failed: llama-server.exe was not found in $Target"
+    }
+    foreach ($name in $KeepFiles) {
+        if (-not (Test-Path (Join-Path $Target $name))) {
+            throw "Runtime installation failed: $name was not found in $Target"
+        }
+    }
+    if ($Kind -eq "cuda") {
+        foreach ($pattern in @($CudaKeepFiles) + @($CudaKeepPatterns)) {
+            if (-not (Get-ChildItem -Path $Target -Filter $pattern -File -ErrorAction SilentlyContinue)) {
+                throw "CUDA runtime installation failed: no file matched $pattern in $Target"
+            }
+        }
+    }
+    $cpuBackends = Get-ChildItem -Path $Target -Filter "ggml-cpu-*.dll" -File -ErrorAction SilentlyContinue
+    if (-not $cpuBackends) {
+        throw "Runtime installation failed: no ggml-cpu-*.dll backend was found in $Target"
     }
     Write-Host "$Kind runtime installed to $Target" -ForegroundColor Green
 }

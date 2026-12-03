@@ -100,7 +100,8 @@
         <h1>Download InferHearth</h1>
         <p>
           Windows 10/11 x64. Free and open source. The installer bundles both the CPU and
-          CUDA 13.5 llama.cpp runtimes — you bring the model.
+          CUDA 13.5 llama.cpp runtimes — NVIDIA driver R580+ for CUDA, CPU everywhere else.
+          You bring the model.
         </p>
         <div class="os-note" id="os-note">
           The Windows build is available now. macOS and Linux are on the roadmap — follow
@@ -222,12 +223,61 @@
           </div>
           <div class="check-row">
             <strong>GPU</strong>
-            <span>Optional. NVIDIA GPUs with a recent driver unlock the CUDA runtime; the CPU runtime works everywhere.</span>
+            <span>Optional. The bundled CUDA 13.5 runtime requires NVIDIA driver R580 or newer and supports GeForce RTX 30/40/50 natively. Intel/AMD GPUs, integrated graphics, laptops and mini PCs without a supported NVIDIA GPU use the CPU runtime.</span>
           </div>
           <div class="check-row">
             <strong>Disk</strong>
             <span>~600 MiB for the app and runtimes, plus the size of your GGUF models.</span>
           </div>
+        </div>
+      </section>
+
+      <section id="gpu-support" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> GPU support</div>
+          <h2 class="section-title">Which GPUs can accelerate inference?</h2>
+          <p class="section-lede">
+            The installer bundles CUDA 13.5. R580 is the minimum driver for CUDA 13.x;
+            R620 is only needed for architectures that rely on PTX JIT. Intel and AMD GPUs
+            run on the bundled CPU runtime.
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>RTX 50 / 40 / 30</strong>
+            <span><strong>Native CUDA.</strong> GeForce RTX 50 (Blackwell), RTX 40 (Ada) and RTX 30 (Ampere) work with driver R580 or newer.</span>
+          </div>
+          <div class="check-row">
+            <strong>RTX 20 / GTX 16</strong>
+            <span>Turing has no native kernels in the pinned build. Use driver R620+ for the PTX fallback, or choose the CPU runtime on R580–R615.</span>
+          </div>
+          <div class="check-row">
+            <strong>GTX 10 / GTX 900</strong>
+            <span>Pascal and Maxwell are not supported by CUDA 13. Use the CPU runtime.</span>
+          </div>
+          <div class="check-row">
+            <strong>A100 / H100</strong>
+            <span>Supported through PTX with driver R620+. On older drivers the CPU runtime is recommended.</span>
+          </div>
+          <div class="check-row">
+            <strong>AMD GPUs</strong>
+            <span>Radeon RX, Radeon Pro and Ryzen APU graphics are detected but use the CPU runtime. ROCm is not bundled in V1.0.</span>
+          </div>
+          <div class="check-row">
+            <strong>Intel GPUs</strong>
+            <span>UHD/Iris Xe integrated graphics and Arc A/B discrete GPUs are detected but use the CPU runtime. SYCL and Vulkan are not bundled in V1.0.</span>
+          </div>
+          <div class="check-row">
+            <strong>Laptops / mini PCs</strong>
+            <span>Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the rows above. Integrated-only laptops and mini PCs use the CPU runtime; shared memory and thermals limit sustained speed.</span>
+          </div>
+          <p style="margin-top: 14px">
+            InferHearth lists every detected GPU, labels integrated vs. discrete where
+            possible, identifies laptop / desktop / mini PC, and checks the NVIDIA driver
+            and compute capability at startup. When CUDA is unavailable it shows the reason
+            and keeps the CPU runtime available. See the repository's
+            <code>docs/gpu-compatibility.md</code> for the maintained matrix.
+          </p>
         </div>
       </section>
 
@@ -271,8 +321,18 @@
           <details class="faq-item reveal">
             <summary>Can I run it on a laptop without a GPU?</summary>
             <p>
-              Yes. The CPU runtime is bundled and works on any Windows x64 machine. Expect
+              Yes. The CPU runtime is bundled and works on any Windows x64 machine,
+              including laptops, mini PCs and desktops with Intel or AMD graphics. Expect
               lower throughput; small quantized models are the best fit.
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Can I use an AMD or Intel GPU?</summary>
+            <p>
+              InferHearth detects AMD Radeon/Ryzen and Intel UHD/Iris/Arc adapters, but
+              V1.0 only bundles CUDA for GPU offloading. Those systems use the CPU runtime.
+              The CPU runtime is also used for integrated graphics and NVIDIA GPUs without
+              a supported driver.
             </p>
           </details>
           <details class="faq-item reveal">

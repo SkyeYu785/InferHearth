@@ -27,7 +27,12 @@ Rust unit tests cover:
 | `deployment_manager::rejects_hostnames_other_than_localhost` | Host validation |
 | `database::migrates_legacy_deployments_without_service_type` | Existing V1 databases gain `service_type='chat'` |
 | `security::dpapi_round_trip` / randomized ciphertext | API-key encryption |
-| `hardware_manager` tests | Hardware detection and CUDA version parsing |
+| `hardware_manager` tests | Hardware detection, CUDA version parsing and driver major parsing |
+| `hardware_manager::enforces_r580_driver_minimum` | CUDA 13.x is rejected below R580 |
+| `hardware_manager::accepts_r580_minor_version_compatibility` | CUDA 13.x is allowed on R580–R615 for native architectures |
+| `hardware_manager::warns_for_ptx_only_architectures_before_r620` | PTX-only GPUs get a compatibility warning below R620 |
+| `hardware_manager::classifies_device_form_factors` | Laptop / desktop / mini PC classification from WMI chassis data |
+| `hardware_manager::classifies_integrated_and_discrete_gpus` | NVIDIA, Intel and AMD adapter classification |
 
 ## Real runtime smoke test (performed)
 
@@ -99,7 +104,9 @@ runtimes.
 
 1. `pnpm runtime:fetch`
 2. `pnpm tauri dev`
-3. Confirm Overview shows CPU/GPU information and “CPU Runtime available”.
+3. Confirm Overview shows CPU/GPU information, the device class (laptop / desktop /
+   mini PC), every detected adapter with vendor and integrated/discrete label, and
+   “CPU Runtime available”.
 4. Copy a GGUF model into the displayed model directory.
 5. Models → Scan. Verify one card (shard sets show a shard badge).
 6. Open model details and verify metadata, path, shard list.
@@ -111,7 +118,10 @@ runtimes.
 12. Open Logs; verify llama-server output and auto-scroll.
 13. Stop the deployment; verify status Stopped and no process remains.
 14. Repeat with CUDA if an NVIDIA GPU is available.
-15. Close InferHearth; verify no managed `llama-server.exe` remains.
+15. On an Intel/AMD-only or integrated-only machine, verify the CUDA option is disabled,
+    the reason is shown on Overview / Settings / the deployment form, and new
+    deployments default to CPU.
+16. Close InferHearth; verify no managed `llama-server.exe` remains.
 
 ## Security checks
 
@@ -135,8 +145,8 @@ runtimes.
 ## Known gaps in V1.0
 
 - No automated UI-level test (Tauri webview); manual E2E is required.
-- Clean-VM testing should be repeated on a machine without an NVIDIA GPU and on a
-  fresh Windows installation.
+- Clean-VM testing should be repeated on a fresh Windows installation, an Intel/AMD-only
+  machine, and a laptop or mini PC (integrated + optional NVIDIA Optimus GPU).
 - Token throughput comes from llama.cpp timings/usage when available; otherwise N/A.
 - Context **usage** is not exposed by llama-server, so it is not shown; only context size.
 - Per-process VRAM is read from `nvidia-smi --query-compute-apps`; on some WDDM drivers

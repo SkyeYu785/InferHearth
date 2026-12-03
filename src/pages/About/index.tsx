@@ -22,6 +22,7 @@ import { openDataDirectory } from "@/services/models";
 import { toast } from "@/app/store/useToastStore";
 import { copyText } from "@/utils/format";
 import { normalizeError } from "@/utils/errors";
+import { cn } from "@/utils/cn";
 
 const LLAMA_CPP_URL = "https://github.com/ggml-org/llama.cpp";
 
@@ -194,6 +195,26 @@ export default function AboutPage() {
             {hardware?.cuda.available ? (
               <p className="text-[10px] text-success">
                 NVIDIA {hardware.cuda.deviceName} · CUDA {hardware.cuda.driverCudaVersion}
+                {hardware.cuda.driverVersion
+                  ? ` · driver ${hardware.cuda.driverVersion}`
+                  : ""}
+              </p>
+            ) : null}
+            {hardware?.cuda.warning ? (
+              <p className="text-[10px] leading-relaxed text-warning">
+                {hardware.cuda.warning}
+              </p>
+            ) : null}
+            {!hardware?.cuda.available && hardware?.cuda.error ? (
+              <p
+                className={cn(
+                  "text-[10px] leading-relaxed",
+                  hardware.cuda.driverCompatible === false
+                    ? "text-warning"
+                    : "text-muted-foreground",
+                )}
+              >
+                {hardware.cuda.error}
               </p>
             ) : null}
           </CardContent>

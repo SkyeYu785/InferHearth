@@ -34,7 +34,8 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 ## What V1.0 does
 
 - **Bundled llama.cpp Runtime** — pinned **b12921**, CPU and CUDA 13.5 Windows x64
-  builds, including the matching CUDA runtime DLLs.
+  builds, including the matching CUDA runtime DLLs. Only the files required by
+  `llama-server.exe` are installed; the bundled CLI tools and RPC backend are omitted.
 - **Model library** — scans `%LOCALAPPDATA%\InferHearth\models` for single-file and
   multi-shard GGUF models, parses GGUF headers/metadata, and groups shards correctly.
 - **Chat, Embedding and Rerank services** — each deployment chooses `chat`,
@@ -91,12 +92,52 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 
 No Python, Docker or separate Node backend is required at runtime.
 
+### GPU vendors and machine types
+
+| Vendor | Examples | Bundled acceleration |
+| --- | --- | --- |
+| NVIDIA | GeForce RTX 50/40/30, RTX 20, GTX 16 | CUDA 13.5 (driver R580+) |
+| AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | CPU runtime (ROCm is not bundled) |
+| Intel | UHD/Iris Xe integrated, Arc A/B discrete | CPU runtime (SYCL/Vulkan are not bundled) |
+| Other | Microsoft Basic Display Adapter, remote displays | CPU runtime |
+
+InferHearth enumerates every adapter via `nvidia-smi` and Windows WMI, labels each as
+integrated/discrete/unknown where possible, and classifies the host as a laptop,
+desktop or mini PC. The CUDA option is only enabled for a supported NVIDIA GPU; Intel,
+AMD and integrated graphics show a clear message and use the CPU runtime.
+
+### NVIDIA GPU support
+
+The bundled CUDA 13.5 runtime requires **NVIDIA driver R580 or newer**. R580 is the
+hard minimum for CUDA 13.x; the R620 branch is not required for the runtime itself.
+The pinned build contains native kernels for these architectures:
+
+| GPU family | Compute capability | Driver R580–R615 | Driver R620+ |
+| --- | --- | --- | --- |
+| GeForce RTX 50 (Blackwell) | 12.0 / 12.1 | CUDA (native) | CUDA |
+| GeForce RTX 40 (Ada) | 8.9 | CUDA (native) | CUDA |
+| GeForce RTX 30 (Ampere) | 8.6 | CUDA (native) | CUDA |
+| GeForce RTX 20 / GTX 16 (Turing) | 7.5 | CPU recommended* | CUDA (PTX) |
+| GeForce GTX 10 (Pascal) and older | ≤ 6.1 | CPU only** | CPU only** |
+| Data center A100 / H100 | 8.0 / 9.0 | CPU recommended* | CUDA (PTX) |
+
+\* These architectures have no native SASS in the pinned `ggml-cuda.dll`. They rely on
+PTX JIT, and the CUDA 13.5 PTX ISA requires R620 or newer. See
+[GPU compatibility](docs/gpu-compatibility.md).
+
+\** CUDA 13 dropped Maxwell, Pascal and Volta support. Use the CPU runtime.
+
+Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the table above.
+Intel/AMD integrated graphics, Intel Arc and AMD Radeon dGPUs are detected but use the
+CPU runtime. InferHearth disables the CUDA option and shows a clear reason when there is
+no NVIDIA GPU, the driver is older than R580, or the architecture needs R620+.
+
 ## Quick start (development)
 
 ```powershell
 pnpm install
 
-# Download the pinned runtime builds (CPU + CUDA, ~872 MiB extracted)
+# Download the pinned runtime builds (CPU + CUDA, ~840 MiB installed)
 pnpm runtime:fetch
 
 # Run the desktop app with Vite HMR
@@ -208,6 +249,8 @@ website/                     Official static website (landing + download)
 
 - Windows x64 only.
 - llama.cpp is the only runtime.
+- GPU acceleration is CUDA-only. Intel and AMD GPUs, including integrated graphics,
+  run on the CPU runtime; Vulkan, SYCL and ROCm backends are not bundled in V1.0.
 - Multiple services are supported, but the host machine's RAM/VRAM is the practical
   limit; InferHearth does not pre-flight a full VRAM budget across all services.
 - No model download marketplace, training, RAG or agents.
@@ -220,6 +263,7 @@ website/                     Official static website (landing + download)
 - [Architecture](docs/architecture.md)
 - [Development](docs/development.md)
 - [Runtime packaging](docs/runtime-packaging.md)
+- [GPU and driver compatibility](docs/gpu-compatibility.md)
 - [Testing and acceptance](docs/testing.md)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 

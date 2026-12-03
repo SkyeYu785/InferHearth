@@ -97,7 +97,22 @@ function HardwareCard() {
   };
 
   const gpu = hardware?.gpus.find((item) => item.vendor === "NVIDIA") ?? hardware?.gpus[0];
+  const otherGpus = hardware?.gpus.filter((item) => item !== gpu) ?? [];
   const memoryUsed = hardware ? hardware.memoryTotal - hardware.memoryAvailable : 0;
+  const deviceLabel =
+    hardware?.deviceType === "laptop"
+      ? t("overview.deviceLaptop")
+      : hardware?.deviceType === "mini_pc"
+        ? t("overview.deviceMiniPc")
+        : hardware?.deviceType === "desktop"
+          ? t("overview.deviceDesktop")
+          : t("overview.deviceUnknown");
+  const adapterLabel = (type?: string | null) =>
+    type === "integrated"
+      ? t("overview.gpuIntegrated")
+      : type === "discrete"
+        ? t("overview.gpuDiscrete")
+        : t("overview.gpuUnknownType");
 
   return (
     <Card>
@@ -140,7 +155,7 @@ function HardwareCard() {
                     .startsWith(hardware.osName.toLowerCase())
                     ? hardware.osVersion
                     : `${hardware.osName} ${hardware.osVersion}`}{" "}
-                  · {hardware.architecture}
+                  · {hardware.architecture} · {deviceLabel}
                 </p>
               </div>
 
@@ -185,7 +200,15 @@ function HardwareCard() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">{gpu.name}</p>
                     <p className="text-[11px] text-subtle">
+                      {gpu.vendor}
+                      {gpu.adapterType ? ` · ${adapterLabel(gpu.adapterType)}` : ""}
+                      {" · "}
                       {t("overview.driver")} {gpu.driverVersion ?? t("common.na")}
+                      {gpu.computeCapability
+                        ? ` · ${t("overview.computeCapability", {
+                            capability: gpu.computeCapability,
+                          })}`
+                        : ""}
                     </p>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground">
@@ -213,11 +236,51 @@ function HardwareCard() {
                       })}
                     </p>
                   ) : null}
+                  {otherGpus.length ? (
+                    <div className="mt-3 space-y-1.5 border-t border-border/60 pt-2.5">
+                      <p className="text-[10px] uppercase tracking-wide text-subtle">
+                        {t("overview.otherGpus")}
+                      </p>
+                      {otherGpus.map((item, index) => (
+                        <div
+                          key={`${item.name}-${index}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-surface-1/40 px-2.5 py-1.5"
+                        >
+                          <span className="min-w-0 truncate text-[11px] text-foreground">
+                            {item.name}
+                          </span>
+                          <span className="text-[10px] text-subtle">
+                            {item.vendor}
+                            {item.adapterType ? ` · ${adapterLabel(item.adapterType)}` : ""}
+                            {item.vramTotal ? ` · ${formatBytes(item.vramTotal)}` : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">{t("overview.noGpu")}</p>
               )}
             </div>
+
+            {hardware.cuda.warning ? (
+              <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+                {hardware.cuda.warning}
+              </div>
+            ) : null}
+            {!hardware.cuda.available && hardware.cuda.error ? (
+              <div
+                className={cn(
+                  "rounded-lg border p-3 text-[11px] leading-relaxed",
+                  hardware.cuda.driverCompatible === false
+                    ? "border-warning/20 bg-warning/5 text-warning"
+                    : "border-border bg-surface-1/60 text-muted-foreground",
+                )}
+              >
+                {hardware.cuda.error}
+              </div>
+            ) : null}
 
             <p className="text-right text-[10px] text-subtle">
               {t("overview.detected", { time: formatTime(hardware.detectedAt) })}

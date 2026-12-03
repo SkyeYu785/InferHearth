@@ -37,6 +37,7 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const settings = useAppStore((state) => state.settings);
   const runtime = useAppStore((state) => state.runtime);
+  const hardware = useAppStore((state) => state.hardware);
   const paths = useAppStore((state) => state.paths);
   const lang = useAppStore((state) => state.lang);
   const theme = useAppStore((state) => state.theme);
@@ -420,6 +421,23 @@ export default function SettingsPage() {
               {runtimeCard("cpu")}
               {runtimeCard("cuda")}
             </div>
+            {hardware?.cuda.warning ? (
+              <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-[10px] leading-relaxed text-warning">
+                {hardware.cuda.warning}
+              </div>
+            ) : null}
+            {!hardware?.cuda.available && hardware?.cuda.error ? (
+              <div
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-[10px] leading-relaxed",
+                  hardware.cuda.driverCompatible === false
+                    ? "border-warning/20 bg-warning/5 text-warning"
+                    : "border-border bg-surface-1/40 text-muted-foreground",
+                )}
+              >
+                {hardware.cuda.error}
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/40 px-3 py-2 text-[10px] text-subtle">
               <span className="min-w-0 truncate">{runtime?.source}</span>
               {runtime?.source ? <CopyButton value={runtime.source} /> : null}

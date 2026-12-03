@@ -209,6 +209,8 @@ export interface GpuInfo {
   vramTotal?: number | null;
   vramUsed?: number | null;
   driverVersion?: string | null;
+  adapterType?: string | null;
+  computeCapability?: string | null;
   utilization?: number | null;
   source: string;
 }
@@ -216,8 +218,12 @@ export interface GpuInfo {
 export interface CudaInfo {
   available: boolean;
   driverCudaVersion?: string | null;
+  driverVersion?: string | null;
+  minimumDriverVersion?: string | null;
+  driverCompatible?: boolean;
   deviceName?: string | null;
   nvidiaSmiAvailable: boolean;
+  warning?: string | null;
   error?: string | null;
 }
 
@@ -225,6 +231,7 @@ export interface SystemInfo {
   osName: string;
   osVersion: string;
   architecture: string;
+  deviceType?: string | null;
   cpuBrand: string;
   cpuCores: number;
   cpuThreads: number;
