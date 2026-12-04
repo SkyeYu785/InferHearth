@@ -60,7 +60,8 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   on Windows (per-process VRAM when the driver exposes it, otherwise device-wide VRAM),
   plus system memory. Metrics that cannot be measured are shown as **N/A**, never
   fabricated. macOS reports device-wide GPU utilization and in-use unified memory from
-  the AGX driver via `ioreg`; per-process GPU attribution is not available
+  the AGX driver via `ioreg`, holding the last non-zero sample for about 6 seconds to
+  avoid 0%/peak flicker; per-process GPU attribution is not available
 - **Chat** — streamed through a Rust-side proxy to `/v1/chat/completions`, with stop
   generation, first-token latency and measured token throughput.
 - **Embedding/Rerank test panels** — call `/v1/embeddings` and `/rerank`, inspect vector

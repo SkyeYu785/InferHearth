@@ -730,7 +730,12 @@ pub fn gpu_snapshot() -> Option<GpuSnapshot> {
         "/usr/sbin/ioreg",
         &["-r", "-c", "AGXAccelerator", "-d", "1", "-l"],
     )?;
-    let utilization = mac_ioreg_number(&output, "Device Utilization %").map(|value| value as f32);
+    let raw_utilization =
+        mac_ioreg_number(&output, "Device Utilization %").map(|value| value as f32);
+    let utilization = GPU_UTIL_SMOOTHER
+        .lock()
+        .map(|mut smoother| smoother.push(raw_utilization))
+        .unwrap_or(raw_utilization);
     let memory_used = mac_ioreg_number(&output, "In use system memory")
         .or_else(|| mac_ioreg_number(&output, "Alloc system memory"))
         .map(|value| value as u64);
@@ -744,6 +749,48 @@ pub fn gpu_snapshot() -> Option<GpuSnapshot> {
         memory_total: mac_total_memory(),
     })
 }
+
+/// The AGX driver reports an instantaneous utilization percentage that can drop
+/// to 0 between frames even while the GPU is busy, which made the UI flash
+/// between 0% and a real value every poll. Hold the last non-zero reading for
+/// three monitor samples (about 6 seconds) before reporting idle.
+#[cfg(target_os = "macos")]
+struct GpuUtilSmoother {
+    last: Option<f32>,
+    zero_reads: u8,
+}
+
+#[cfg(target_os = "macos")]
+impl GpuUtilSmoother {
+    const ZERO_HOLD_SAMPLES: u8 = 3;
+
+    fn push(&mut self, raw: Option<f32>) -> Option<f32> {
+        match raw {
+            Some(value) if value > 0.0 => {
+                self.last = Some(value);
+                self.zero_reads = 0;
+                Some(value)
+            }
+            Some(_) => {
+                self.zero_reads = self.zero_reads.saturating_add(1);
+                if self.zero_reads >= Self::ZERO_HOLD_SAMPLES {
+                    self.last = Some(0.0);
+                    Some(0.0)
+                } else {
+                    Some(self.last.unwrap_or(0.0))
+                }
+            }
+            None => self.last,
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+static GPU_UTIL_SMOOTHER: std::sync::Mutex<GpuUtilSmoother> =
+    std::sync::Mutex::new(GpuUtilSmoother {
+        last: None,
+        zero_reads: 0,
+    });
 
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn gpu_snapshot() -> Option<GpuSnapshot> {
@@ -951,6 +998,21 @@ mod tests {
             mac_ioreg_string(sample, "model").as_deref(),
             Some("Apple M1 Pro")
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn holds_gpu_utilization_through_zero_readings() {
+        let mut smoother = GpuUtilSmoother {
+            last: None,
+            zero_reads: 0,
+        };
+        assert_eq!(smoother.push(Some(0.0)), Some(0.0));
+        assert_eq!(smoother.push(Some(16.0)), Some(16.0));
+        assert_eq!(smoother.push(Some(0.0)), Some(16.0));
+        assert_eq!(smoother.push(Some(0.0)), Some(16.0));
+        assert_eq!(smoother.push(Some(0.0)), Some(0.0));
+        assert_eq!(smoother.push(Some(24.0)), Some(24.0));
     }
 
     #[cfg(target_os = "macos")]

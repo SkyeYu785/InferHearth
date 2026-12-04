@@ -27,6 +27,10 @@ work.
   accelerator's `PerformanceStatistics` via `ioreg`. Per-process GPU memory is not
   exposed by public macOS APIs, so the app shows the device-wide value and labels it
   accordingly.
+- The AGX driver's utilization counter is instantaneous and can report 0 between
+  frames while the GPU is busy. InferHearth holds the last non-zero reading for three
+  monitor samples (about 6 seconds) before reporting idle, so the UI does not flash
+  between 0% and the actual value.
 
 ## Accelerator support at a glance
 
