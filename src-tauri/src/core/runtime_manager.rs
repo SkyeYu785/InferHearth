@@ -34,6 +34,7 @@ struct RuntimeManifest {
 #[derive(Debug, Clone, Deserialize)]
 struct PlatformRuntime {
     #[serde(default, rename = "requiredFiles")]
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     required_files: Option<RequiredFiles>,
 }
 

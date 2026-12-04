@@ -27,7 +27,9 @@ const NATIVE_CUDA_COMPUTE_CAPABILITIES: &[&str] = &["8.6", "8.9", "10.3", "12.0"
 
 /// Apple Silicon shares system RAM with the GPU. Keep one third in reserve for
 /// macOS and the rest of the application when estimating a Metal GPU budget.
+#[cfg(target_os = "macos")]
 const APPLE_UNIFIED_MEMORY_BUDGET_NUMERATOR: u64 = 2;
+#[cfg(target_os = "macos")]
 const APPLE_UNIFIED_MEMORY_BUDGET_DENOMINATOR: u64 = 3;
 
 pub fn detect_system_info() -> AppResult<SystemInfo> {
@@ -431,6 +433,7 @@ fn classify_device(pc_system_type: Option<u16>, chassis_types: Option<&[u16]>) -
 }
 
 /// Classify a Mac from its `hw.model` identifier, for example `MacBookPro18,3`.
+#[cfg(any(target_os = "macos", test))]
 fn classify_mac_device(model: &str) -> &'static str {
     let model = model.trim().to_ascii_lowercase();
     if model.starts_with("macbook") {

@@ -386,6 +386,8 @@ pub fn run() {
         .expect("error while building InferHearth");
 
     app.run(move |app_handle, event| {
+        #[cfg(not(target_os = "macos"))]
+        let _ = &app_handle;
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen {
             has_visible_windows,
