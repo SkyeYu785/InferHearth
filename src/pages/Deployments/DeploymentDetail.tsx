@@ -299,6 +299,14 @@ export default function DeploymentDetailPage() {
   const gpuUtil = metric?.gpuUtilization;
   const vramUsed = metric?.gpuMemoryUsed;
   const vramTotal = metric?.gpuMemoryTotal;
+  const unifiedMemory = deployment.runtimeType === "metal";
+  const vramLabel = unifiedMemory ? t("overview.unifiedMemory") : t("overview.vram");
+  const vramScope =
+    metric?.gpuMemoryScope === "process"
+      ? t("overview.vramProcess")
+      : unifiedMemory
+        ? t("overview.unifiedMemory")
+        : t("overview.vramDevice");
   const serverContext = deployment.serverContextSize ?? deployment.contextSize;
 
   return (
@@ -508,7 +516,7 @@ export default function DeploymentDetailPage() {
                 />
                 <StatTile
                   icon={HardDrive}
-                  label={t("overview.vram")}
+                  label={vramLabel}
                   value={
                     vramTotal
                       ? `${formatBytes(vramUsed)} / ${formatBytes(vramTotal)}`
@@ -516,7 +524,7 @@ export default function DeploymentDetailPage() {
                   }
                   hint={
                     vramTotal
-                      ? `${metric?.gpuMemoryScope === "process" ? t("overview.vramProcess") : t("overview.vramDevice")} · ${t("overview.vramFree", {
+                      ? `${vramScope} · ${t("overview.vramFree", {
                           free: formatBytes(Math.max(0, vramTotal - (vramUsed ?? 0))),
                         })}`
                       : undefined

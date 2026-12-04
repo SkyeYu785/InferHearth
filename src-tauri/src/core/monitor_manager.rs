@@ -66,7 +66,7 @@ pub fn start(app: AppHandle, processes: Arc<ProcessManager>) {
                     source: if cfg!(windows) {
                         "windows+nvidia-smi"
                     } else if cfg!(target_os = "macos") {
-                        "macos+sysinfo"
+                        "macos+ioreg"
                     } else {
                         "sysinfo"
                     }

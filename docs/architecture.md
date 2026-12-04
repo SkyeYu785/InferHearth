@@ -56,7 +56,7 @@ Each manager owns a single concern:
 | `runtime_manager` | Locate/validate bundled builds, estimate GPU layers | Manage deployments |
 | `deployment_manager` | Validate config, build argument arrays, orchestrate start/stop | Read stdout directly |
 | `process_manager` | Spawn child, pipes, health, log files, status events | Build CLI arguments |
-| `monitor_manager` | Emit CPU/RAM/GPU metrics; per-process VRAM via nvidia-smi compute apps on Windows | Persist history |
+| `monitor_manager` | Emit CPU/RAM/GPU metrics; per-process VRAM via nvidia-smi on Windows, device-wide utilization/unified memory via ioreg on macOS | Persist history |
 | `chat_manager` | Track cancellation per deployment | Proxy HTTP |
 
 ## Model scanning

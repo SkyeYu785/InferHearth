@@ -74,12 +74,13 @@ Environment: macOS 15.8, Apple M1 Pro, arm64. Runtime installed with
 | `llama-server --list-devices` | `MTL0: Apple M1 Pro (10922 MiB, 10922 MiB free)` + `BLAS: Accelerate` |
 | `otool -L` dependencies | All `@rpath` libraries resolve from the runtime directory |
 | Metal backend present | `libggml-metal.dylib` loaded; Metal 3 reported by `system_profiler` |
+| GPU metrics on macOS | `ioreg -r -c AGXAccelerator` reports `Device Utilization %` and `In use system memory`; monitor fills the GPU/unified-memory tiles |
 | `RuntimeManager` bundled-runtime test | Metal and CPU builds both available; version parsed from `--version` |
 | Keychain encryption | `security` round-trip stores/reads the AES key; AES-GCM round-trip test passes |
 | CPU deployment | `-ngl 0` uses the same universal build |
 | Metal deployment | `-ngl auto` / numeric layers |
 | macOS DMG | `pnpm build:macos` produced a 16.8 MiB arm64 DMG; `hdiutil verify` and `codesign --verify --deep --strict` pass |
-| DMG SHA-256 | `79f4466940f7c7c0816779573663e1ccd912d8a35e840a5d2f07f29c76f8b023` |
+| DMG SHA-256 | `b04107499e2ad731b34bb761ed995c77da11b9ec83b661d5e75fdf72a907cba3` |
 
 ## V1.0 acceptance checklist
 

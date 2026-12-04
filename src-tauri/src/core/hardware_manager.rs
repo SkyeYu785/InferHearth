@@ -721,11 +721,67 @@ pub fn gpu_snapshot() -> Option<GpuSnapshot> {
     })
 }
 
-/// macOS does not expose per-process GPU utilization to unprivileged apps.
-/// Return no snapshot rather than fabricating metrics.
-#[cfg(not(windows))]
+/// Apple Silicon exposes device-wide GPU statistics through the AGXAccelerator
+/// driver's `PerformanceStatistics` dictionary. `ioreg` reads it without root and
+/// takes a few milliseconds, which is cheap enough for the 2-second monitor loop.
+#[cfg(target_os = "macos")]
+pub fn gpu_snapshot() -> Option<GpuSnapshot> {
+    let output = run_mac_command(
+        "/usr/sbin/ioreg",
+        &["-r", "-c", "AGXAccelerator", "-d", "1", "-l"],
+    )?;
+    let utilization = mac_ioreg_number(&output, "Device Utilization %").map(|value| value as f32);
+    let memory_used = mac_ioreg_number(&output, "In use system memory")
+        .or_else(|| mac_ioreg_number(&output, "Alloc system memory"))
+        .map(|value| value as u64);
+    if utilization.is_none() && memory_used.is_none() {
+        return None;
+    }
+    Some(GpuSnapshot {
+        name: mac_ioreg_string(&output, "model").unwrap_or_else(|| "Apple GPU".into()),
+        utilization,
+        memory_used,
+        memory_total: mac_total_memory(),
+    })
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn gpu_snapshot() -> Option<GpuSnapshot> {
     None
+}
+
+#[cfg(target_os = "macos")]
+fn mac_ioreg_number(output: &str, key: &str) -> Option<f64> {
+    let pattern = format!(r#""{}"\s*=\s*([0-9]+(?:\.[0-9]+)?)"#, regex::escape(key));
+    regex::Regex::new(&pattern)
+        .ok()?
+        .captures(output)?
+        .get(1)?
+        .as_str()
+        .parse()
+        .ok()
+}
+
+#[cfg(target_os = "macos")]
+fn mac_ioreg_string(output: &str, key: &str) -> Option<String> {
+    let pattern = format!(r#""{}"\s*=\s*"([^"]*)""#, regex::escape(key));
+    Some(
+        regex::Regex::new(&pattern)
+            .ok()?
+            .captures(output)?
+            .get(1)?
+            .as_str()
+            .to_string(),
+    )
+}
+
+#[cfg(target_os = "macos")]
+fn mac_total_memory() -> Option<u64> {
+    static TOTAL: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+    *TOTAL.get_or_init(|| {
+        run_mac_command("/usr/sbin/sysctl", &["-n", "hw.memsize"])
+            .and_then(|value| value.trim().parse::<u64>().ok())
+    })
 }
 
 /// Per-process VRAM usage, keyed by Windows PID. nvidia-smi exposes used memory per
@@ -759,7 +815,8 @@ pub fn gpu_process_memory_map() -> HashMap<u32, u64> {
 }
 
 /// Apple Silicon unified memory cannot be attributed to a single process through
-/// public APIs, so the map is empty. The monitor still reports CPU and RAM.
+/// public APIs, so the map is empty. The monitor reports device-wide GPU memory
+/// from `ioreg` instead.
 #[cfg(not(windows))]
 pub fn gpu_process_memory_map() -> std::collections::HashMap<u32, u64> {
     std::collections::HashMap::new()
@@ -876,6 +933,35 @@ mod tests {
             "unknown"
         );
         assert_eq!(classify_adapter("Apple", "Apple M1 Pro"), "integrated");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parses_ioreg_gpu_statistics() {
+        let sample = r#"+-o AGXAcceleratorG13X
+      "model" = "Apple M1 Pro"
+      "PerformanceStatistics" = {"In use system memory (driver)"=0,"Alloc system memory"=8999518208,"Tiler Utilization %"=15,"Device Utilization %"=16,"In use system memory"=5236899840}
+      "gpu-core-count" = 14"#;
+        assert_eq!(mac_ioreg_number(sample, "Device Utilization %"), Some(16.0));
+        assert_eq!(
+            mac_ioreg_number(sample, "In use system memory").map(|value| value as u64),
+            Some(5_236_899_840)
+        );
+        assert_eq!(
+            mac_ioreg_string(sample, "model").as_deref(),
+            Some("Apple M1 Pro")
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn reads_live_apple_gpu_snapshot() {
+        let snapshot = gpu_snapshot().expect("AGXAccelerator statistics should be readable");
+        assert!(snapshot.memory_total.unwrap_or(0) > 0);
+        assert!(snapshot.utilization.is_some() || snapshot.memory_used.is_some());
+        if let Some(utilization) = snapshot.utilization {
+            assert!((0.0..=100.0).contains(&utilization));
+        }
     }
 
     #[cfg(target_os = "macos")]

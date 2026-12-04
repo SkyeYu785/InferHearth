@@ -23,8 +23,10 @@ work.
   and deliberately does not report a fabricated per-process VRAM figure.
 - `-ngl 0` runs the same universal build on the CPU. `-ngl auto` (or a number) uses
   Metal.
-- GPU utilization and per-process GPU memory are not exposed by public macOS APIs;
-  InferHearth shows them as **N/A**.
+- GPU utilization and in-use unified memory are read device-wide from the AGX
+  accelerator's `PerformanceStatistics` via `ioreg`. Per-process GPU memory is not
+  exposed by public macOS APIs, so the app shows the device-wide value and labels it
+  accordingly.
 
 ## Accelerator support at a glance
 

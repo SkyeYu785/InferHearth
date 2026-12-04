@@ -23,8 +23,8 @@ GGUF model weights are **not** included. Put your models in
 ## macOS DMG (Apple Silicon)
 
 - File: `InferHearth_1.0.0_aarch64.dmg`
-- Size: 17,608,410 bytes (16.8 MiB)
-- SHA-256: `79f4466940f7c7c0816779573663e1ccd912d8a35e840a5d2f07f29c76f8b023`
+- Size: 17,612,061 bytes (16.8 MiB)
+- SHA-256: `b04107499e2ad731b34bb761ed995c77da11b9ec83b661d5e75fdf72a907cba3`
 - Built: 2026-12-04
 - Target: macOS 11+ on Apple Silicon (M-series), arm64
 - Format: compressed DMG with `InferHearth.app` and an `/Applications` shortcut

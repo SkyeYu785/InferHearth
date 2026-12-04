@@ -234,7 +234,7 @@ pub async fn get_deployment_metrics(
             source: if cfg!(windows) {
                 "windows+nvidia-smi"
             } else if cfg!(target_os = "macos") {
-                "macos+sysinfo"
+                "macos+ioreg"
             } else {
                 "sysinfo"
             }
