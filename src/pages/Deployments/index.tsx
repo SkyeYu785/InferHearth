@@ -202,7 +202,7 @@ export default function DeploymentsPage() {
                 ? "/v1/embeddings"
                 : deployment.serviceType === "rerank"
                   ? "/rerank"
-                  : "/v1";
+                  : "/v1/chat/completions";
             return (
               <Card
                 key={deployment.id}
@@ -247,13 +247,13 @@ export default function DeploymentsPage() {
 
                   <div className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                     <div className="rounded-lg border border-border bg-surface-1/50 px-2.5 py-2">
-                      <p className="text-[10px] uppercase tracking-wide text-subtle">
+                      <p className="text-[11px] uppercase tracking-wide text-subtle">
                         {t("deployments.port")}
                       </p>
                       <p className="mt-1 font-mono text-foreground">{deployment.port}</p>
                     </div>
                     <div className="rounded-lg border border-border bg-surface-1/50 px-2.5 py-2">
-                      <p className="text-[10px] uppercase tracking-wide text-subtle">
+                      <p className="text-[11px] uppercase tracking-wide text-subtle">
                         {t("deployments.context")}
                       </p>
                       <p className="mt-1 font-mono text-foreground">
@@ -264,7 +264,7 @@ export default function DeploymentsPage() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-border bg-surface-1/50 px-2.5 py-2">
-                      <p className="text-[10px] uppercase tracking-wide text-subtle">
+                      <p className="text-[11px] uppercase tracking-wide text-subtle">
                         {deployment.serviceType === "embedding"
                           ? t("deployments.dimensions")
                           : t("deployments.gpuLayers")}
@@ -278,7 +278,7 @@ export default function DeploymentsPage() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-border bg-surface-1/50 px-2.5 py-2">
-                      <p className="text-[10px] uppercase tracking-wide text-subtle">
+                      <p className="text-[11px] uppercase tracking-wide text-subtle">
                         {isRunning ? t("deployments.uptime") : t("deployments.pid")}
                       </p>
                       <p className="mt-1 truncate font-mono text-foreground">
@@ -304,7 +304,7 @@ export default function DeploymentsPage() {
                   </div>
 
                   {deployment.status === "failed" && deployment.error ? (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-[11px] text-danger">
+                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                       <span className="line-clamp-2">{translateBackendText(deployment.error)}</span>
                     </div>

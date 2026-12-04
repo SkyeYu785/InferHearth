@@ -73,7 +73,7 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
         <div className="flex items-center gap-2 pr-2 text-xs font-medium text-foreground">
           <Terminal className="size-4 text-accent" />
           llama-server
-          <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-subtle">
+          <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-subtle">
             {filtered.length}
           </span>
         </div>
@@ -124,7 +124,7 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
               </span>
               <span
                 className={cn(
-                  "w-12 shrink-0 text-[10px] uppercase",
+                  "w-12 shrink-0 text-[11px] uppercase",
                   log.stream === "stderr" ? "text-slate-500" : "text-slate-600",
                 )}
               >

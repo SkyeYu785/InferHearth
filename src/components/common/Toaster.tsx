@@ -1,8 +1,10 @@
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { useToastStore } from "@/app/store/useToastStore";
+import { useI18n } from "@/i18n/useI18n";
 import { cn } from "@/utils/cn";
 
 export function Toaster() {
+  const { t } = useI18n();
   const toasts = useToastStore((state) => state.toasts);
   const dismiss = useToastStore((state) => state.dismiss);
   return (
@@ -13,6 +15,9 @@ export function Toaster() {
         return (
           <div
             key={item.id}
+            role={item.kind === "error" ? "alert" : "status"}
+            aria-live={item.kind === "error" ? "assertive" : "polite"}
+            aria-atomic="true"
             className={cn(
               "pointer-events-auto flex items-start gap-3 rounded-xl border bg-background-elevated/95 p-3.5 shadow-2xl backdrop-blur animate-toast",
               item.kind === "success" && "border-success/30",
@@ -39,7 +44,7 @@ export function Toaster() {
             <button
               className="rounded p-0.5 text-subtle transition-colors hover:text-foreground"
               onClick={() => dismiss(item.id)}
-              aria-label="Dismiss"
+              aria-label={t("common.dismiss")}
             >
               <X className="size-3.5" />
             </button>

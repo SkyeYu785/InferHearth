@@ -377,7 +377,7 @@ export function DeploymentFormDialog({
                 ))}
               </Select>
               {selectedModel ? (
-                <p className="mt-1.5 truncate font-mono text-[10px] text-subtle" title={selectedModel.path}>
+                <p className="mt-1.5 truncate font-mono text-[11px] text-subtle" title={selectedModel.path}>
                   {selectedModel.path}
                 </p>
               ) : null}
@@ -427,7 +427,7 @@ export function DeploymentFormDialog({
                         <Icon className="size-3.5 text-accent" />
                         {option.label}
                       </span>
-                      <span className="text-[10px] leading-relaxed text-muted-foreground">
+                      <span className="text-xs leading-relaxed text-muted-foreground">
                         {option.description}
                       </span>
                     </button>
@@ -437,7 +437,7 @@ export function DeploymentFormDialog({
             </Field>
 
             {form.serviceType === "embedding" && looksLikeReranker ? (
-              <div className="sm:col-span-2 flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+              <div className="sm:col-span-2 flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs leading-relaxed text-warning">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 {t("deployments.rerankerEmbeddingWarning")}
               </div>
@@ -472,19 +472,19 @@ export function DeploymentFormDialog({
                 </button>
               </div>
               {!gpuAvailable ? (
-                <p className="mt-1.5 text-[10px] leading-relaxed text-warning">
+                <p className="mt-1.5 text-xs leading-relaxed text-warning">
                   {gpuType === "metal"
                     ? t("deployments.runtimeMetalUnavailable")
                     : t("deployments.runtimeCudaUnavailable")}
                 </p>
               ) : null}
               {gpuHardware?.warning ? (
-                <p className="mt-1 text-[10px] leading-relaxed text-warning">
+                <p className="mt-1 text-xs leading-relaxed text-warning">
                   {translateBackendText(gpuHardware.warning)}
                 </p>
               ) : null}
               {!gpuAvailable && gpuHardware?.error ? (
-                <p className="mt-1 text-[10px] leading-relaxed text-warning">
+                <p className="mt-1 text-xs leading-relaxed text-warning">
                   {translateBackendText(gpuHardware.error)}
                 </p>
               ) : null}
@@ -629,7 +629,7 @@ export function DeploymentFormDialog({
           </div>
 
           {form.host === "0.0.0.0" ? (
-            <div className="flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+            <div className="flex gap-2.5 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs leading-relaxed text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {t("deployments.hostWarning")}
             </div>
@@ -659,7 +659,7 @@ export function DeploymentFormDialog({
                 ) : null}
               </div>
               {recommendation.notes.length ? (
-                <ul className="mt-2 space-y-1 text-[10px] leading-relaxed text-muted-foreground">
+                <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
                   {recommendation.notes.map((note, index) => (
                     <li key={index}>· {note}</li>
                   ))}
@@ -676,7 +676,7 @@ export function DeploymentFormDialog({
                   <p className="text-xs font-medium text-foreground">
                     {t("deployments.apiKeyEnable")}
                   </p>
-                  <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {deployment?.apiKeySet
                       ? t("deployments.apiKeyExisting")
                       : t("deployments.apiKeyAutoGenerate")}

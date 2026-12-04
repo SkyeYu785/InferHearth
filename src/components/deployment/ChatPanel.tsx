@@ -205,7 +205,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           <p className="truncate text-xs font-semibold text-foreground">
             {deployment.modelName ?? deployment.name}
           </p>
-          <p className="text-[10px] text-subtle">
+          <p className="text-[11px] text-subtle">
             {deployment.modelAlias ?? "inferhearth"} · {contextLabel}
           </p>
         </div>
@@ -287,10 +287,10 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                 >
                   {message.role === "assistant" && message.reasoning ? (
                     <div className="mb-2 rounded-md border border-border bg-surface-2/60 px-2.5 py-1.5">
-                      <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-subtle">
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-subtle">
                         {t("chat.reasoning")}
                       </p>
-                      <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
                         {message.reasoning}
                       </p>
                     </div>
@@ -311,7 +311,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
       </div>
 
       {error ? (
-        <div className="mx-4 mb-2 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] text-danger">
+        <div className="mx-4 mb-2 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
           <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
           <span className="break-words">{error}</span>
         </div>
@@ -337,7 +337,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
           />
           <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-            <span className="text-[10px] text-subtle">{t("chat.sendHint")}</span>
+            <span className="text-[11px] text-subtle">{t("chat.sendHint")}</span>
             <div className="flex items-center gap-2">
               {streaming ? (
                 <Button variant="danger" size="sm" onClick={stop}>
@@ -353,7 +353,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           </div>
         </div>
         {stats?.completionTokens || stats?.promptTokens ? (
-          <p className="mt-2 text-right text-[10px] text-subtle">
+          <p className="mt-2 text-right text-[11px] text-subtle">
             {t("chat.usage", {
               completion: stats.completionTokens ?? "—",
               prompt: stats.promptTokens ?? "—",

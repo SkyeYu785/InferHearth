@@ -95,7 +95,7 @@ export function CloseRequestDialog() {
               <p className="font-medium">
                 {t("close.servicesRunning", { count: running })}
               </p>
-              <p className="mt-1 text-[11px] opacity-90">
+              <p className="mt-1 text-xs opacity-90">
                 {quitMode ? t("close.descriptionQuit") : t("close.minimizeHint")}
               </p>
             </div>

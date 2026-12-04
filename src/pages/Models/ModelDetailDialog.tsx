@@ -28,7 +28,7 @@ import { toast } from "@/app/store/useToastStore";
 function InfoTile({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-lg border border-border bg-surface-1/60 p-3">
-      <p className="text-[10px] font-medium uppercase tracking-wide text-subtle">{label}</p>
+      <p className="text-[11px] font-medium uppercase tracking-wide text-subtle">{label}</p>
       <div className="mt-1 truncate text-sm text-foreground" title={typeof value === "string" ? value : undefined}>
         {value}
       </div>
@@ -158,7 +158,7 @@ export function ModelDetailDialog({
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" />
               <div>
                 <p className="text-xs font-semibold text-danger">{t("models.parseError")}</p>
-                <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-danger/100">
+                <p className="mt-1 break-words font-mono text-xs leading-relaxed text-danger/100">
                   {translateBackendText(detail.parseError)}
                 </p>
               </div>
@@ -170,7 +170,7 @@ export function ModelDetailDialog({
               <Info className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 <p className="text-xs font-semibold text-warning">{t("models.parseWarning")}</p>
-                <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-warning/105">
+                <ul className="mt-1 space-y-1 text-xs leading-relaxed text-warning/105">
                   {gguf.warnings.map((warning, index) => (
                     <li key={index}>{translateBackendText(warning)}</li>
                   ))}
@@ -235,20 +235,20 @@ export function ModelDetailDialog({
                   <HardDrive
                     className={shard.exists ? "size-3.5 text-subtle" : "size-3.5 text-danger"}
                   />
-                  <span className="w-14 shrink-0 font-mono text-[10px] text-subtle">
+                  <span className="w-14 shrink-0 font-mono text-[11px] text-subtle">
                     {shard.index}/{shard.total}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                     {shard.fileName}
                   </span>
-                  <span className="shrink-0 text-[10px] text-subtle">
+                  <span className="shrink-0 text-[11px] text-subtle">
                     {shard.exists ? formatBytes(shard.size) : t("models.shardMissing", { index: shard.index })}
                   </span>
                 </div>
               ))}
             </div>
             {missingShards.length > 0 ? (
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-danger">
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
                 <AlertTriangle className="size-3.5" />
                 {t("models.invalidHint")}
               </p>

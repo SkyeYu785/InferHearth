@@ -1,0 +1,545 @@
+# InferHearth Design System
+
+> Status: v1 · derived from the shipped UI on 2026-12-04
+> Audience: designers, developers, and coding agents working in this repository.
+> If this document and the code disagree, fix one of them in the same change. Do not let both drift.
+
+---
+
+## 0. How to use this file
+
+1. Read this file before any UI work.
+2. Reuse tokens and primitives. Do not introduce a parallel visual system.
+3. Treat §11 "Known deviations" as bugs, not as patterns to copy.
+4. Any new pattern must be added here before it is used in more than one place.
+5. Scope discipline: when fixing a specific screen, do not restyle unrelated screens.
+
+The implementation source of truth is:
+
+| Concern | File |
+| --- | --- |
+| Color tokens, fonts, global CSS | `src/index.css` |
+| Buttons, cards, badges, inputs, dialogs, toasts | `src/components/common/*` |
+| App shell, sidebar, top bar, page header | `src/components/layout/*` |
+| Screens | `src/pages/*` |
+| Copy and terminology | `src/i18n/index.ts` |
+| Number, byte, time formatting | `src/utils/format.ts` |
+
+---
+
+## 1. Product model and vocabulary
+
+InferHearth has three nouns that must never be used interchangeably:
+
+| Concept | English | 中文 | Definition |
+| --- | --- | --- | --- |
+| Artifact | **Model** | 模型 | A GGUF file, or a shard set that loads as one model, inside the model library. |
+| Configuration | **Deployment** | 推理服务（页面名）/ 推理服务配置 | A saved set of launch parameters (model, runtime, port, context, GPU layers) that can be started and stopped. |
+| Process | **Service** (running instance) | 运行实例 | A running deployment: a `llama-server` process with a port and an API endpoint. |
+
+Supporting terms:
+
+| Term | 中文 | Meaning |
+| --- | --- | --- |
+| Model library | 模型库 | The collection of discovered models and the directory that holds them. Not a page name. |
+| Runtime | 运行时 | The bundled llama.cpp builds (CPU, CUDA, Metal) pinned to a version. |
+| Inference API | 推理接口 | The OpenAI-compatible HTTP endpoint exposed by a running service. |
+| Import | 导入 | Copy a model file into the model library. |
+| Scan | 扫描 | Discover model files that already exist in the library directory. |
+| Validate | 校验 | Verify that runtime files and dependencies are present and usable. |
+| Refresh | 刷新 | Re-read live state (runtime, hardware, metrics). |
+
+Rules:
+
+- **Deployment ≠ Service.** A deployment is the saved recipe; a service is the running process. This distinction is product vocabulary, not a translation preference.
+- **Chinese page name is fixed.** The Deployments page is labeled **推理服务**. A saved configuration is **推理服务配置**. A live process is always **运行实例** — never 推理服务.
+- **English / Chinese mapping.** English "Deployments" ↔ 中文「推理服务」; English "Service" / "Inference service" ↔ 中文「运行实例」. Keep this mapping stable in both dictionaries.
+- **Compact counters** may shorten 运行实例 to 实例 when the noun is unambiguous ("2 个实例"), but never to 推理服务.
+- **Model ≠ Model library.** "Models" is the page; "model library" is the collection.
+- **One verb per action.** Scan discovers files, Import copies files, Validate checks runtime files, Refresh re-reads state. Do not use them as synonyms.
+- **Do not invent English synonyms** such as "engine", "backend", "instance", "endpoint server", or "node". The localized 运行实例 is the Chinese display for Service, not a new English term.
+
+### One fact, one place
+
+Every fact gets a single home:
+
+| Fact | Home |
+| --- | --- |
+| Runtime build + readiness | Sidebar runtime block |
+| Running services | Top bar service chip (global) + Overview services card (detail) |
+| Hardware / VRAM | Overview hardware card and deployment metrics |
+| Model inventory | Models page |
+
+Do not repeat the same fact in the top bar, sidebar, page header, hero, and a card on the same screen.
+
+---
+
+## 2. Visual language
+
+### 2.1 Color
+
+All colors are semantic CSS variables. Never hardcode a hex value in a component.
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg` | `#f3f7f8` | `#070b10` | Page canvas |
+| `--bg-elevated` | `#ffffff` | `#0b1118` | Sidebar, dialogs, toasts |
+| `--card` | `#ffffff` | `#0a1016` | Cards |
+| `--surface-1` | `#f8fbfc` | `#0c141b` | Inset panels, inputs, read-only blocks |
+| `--surface-2` | `#eef4f6` | `#111b24` | Secondary buttons, icon tiles, hover |
+| `--surface-3` | `#e3ecef` | `#17242e` | Selected segments, pressed state, progress track |
+| `--border` | `#dce6ea` | `#1a2731` | Default dividers and card borders |
+| `--border-strong` | `#cbd9df` | `#243542` | Controls, emphasis |
+| `--border-bright` | `#aec3cc` | `#354c5c` | Hover borders |
+| `--foreground` | `#0b1720` | `#e9f1f5` | Primary text |
+| `--muted-foreground` | `#526774` | `#93a5b3` | Body and secondary text |
+| `--subtle` | `#5f7480` | `#7a8d9b` | Tertiary metadata only (see contrast) |
+| `--accent` | `#0f9f83` | `#55f0c7` | Brand, primary action, active nav |
+| `--accent-foreground` | `#ffffff` | `#03251d` | Text on accent fills |
+| `--success` | `#178a55` | `#5bdd95` | Healthy / running / valid |
+| `--warning` | `#a86a00` | `#f2b95c` | Starting / incomplete / pressure |
+| `--danger` | `#c23d4a` | `#f47c82` | Failed / destructive |
+| `--info` | `#1c6fb4` | `#6cbcf7` | Memory, neutral technical emphasis |
+
+Usage rules:
+
+- **Accent = action or brand**, never health. A green accent badge means "category", not "OK".
+- **Success / warning / danger = state only.** Never use them for decoration.
+- **One accent-filled primary action per view.** Everything else is secondary, ghost, or a link.
+- **Inset data blocks** use `bg-surface-1/50` or `/60` plus `border-border`. Do not use `bg-surface-2` for large reading surfaces.
+- **Hover** may move border to `border-bright` and background to `surface-2`. **Selected** uses `surface-3` plus the accent left bar (navigation).
+- **No new hues.** If a new semantic role is needed, add a token to `src/index.css` and this table first.
+
+#### Contrast
+
+Target: WCAG AA — **4.5:1** for normal text, **3:1** for large text, icons, and control borders.
+
+Current facts:
+
+- `--foreground` and `--muted-foreground` pass on card and page backgrounds.
+- `--subtle` is ~4.9:1 on white and ~5.5:1 on the dark card: it now passes AA for small text. It is still tertiary; prefer `muted-foreground` for body text and labels.
+- `--accent` as small text on white is ~3.3:1. Use accent for icons, fills, and large/bold text; for small links use `foreground`/`muted-foreground` or a darker accent.
+- `--success` and `--warning` as small text are borderline (~4.4:1). Prefer badges with tinted backgrounds and verify when used for paragraphs.
+
+Rule of thumb: if a user needs the text to complete a task, it is not `text-subtle`.
+
+### 2.2 Typography
+
+Font stack: Segoe UI Variable / Segoe UI / system UI. Mono: Cascadia Code / Consolas. Do not add web fonts.
+
+| Size | Class | Weight | Use |
+| --- | --- | --- | --- |
+| 24px | `text-2xl` | 600 | Page title (`PageHeader`) only |
+| 18px | `text-lg` | 600 | Dialog title |
+| 16px | `text-base` | 600 | Empty-state title, large section title |
+| 14px | `text-sm` | 400/500/600 | Body, card title, buttons (`md`) |
+| 13px | `text-[13px]` | 400 | Dense body (optional) |
+| 12px | `text-xs` | 400/500 | Descriptions, labels, secondary rows |
+| 11px | `text-[11px]` | 500/600 | Badges, eyebrows, compact metadata |
+| 10px | — | — | **Not used.** Minimum is 11px for badges/eyebrows/meta, 12px for body |
+
+Rules:
+
+- Sentence case for headings, labels, and buttons. UPPERCASE only for eyebrows and badges, with `tracking-wide`.
+- Titles use `tracking-tight`; body uses `leading-relaxed` when it wraps past one line.
+- Do not reintroduce 10px. 11px is the floor, and only for badges, uppercase labels, code, and compact metadata.
+- Live metrics use `tabular-nums` so digits do not jump.
+- Paths, ports, IDs, versions, aliases, and code use `font-mono`. Prose does not.
+- Do not fake hierarchy with color alone; use size and weight.
+
+### 2.3 Spacing and density
+
+Base unit: 4px. Allowed steps: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32.
+
+| Context | Value |
+| --- | --- |
+| Page padding | `px-8 py-7` (32 / 28) |
+| Page max width | `max-w-[1500px]` |
+| Header → content | `mb-6` |
+| Grid gap between cards | `gap-5` (20) |
+| Inner grid gap | `gap-2.5` / `gap-3` / `gap-4` |
+| Card header | `px-5 pt-5` |
+| Card content | `px-5 py-4` |
+| Compact card | `p-3.5` or `p-4` |
+| Stack spacing | `space-y-3` / `space-y-4` / `space-y-5` |
+
+Density: this is a desktop operations tool, not a marketing site. Prefer compact, scannable rows over large decorative empty areas. A card whose content is two short lines should not be 200px tall.
+
+### 2.4 Radius and elevation
+
+| Element | Radius |
+| --- | --- |
+| Cards | `rounded-xl` (12) |
+| Buttons, inputs, inner tiles | `rounded-lg` (8) |
+| Badges, chips | `rounded-md` (6) |
+| Dialogs | `rounded-2xl` (16) |
+| Pills, switches, progress | `rounded-full` |
+
+Elevation:
+
+- Card: 1px border + subtle inset highlight + soft ambient shadow (already in `Card`).
+- Dialog: strong shadow + blurred scrim.
+- Toast/popover: elevated background + strong shadow.
+- Do not add colored glows except the primary button, the brand mark, and the running-status dot.
+
+### 2.5 Iconography
+
+Lucide only. Sizes: 14 (`size-3.5`) inline, 16 (`size-4`) default, 18 (`size-4.5`) feature tiles, 20 (`size-5`) empty states.
+
+- Icons never replace a label for a primary action.
+- Icon-only buttons require `title` and `aria-label`.
+- Do not use emoji as icons.
+- Decorative icons are `aria-hidden`; they must not look interactive.
+
+---
+
+## 3. Layout
+
+### 3.1 App shell
+
+| Region | Rule |
+| --- | --- |
+| Sidebar | Fixed 240px (`w-60`), full height, elevated/translucent background |
+| Top bar | 56px (`h-14`), breadcrumb left, global status right |
+| Main | Scrolls independently; content centered at `max-w-[1500px]`, `px-8 py-7` |
+| Page transition | Fade-up 320ms, once per route |
+
+The top bar is status, not navigation duplication. Do not repeat the current page title from the sidebar as a second navigation layer unless it adds a parent path.
+
+### 3.2 Grid
+
+- 12 columns at `xl` (≥1280px), single column below.
+- Standard splits: **8/4** (primary + inspector), **7/5** (two related panels), **12** (full-width table or library).
+- Use `gap-5` between major cards, `gap-2.5`–`gap-4` inside cards.
+- CSS grid items stretch by default. If a row's cards have different content heights, either:
+  - set `items-start`, or
+  - add content that justifies the height (chart, list, actions).
+  Never ship a card with 150–250px of blank space because a neighbor is taller.
+
+### 3.3 Page anatomy
+
+```
+PageHeader
+  title (24/600)   description (14/muted)   actions (one primary max)
+[optional status strip or progress banner]
+Content grid
+[optional page-level meta line: detection time, version — only if new information]
+```
+
+- The page header owns the primary action. Do not repeat the same primary action inside a hero or a card on the same screen.
+- A dashboard's first screen should answer "what is running, is it healthy, what can I do next" — not restate the product slogan.
+- Footer meta lines are allowed only for information not already shown above.
+
+Overview composition (reference implementation):
+
+```
+PageHeader (Scan / Import)
+Metrics strip: models · library size · running instances · GPU
+Running services (full-width rows, one link per service)
+Hardware (3 columns: CPU · memory · GPU)
+Model library (4 recent models + View all)
+```
+
+- No marketing hero on Overview. The product name and runtime live in the shell.
+- Runtime readiness has one home (sidebar); Overview only shows a warning when it is unavailable.
+- Services use a full-width row layout so the card scales past three services.
+
+### 3.4 Card rules
+
+Use a card when content is a bounded, independently actionable group.
+
+- Do not wrap an entire page in a card.
+- Do not nest cards more than two levels. Inside a card, use a bordered `surface-1` tile or a divider, not another full card.
+- Every card needs a reason to have a border: grouping, action scope, or elevation.
+- Read-only data uses borderless rows with dividers. Input-like chrome is reserved for editable controls.
+- A card title is 14/600; a card description is 12/muted and optional. Do not use an uppercase 11px label as the only title.
+
+### 3.5 Responsive
+
+Test at 1280, 1440, and 1920 CSS pixels, in light and dark themes.
+
+- Below `xl`, multi-column grids collapse to one column; stats may use two columns.
+- Model cards: 2 columns at `md`, 3 at `xl` (not only at `2xl`).
+- Never rely on hover for essential actions.
+- Long paths truncate with `truncateMiddle` or `title`, never overflow.
+
+---
+
+## 4. Components
+
+### 4.1 Button
+
+| Variant | Use |
+| --- | --- |
+| `primary` | The single most important action in the view |
+| `secondary` | Default for most actions |
+| `outline` | Low-emphasis but still a button (rare) |
+| `ghost` | Toolbars, icon buttons, inline actions |
+| `danger` | Stop service, destructive confirmation |
+| `subtle` | Dense toolbars where a filled neutral button is needed |
+
+| Size | Height | Text |
+| --- | --- | --- |
+| `sm` | 32px | 12px |
+| `md` | 38px | 14px |
+| `lg` | 44px | 15px |
+| `icon` | 36×36 | — |
+| `icon-sm` | 32×32 | — |
+
+- Loading replaces the leading icon with a spinner and disables the button.
+- Do not put two `primary` buttons in one viewport.
+- Destructive buttons must not look like neutral ones.
+- A disabled button must have a visible reason nearby, not only a `title`.
+
+### 4.2 Badge and status
+
+Badge: 11px, semibold, uppercase, `rounded-md`, 1px border, 1.5 gap.
+
+| Variant | Meaning |
+| --- | --- |
+| `accent` | Classification: service type, runtime, feature tag |
+| `success` | Healthy / running / valid |
+| `warning` | Starting / stopping / incomplete / pressure |
+| `danger` | Failed / invalid / destructive |
+| `info` | Technical neutral (memory, model family) |
+| `default` / `muted` / `outline` | Neutral metadata |
+
+Status vocabularies are **per domain**. Do not mix them:
+
+| Domain | Values | Badge |
+| --- | --- | --- |
+| Deployment | `stopped`, `starting`, `running`, `stopping`, `failed` | `default`, `warning`, `success`, `warning`, `danger` |
+| Model | `valid`, `incomplete`, `invalid` | `success`, `warning`, `danger` |
+| Runtime build | `available`, `unavailable` | `success`, `warning` |
+
+Rules:
+
+- Status is always **text + color**, never color alone.
+- Do not introduce `READY` or `ONLINE`. `AVAILABLE` belongs only to runtime builds; `VALID` belongs only to models.
+- Use `DeploymentStatusBadge` and `ModelStatusBadge`; do not hand-roll status pills.
+
+### 4.3 Input, Select, Field
+
+- Height 38px, `rounded-lg`, `surface-1`, `border`, inner shadow, focus ring `accent/15`.
+- Labels are always visible. A placeholder is not a label.
+- `Field` provides label + optional hint. Hints are 11px and never carry required information alone.
+- Read-only values must not use input chrome. Use a mono value with a copy button, or a label/value row.
+- Selects keep the native element for accessibility; do not replace with a div menu.
+- Validation errors appear inline next to the field, with the cause and the fix.
+
+### 4.4 Card
+
+`Card` + `CardHeader` + `CardTitle` + `CardDescription` + `CardContent` + `CardFooter`.
+
+- Header: title left, action/badge right.
+- Content: 20px horizontal padding.
+- Footer: only for actions; divider on top.
+- Cards in a row must align intentionally (see §3.2).
+
+### 4.5 Dialog and confirmation
+
+- Sizes: `sm` (confirm), `md` (default form), `lg`, `xl`.
+- Title 18/600, description 14/muted, footer right-aligned.
+- Esc closes; scrim click closes; focus is trapped inside the dialog and restored to the trigger on close.
+- Destructive actions use `ConfirmDialog` with a `danger` confirm button and a specific label ("Delete deployment", not "OK").
+
+### 4.6 Empty state
+
+`EmptyState` with icon tile, 16/600 title, 14/muted description, optional 12px hint, and **one** primary action (plus at most one secondary).
+
+- Empty states must explain the next step, not just state absence.
+- Distinguish "nothing exists yet" from "nothing matches the filter".
+
+### 4.7 Toast
+
+- Bottom-right, max width 360px, success/error/info.
+- Use for background results (copy, save, delete, scan finished).
+- Do not use a toast for a state the user can already see; do not stack more than 3.
+- Error toasts include a short cause and, when possible, the next action.
+
+### 4.8 CopyButton
+
+- Always gives visible feedback (icon swap + toast).
+- Icon-only by default; pass a label only when the action is not obvious from context.
+- Copy the exact value the user needs (base URL, full endpoint, API key), not a partial string.
+
+### 4.9 Progress
+
+- Track 6px, rounded, `surface-3`; indicator `accent` by default.
+- Color encodes **pressure**, not domain: `<80%` accent, `80–95%` warning, `>95%` danger.
+- Always pair with a label and a value/total; a bare bar is not information.
+- Animate width at 500ms; no looping shimmer except indeterminate loading.
+
+### 4.10 Lists and tables
+
+No shared table component yet. When adding one:
+
+- Row height 40–44px; 12–14px text; dividers only, no zebra stripes.
+- Right-align numeric columns and use `tabular-nums`.
+- Sticky header for more than 10 rows.
+- Row actions live at the end, with destructive actions inside an overflow menu.
+- Sort and filter state must be visible and resettable.
+- Model cards append the quantization to the title and show the parent folder when names collide; the library sorts by name, size, or recently added.
+
+---
+
+## 5. States
+
+Every interactive surface must define all of these before it ships:
+
+| State | Requirement |
+| --- | --- |
+| Loading | Skeleton for page-level content; spinner inside the triggering button for actions. Never a blank panel. |
+| Empty | Icon + title + explanation + one next action. |
+| Error | Inline banner: what failed, why (translated), and what to do next. Offer Retry or Logs. |
+| Disabled | Visibly dimmed plus a nearby explanation. Do not rely on `title` alone. |
+| Hover | Border brightens and/or surface shifts; 150ms. |
+| Focus | 2px accent ring with 2px offset; visible in both themes. |
+| Selected | `surface-3` background plus accent marker. |
+| Running | Success badge + pulsing dot; the pulse is the only allowed infinite animation. |
+| Starting / stopping | Warning badge + pulsing dot + explanatory text. |
+
+Do not show stale data as if it were live. If metrics are older than the polling interval, label the timestamp or show a warning.
+
+---
+
+## 6. Content and formatting
+
+### Voice
+
+Calm, specific, technical. The app is already installed; it does not need to sell itself inside operational screens.
+
+- No exclamation marks, no "Oops", no "Successfully!".
+- Prefer "Model deleted" over "The model was successfully deleted."
+- Name the object and the consequence: "Stop the service before editing its configuration."
+- Do not expose internal implementation strings (telemetry source, build hash, database id) as user-facing hints.
+
+### Labels and actions
+
+- Sentence case.
+- CTA = verb + object: "Import model", "Scan library", "Create deployment", "Open chat", "Stop service", "Copy API key".
+- Ban generic "Submit", "OK", "Yes" as the only label in a destructive flow.
+- A link that navigates should say where it goes ("View deployments"), not pretend to perform an action.
+
+### Numbers
+
+- Bytes use binary units via `formatBytes`: `KiB`, `MiB`, `GiB`, `TiB`, one decimal except bytes.
+- Percent: one decimal via `formatPercent`.
+- Duration: `Xd Xh`, `Xh Xm`, `Xm Xs`, or `Xs` via `formatDuration`.
+- Dates and times use `formatDateTime` / `formatTime`; do not invent formats.
+- Model size and library size use the same unit style. VRAM uses "used of total" and a separate "free" line.
+- Live metrics use `tabular-nums`.
+
+### Internationalization
+
+- All user-facing strings go through `src/i18n/index.ts`.
+- Add English and Chinese keys in the same change; never ship one language only.
+- Chinese and English must use the canonical vocabulary in §1.
+- Do not concatenate translated fragments to build a sentence; use placeholders.
+
+---
+
+## 7. Interaction
+
+- **One primary action per view.** Secondary actions go to the header or an overflow menu.
+- **Destructive actions** require confirmation, use danger styling, and must not sit directly next to Edit as an unlabeled icon. Prefer an overflow menu.
+- **Disabled actions** explain why in visible text ("Stop the service to edit").
+- **No dead controls.** If it looks like a button, it must do something. Decorative elements must not use button chrome.
+- **No duplicate CTAs.** If the page header has "Import model", the hero/card does not repeat it.
+- **Copy actions** use `CopyButton` and confirm success.
+- **Motion**: 150ms for hover/color, 220ms for dialogs/toasts, 320ms for page entrance, 500ms for progress. `prefers-reduced-motion` collapses all animation and transition durations to near-zero.
+- **Keyboard**: every action reachable by Tab; Enter/Space activate; Esc closes overlays.
+
+---
+
+## 8. Accessibility
+
+- 4.5:1 for normal text, 3:1 for large text, icons, and control borders.
+- Minimum 12px for body content; 11px only for badges, uppercase labels, code, and compact metadata.
+- Visible focus ring on every interactive element.
+- Icon-only buttons have `aria-label` (and `title` for pointer users).
+- Status uses text + color; never color alone.
+- Form fields have programmatic labels; errors are associated with the field.
+- Dialogs trap focus, focus the first field or the panel, restore focus on close, and set `aria-modal`.
+- Toasts use `role="status"` + `aria-live="polite"` for success/info and `role="alert"` + `aria-live="assertive"` for errors.
+- No clickable `div`/`span` without role and keyboard handling.
+- Honor reduced motion for page, dialog, toast, and pulse animations.
+
+---
+
+## 9. Do / Don't
+
+**Do**
+
+- Use semantic tokens from `src/index.css`.
+- Reuse `Button`, `Card`, `Badge`, `StatusBadge`, `Input`, `Field`, `Dialog`, `EmptyState`, `CopyButton`.
+- Keep one home for each fact.
+- Put the primary action in the page header, once.
+- Show text + color for status.
+- Use borderless rows for read-only data.
+- Explain disabled states and errors.
+- Cover loading, empty, error, and long-content cases.
+- Check light and dark, 1280/1440/1920.
+- Add i18n keys in both languages.
+
+**Don't**
+
+- Hardcode hex colors, shadows, or radii.
+- Invent a second design system or import a component library wholesale.
+- Repeat "Import / Scan" in both the header and a hero.
+- Stretch a card to match a taller neighbor and leave dead space.
+- Style read-only values as inputs.
+- Use accent for health or success for decoration.
+- Show internal strings (`windows-nvidia-smi`, `b12921` as a context hint, raw UUIDs as aliases).
+- Reintroduce 10px text.
+- Put Delete next to Edit as two bare icons.
+- Add a decorative element that looks like a button.
+- Let a skill or generator retheme the app without an explicit request.
+
+---
+
+## 10. Implementation map
+
+| Need | Use |
+| --- | --- |
+| Page title + description + actions | `PageHeader` |
+| Section title inside a page | `SectionTitle` |
+| Bounded group | `Card` family |
+| Primary / secondary / danger action | `Button` variants |
+| Status | `DeploymentStatusBadge`, `ModelStatusBadge` |
+| Category tag | `Badge variant="accent"` |
+| Form row | `Field` + `Input` / `Select` |
+| Confirmation | `ConfirmDialog` |
+| Empty / no results | `EmptyState` |
+| Copy value | `CopyButton` |
+| Success / error feedback | `toast` + `Toaster` |
+| Percentage bar | `Progress` |
+| Byte / percent / duration / time | `src/utils/format.ts` |
+| Layout shell | `AppLayout` + `Sidebar` + `TopBar` |
+
+---
+
+## 11. Known deviations (fix list)
+
+These are verified against the current code. Treat them as backlog, not precedent.
+
+None currently open. Add a verified gap here as soon as one is found; do not let this section drift.
+
+---
+
+## 12. Pre-merge checklist
+
+- [ ] Only existing tokens, radii, shadows, and primitives were used.
+- [ ] No new color, font, or spacing one-offs.
+- [ ] One primary action in the view; no duplicate CTA.
+- [ ] Read-only data is not styled as an input.
+- [ ] Status has text + color and uses the right domain vocabulary.
+- [ ] Loading, empty, error, disabled, and long-text states are covered.
+- [ ] Destructive action is confirmed and not adjacent to Edit.
+- [ ] Keyboard focus is visible; icon buttons have labels.
+- [ ] Light and dark themes both checked.
+- [ ] 1280 / 1440 / 1920 widths checked.
+- [ ] All strings have English and Chinese keys.
+- [ ] No internal identifiers leak into user-facing copy.
+- [ ] `pnpm check` passes.
+- [ ] This document was updated if a new pattern was introduced.

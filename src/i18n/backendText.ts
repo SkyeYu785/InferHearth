@@ -38,7 +38,7 @@ const exact: Record<string, string> = {
 
   // Deployment health
   "llama-server exited unexpectedly.": "llama-server 意外退出。",
-  "The server stopped responding to health checks.": "服务已无法响应健康检查。",
+  "The server stopped responding to health checks.": "运行实例已无法响应健康检查。",
   "llama-server returned an error while generating.":
     "llama-server 在生成回复时返回错误。",
 
@@ -62,7 +62,7 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
   ],
   [
     /^The server did not become healthy within (\d+) seconds\.$/,
-    "服务在 $1 秒内未通过健康检查。",
+    "运行实例在 $1 秒内未通过健康检查。",
   ],
   [
     /^The (.+?) Runtime is not installed\. Expected (.*)\.$/,
@@ -139,7 +139,7 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
   [/^Unable to open (.*): ([\s\S]*)$/, "无法打开 $1：$2"],
   [
     /^This deployment is a (.+) service, not a (.+) service\.$/,
-    "该推理服务是 $1 服务，不是 $2 服务。",
+    "该推理服务是 $1 类型，不是 $2 类型。",
   ],
   [
     /^Unable to query the macOS Keychain: ([\s\S]*)$/,

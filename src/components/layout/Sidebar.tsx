@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   Boxes,
   Cpu,
@@ -73,12 +73,7 @@ export function Sidebar() {
   const { t } = useI18n();
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
-  const deployments = useAppStore((state) => state.deployments);
   const appInfo = useAppStore((state) => state.appInfo);
-  const runningDeployments = deployments.filter(
-    (deployment) => deployment.status === "running" || deployment.status === "starting",
-  );
-  const running = runningDeployments[0];
   const runtimeBuild = activeRuntimeBuild(runtime, hardware);
   const runtimeReady = Boolean(runtimeBuild?.available);
 
@@ -108,7 +103,7 @@ export function Sidebar() {
           ))}
         </div>
         <div className="space-y-1">
-          <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-subtle">
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-subtle">
             {t("nav.system")}
           </div>
           {systemNav.map((item) => (
@@ -123,19 +118,23 @@ export function Sidebar() {
       </nav>
 
       <div className="p-3">
-        <div className="rounded-xl border border-border bg-surface-1/70 p-3.5">
-          <div className="mb-2.5 flex items-center justify-between">
+        <Link
+          to="/settings"
+          className="block rounded-xl border border-border bg-surface-1/70 p-3.5 transition-colors hover:border-border-strong"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-muted-foreground">
               {t("sidebar.localRuntime")}
             </span>
             <span
               className={cn(
-                "size-1.5 rounded-full",
-                runtimeReady
-                  ? "bg-success shadow-[0_0_8px_var(--success)]"
-                  : "bg-warning shadow-[0_0_8px_var(--warning)]",
+                "flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide",
+                runtimeReady ? "text-success" : "text-warning",
               )}
-            />
+            >
+              <span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />
+              {runtimeReady ? t("settings.available") : t("settings.unavailable")}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <Cpu className="size-3.5 text-subtle" />
@@ -146,23 +145,8 @@ export function Sidebar() {
               {runtime?.pinnedVersion ?? ""}
             </span>
           </div>
-          <div className="mt-2.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span
-              className={cn(
-                "size-1.5 rounded-full",
-                running ? "animate-pulse bg-accent" : "bg-subtle/50",
-              )}
-            />
-            <span className="truncate">
-              {runningDeployments.length > 1
-                ? t("sidebar.services", { count: runningDeployments.length })
-                : running
-                  ? running.modelName ?? running.name
-                  : t("sidebar.idle")}
-            </span>
-          </div>
-        </div>
-        <div className="px-2 pt-3 text-center text-[10px] tracking-wide text-subtle">
+        </Link>
+        <div className="px-2 pt-3 text-center text-[11px] tracking-wide text-subtle">
           {t("sidebar.version", { version: appInfo?.version ?? "1.0.0" })}
           {platformLabel(appInfo?.platform) ? ` · ${platformLabel(appInfo?.platform)}` : ""}
         </div>

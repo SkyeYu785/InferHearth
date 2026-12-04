@@ -51,14 +51,20 @@ type ConfirmAction =
 
 function ModelCard({
   model,
+  duplicate,
   onDetails,
   onReveal,
 }: {
   model: Model;
+  duplicate: boolean;
   onDetails: () => void;
   onReveal: () => void;
 }) {
   const { t } = useI18n();
+  const segments = model.path.split(/[\\/]/).filter(Boolean);
+  const fileName = segments[segments.length - 1] ?? model.path;
+  const folder = segments[segments.length - 2];
+  const fileLabel = duplicate && folder ? `${folder} / ${fileName}` : fileName;
   return (
     <Card className="group flex flex-col transition-colors hover:border-border-bright">
       <CardContent className="flex flex-1 flex-col p-4">
@@ -66,7 +72,7 @@ function ModelCard({
           <div className="relative flex size-10 items-center justify-center rounded-xl border border-border bg-gradient-to-br from-surface-2 to-surface-1 text-accent">
             <Boxes className="size-5" />
             {model.shardCount > 1 ? (
-              <span className="absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded border border-border bg-background px-1 text-[9px] font-semibold text-muted-foreground">
+              <span className="absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded border border-border bg-background px-1 text-[11px] font-semibold leading-none text-muted-foreground">
                 {model.shardCount}
               </span>
             ) : null}
@@ -81,10 +87,11 @@ function ModelCard({
         >
           <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-accent">
             {model.name}
+            {duplicate && model.quantization ? ` · ${model.quantization}` : ""}
           </h3>
         </button>
-        <p className="mt-1 truncate font-mono text-[10px] text-subtle" title={model.path}>
-          {model.path.split(/[\\/]/).pop()}
+        <p className="mt-1 truncate font-mono text-[11px] text-subtle" title={model.path}>
+          {fileLabel}
         </p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -93,7 +100,7 @@ function ModelCard({
           {model.architecture ? <Badge variant="outline">{model.architecture}</Badge> : null}
         </div>
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2 text-[11px]">
+        <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-md border border-border bg-surface-1/50 px-2 py-1.5">
             <span className="text-subtle">{t("models.totalSize")}</span>
             <p className="mt-0.5 font-medium text-foreground">{formatBytes(model.size)}</p>
@@ -109,14 +116,14 @@ function ModelCard({
         </div>
 
         {model.status !== "valid" ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-md border border-warning/20 bg-warning/5 px-2 py-1.5 text-[10px] leading-relaxed text-warning">
+          <p className="mt-3 flex items-start gap-1.5 rounded-md border border-warning/20 bg-warning/5 px-2 py-1.5 text-xs leading-relaxed text-warning">
             <ShieldAlert className="mt-0.5 size-3 shrink-0" />
             {t("models.invalidHint")}
           </p>
         ) : null}
 
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-          <span className="text-[10px] text-subtle">{formatDateTime(model.createdAt)}</span>
+          <span className="text-[11px] text-subtle">{formatDateTime(model.createdAt)}</span>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon-sm" onClick={onReveal} title={t("models.revealFile")}>
               <FolderOpen className="size-3.5" />
@@ -144,6 +151,7 @@ export default function ModelsPage() {
   const { pickAndImport, busy } = useModelImport();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "valid" | "incomplete" | "invalid">("all");
+  const [sort, setSort] = useState<"name" | "size" | "recent">("name");
   const [scanning, setScanning] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmAction>(null);
@@ -161,9 +169,19 @@ export default function ModelsPage() {
     loadIgnored();
   }, []);
 
+  const duplicateNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const model of models) {
+      counts.set(model.name, (counts.get(model.name) ?? 0) + 1);
+    }
+    return new Set(
+      [...counts.entries()].filter(([, count]) => count > 1).map(([name]) => name),
+    );
+  }, [models]);
+
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return models.filter((model) => {
+    const result = models.filter((model) => {
       if (filter !== "all" && model.status !== filter) return false;
       if (!term) return true;
       return (
@@ -173,7 +191,16 @@ export default function ModelsPage() {
         (model.architecture ?? "").toLowerCase().includes(term)
       );
     });
-  }, [models, query, filter]);
+    return result.sort((a, b) => {
+      if (sort === "size") return b.size - a.size;
+      if (sort === "recent") {
+        const aTime = Date.parse(a.createdAt);
+        const bTime = Date.parse(b.createdAt);
+        return (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime);
+      }
+      return a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true });
+    });
+  }, [models, query, filter, sort]);
 
   const onScan = async () => {
     setScanning(true);
@@ -246,7 +273,7 @@ export default function ModelsPage() {
               <HardDrive className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wide text-subtle">
+              <p className="text-[11px] uppercase tracking-wide text-subtle">
                 {t("models.dirLabel")}
               </p>
               <p className="truncate font-mono text-xs text-muted-foreground">
@@ -326,18 +353,35 @@ export default function ModelsPage() {
             className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <Select
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as typeof filter)}
-            className="w-40"
-          >
-            <option value="all">{t("common.all")}</option>
-            <option value="valid">{t("status.valid")}</option>
-            <option value="incomplete">{t("status.incomplete")}</option>
-            <option value="invalid">{t("status.invalid")}</option>
-          </Select>
-          <div className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-subtle">{t("models.sort")}</span>
+            <Select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as typeof sort)}
+              className="w-40"
+              aria-label={t("models.sort")}
+            >
+              <option value="name">{t("models.sortName")}</option>
+              <option value="size">{t("models.sortSize")}</option>
+              <option value="recent">{t("models.sortRecent")}</option>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-subtle">{t("models.filter")}</span>
+            <Select
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as typeof filter)}
+              className="w-40"
+              aria-label={t("models.filter")}
+            >
+              <option value="all">{t("common.all")}</option>
+              <option value="valid">{t("status.valid")}</option>
+              <option value="incomplete">{t("status.incomplete")}</option>
+              <option value="invalid">{t("status.invalid")}</option>
+            </Select>
+          </div>
+          <div className="whitespace-nowrap rounded-lg border border-border bg-surface-1 px-3 py-2 text-[11px] text-muted-foreground">
             {t("models.found", { count: filtered.length })}
           </div>
         </div>
@@ -393,6 +437,7 @@ export default function ModelsPage() {
             <ModelCard
               key={model.id}
               model={model}
+              duplicate={duplicateNames.has(model.name)}
               onDetails={() => setDetailId(model.id)}
               onReveal={() =>
                 revealModel(model.id).catch((error) =>
@@ -437,7 +482,7 @@ export default function ModelsPage() {
                   <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                     {item.path}
                   </span>
-                  <span className="hidden shrink-0 text-[10px] text-subtle sm:block">
+                  <span className="hidden shrink-0 text-[11px] text-subtle sm:block">
                     {formatDateTime(item.createdAt)}
                   </span>
                   <Button variant="ghost" size="sm" onClick={() => onRestore(item.path)}>
@@ -451,7 +496,7 @@ export default function ModelsPage() {
         </Card>
       ) : null}
 
-      <div className="mt-6 flex items-center justify-center gap-2 text-[10px] text-subtle">
+      <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-subtle">
         <Sparkles className="size-3 text-accent/60" />
         {t("models.shardHint")}
       </div>

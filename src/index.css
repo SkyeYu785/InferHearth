@@ -42,7 +42,7 @@
   --border-bright: #aec3cc;
   --foreground: #0b1720;
   --muted-foreground: #526774;
-  --subtle: #768b97;
+  --subtle: #5f7480;
   --accent: #0f9f83;
   --accent-foreground: #ffffff;
   --success: #178a55;
@@ -64,7 +64,7 @@
   --border-bright: #354c5c;
   --foreground: #e9f1f5;
   --muted-foreground: #93a5b3;
-  --subtle: #637786;
+  --subtle: #7a8d9b;
   --accent: #55f0c7;
   --accent-foreground: #03251d;
   --success: #5bdd95;
@@ -220,4 +220,17 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

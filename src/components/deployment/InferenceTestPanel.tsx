@@ -95,7 +95,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
           <p className="truncate text-xs font-semibold text-foreground">
             {deployment.modelName ?? deployment.name}
           </p>
-          <p className="text-[10px] text-subtle">
+          <p className="text-[11px] text-subtle">
             {isEmbedding ? "/v1/embeddings" : "/rerank"} ·{" "}
             {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
           </p>
@@ -170,7 +170,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                   <label className="text-xs font-medium text-muted-foreground">
                     {t("rerank.documents")}
                   </label>
-                  <span className="text-[10px] text-subtle">{t("rerank.documentsHint")}</span>
+                  <span className="text-[11px] text-subtle">{t("rerank.documentsHint")}</span>
                 </div>
                 <Textarea
                   value={documents}
@@ -180,7 +180,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                 />
                 <div className="flex items-end gap-2">
                   <div className="w-28">
-                    <label className="mb-1 block text-[10px] uppercase tracking-wide text-subtle">
+                    <label className="mb-1 block text-[11px] uppercase tracking-wide text-subtle">
                       {t("rerank.topN")}
                     </label>
                     <Input
@@ -234,7 +234,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
             </div>
 
             {error ? (
-              <div className="mb-3 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] text-danger">
+              <div className="mb-3 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
                 <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                 <span className="break-words">{error}</span>
               </div>
@@ -246,7 +246,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="rounded-lg border border-border bg-surface-2/50 p-2.5">
-                        <p className="text-[10px] uppercase tracking-wide text-subtle">
+                        <p className="text-[11px] uppercase tracking-wide text-subtle">
                           {t("embedding.dimension")}
                         </p>
                         <p className="mt-1 font-mono text-sm text-foreground">
@@ -254,7 +254,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                         </p>
                       </div>
                       <div className="rounded-lg border border-border bg-surface-2/50 p-2.5">
-                        <p className="text-[10px] uppercase tracking-wide text-subtle">
+                        <p className="text-[11px] uppercase tracking-wide text-subtle">
                           {t("embedding.tokens")}
                         </p>
                         <p className="mt-1 font-mono text-sm text-foreground">
@@ -263,10 +263,10 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                       </div>
                     </div>
                     <div>
-                      <p className="mb-1.5 text-[10px] uppercase tracking-wide text-subtle">
+                      <p className="mb-1.5 text-[11px] uppercase tracking-wide text-subtle">
                         {t("embedding.preview")}
                       </p>
-                      <div className="scrollbar max-h-52 overflow-auto rounded-lg border border-border bg-[#05080b] p-3 font-mono text-[10px] leading-relaxed text-slate-300">
+                      <div className="scrollbar max-h-52 overflow-auto rounded-lg border border-border bg-[#05080b] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
                         {(embeddingResult.data[0]?.embedding ?? [])
                           .slice(0, 16)
                           .map((value, index) => (
@@ -277,7 +277,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                           ))}
                       </div>
                     </div>
-                    <p className="text-[10px] text-subtle">
+                    <p className="text-[11px] text-subtle">
                       {formatBytes(embeddingResult.dimension * 4)} per vector (f32)
                     </p>
                   </div>
@@ -293,7 +293,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2 text-xs">
-                          <span className="flex size-5 items-center justify-center rounded bg-surface-3 font-mono text-[10px] text-muted-foreground">
+                          <span className="flex size-5 items-center justify-center rounded bg-surface-3 font-mono text-[11px] text-muted-foreground">
                             {rank + 1}
                           </span>
                           <span className="text-subtle">#{item.index}</span>
@@ -302,7 +302,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                           {t("rerank.score")} {item.relevanceScore.toFixed(4)}
                         </Badge>
                       </div>
-                      <p className="mt-2 line-clamp-3 text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
                         {item.document ?? ""}
                       </p>
                     </div>

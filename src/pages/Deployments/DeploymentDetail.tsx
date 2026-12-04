@@ -83,11 +83,11 @@ function StatTile({
   return (
     <div className="min-w-0 rounded-lg border border-border bg-surface-1/50 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-medium uppercase tracking-wide text-subtle">
+        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-wide text-subtle">
           <Icon className="size-3 shrink-0" />
           {label}
         </span>
-        <span className="min-w-0 truncate text-right text-[10px] text-subtle" title={hint}>
+        <span className="min-w-0 truncate text-right text-[11px] text-subtle" title={hint}>
           {hint}
         </span>
       </div>
@@ -460,7 +460,7 @@ export default function DeploymentDetailPage() {
             <p className="mt-1 break-words text-xs leading-relaxed text-danger/105">
               {translateBackendText(deployment.error)}
             </p>
-            <p className="mt-1.5 text-[10px] text-danger/70">{t("deployments.failedHint")}</p>
+            <p className="mt-1.5 text-xs text-danger/70">{t("deployments.failedHint")}</p>
           </div>
           <Button variant="danger" size="sm" onClick={() => setTab("logs")}>
             {t("deployments.logs")}
@@ -469,7 +469,7 @@ export default function DeploymentDetailPage() {
       ) : null}
 
       {tab === "overview" ? (
-        <div className="grid gap-5 xl:grid-cols-12">
+        <div className="grid items-start gap-5 xl:grid-cols-12">
           <Card className="xl:col-span-8">
             <CardHeader>
               <div>
@@ -493,7 +493,6 @@ export default function DeploymentDetailPage() {
                   icon={Cpu}
                   label="CPU"
                   value={formatPercent(cpu)}
-                  hint={metric?.source ?? "system"}
                   progress={cpu !== null && cpu !== undefined ? Math.min(100, cpu) : undefined}
                 />
                 <StatTile
@@ -552,7 +551,6 @@ export default function DeploymentDetailPage() {
                   icon={Layers3}
                   label={t("deployments.context")}
                   value={serverContext.toLocaleString()}
-                  hint={deployment.runtimeVersion}
                 />
                 <StatTile
                   icon={HeartPulse}
@@ -562,7 +560,7 @@ export default function DeploymentDetailPage() {
                     deployment.lastHealthAt
                       ? new Date(deployment.lastHealthAt).toLocaleDateString()
                       : running
-                        ? t("overview.runtimeReady")
+                        ? t("status.running")
                         : t("status.stopped")
                   }
                 />
@@ -594,7 +592,7 @@ export default function DeploymentDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="mb-1.5 text-[10px] uppercase tracking-wide text-subtle">
+                <p className="mb-1.5 text-[11px] uppercase tracking-wide text-subtle">
                   {t("deployments.apiBase")}
                 </p>
                 <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-1/60 px-3 py-2">
@@ -622,7 +620,7 @@ export default function DeploymentDetailPage() {
                 <span className="shrink-0 whitespace-nowrap pt-0.5 text-muted-foreground">
                   {t("deployments.modelAlias")}
                 </span>
-                <span className="min-w-0 break-all text-right font-mono text-[10px] leading-relaxed text-foreground">
+                <span className="min-w-0 break-all text-right font-mono text-[11px] leading-relaxed text-foreground">
                   {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
                 </span>
               </div>
@@ -649,18 +647,18 @@ export default function DeploymentDetailPage() {
                 </div>
               </div>
               {deployment.apiKeyEnabled ? (
-                <p className="text-[10px] leading-relaxed text-subtle">
+                <p className="text-xs leading-relaxed text-subtle">
                   {t("deployments.apiKeyChangeHint")}
                 </p>
               ) : null}
               <div className="rounded-lg border border-border bg-[#05080b] p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                  <span className="text-[11px] uppercase tracking-wide text-slate-500">
                     curl
                   </span>
                   <CopyButton value={curl} />
                 </div>
-                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] leading-relaxed text-slate-300">
+                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-slate-300">
                   {curl}
                 </pre>
               </div>
@@ -766,18 +764,18 @@ export default function DeploymentDetailPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-foreground">{deployment.modelName}</p>
-                  <p className="truncate font-mono text-[10px] text-subtle">{deployment.modelPath}</p>
+                  <p className="truncate font-mono text-[11px] text-subtle">{deployment.modelPath}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg border border-border bg-surface-1/50 p-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-subtle">
+                  <p className="text-[11px] uppercase tracking-wide text-subtle">
                     {t("deployments.runtime")}
                   </p>
                   <p className="mt-1 text-foreground">llama.cpp {deployment.runtimeVersion}</p>
                 </div>
                 <div className="rounded-lg border border-border bg-surface-1/50 p-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-subtle">
+                  <p className="text-[11px] uppercase tracking-wide text-subtle">
                     {t("models.status")}
                   </p>
                   <p className="mt-1 text-foreground">
@@ -785,7 +783,7 @@ export default function DeploymentDetailPage() {
                   </p>
                 </div>
               </div>
-              <p className="text-[10px] leading-relaxed text-subtle">
+              <p className="text-xs leading-relaxed text-subtle">
                 {t("models.shardHint")}
               </p>
             </CardContent>

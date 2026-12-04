@@ -1,9 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
-import { Activity, Cpu, Sparkles } from "lucide-react";
+import { Activity } from "lucide-react";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
-import { cn } from "@/utils/cn";
-import { activeRuntimeBuild } from "@/utils/runtime";
 import type { TranslationKey } from "@/i18n";
 
 const titles: Record<string, TranslationKey> = {
@@ -17,8 +15,6 @@ const titles: Record<string, TranslationKey> = {
 export function TopBar() {
   const { t } = useI18n();
   const location = useLocation();
-  const runtime = useAppStore((state) => state.runtime);
-  const hardware = useAppStore((state) => state.hardware);
   const deployments = useAppStore((state) => state.deployments);
   const runningDeployments = deployments.filter(
     (deployment) => deployment.status === "running" || deployment.status === "starting",
@@ -30,7 +26,6 @@ export function TopBar() {
     (location.pathname.startsWith("/deployments/")
       ? "deployments.title"
       : titles[pageKey] ?? "overview.title");
-  const runtimeBuild = activeRuntimeBuild(runtime, hardware);
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-6 border-b border-border bg-background/55 px-8 backdrop-blur-xl">
@@ -40,21 +35,6 @@ export function TopBar() {
         <span className="truncate text-muted-foreground">{t(titleKey)}</span>
       </div>
       <div className="flex shrink-0 items-center gap-2.5">
-        {runtimeBuild ? (
-          <div
-            className={cn(
-              "hidden items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium sm:flex",
-              runtimeBuild.available
-                ? "border-border-strong bg-surface-1 text-muted-foreground"
-                : "border-warning/30 bg-warning/10 text-warning",
-            )}
-          >
-            <Cpu className="size-3.5" />
-            <span>
-              {runtimeBuild.displayName} · {runtime?.pinnedVersion}
-            </span>
-          </div>
-        ) : null}
         {running ? (
           <Link
             to={runningDeployments.length > 1 ? "/deployments" : `/deployments/${running.id}`}
@@ -74,9 +54,6 @@ export function TopBar() {
             {t("topbar.idle")}
           </div>
         )}
-        <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-surface-1 text-subtle">
-          <Sparkles className="size-3.5" />
-        </div>
       </div>
     </header>
   );

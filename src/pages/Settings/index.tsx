@@ -7,7 +7,6 @@ import {
   FolderCog,
   FolderOpen,
   HardDrive,
-  Languages,
   Loader2,
   Moon,
   RefreshCw,
@@ -44,7 +43,6 @@ export default function SettingsPage() {
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
   const paths = useAppStore((state) => state.paths);
-  const lang = useAppStore((state) => state.lang);
   const theme = useAppStore((state) => state.theme);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setLanguage = useAppStore((state) => state.setLanguage);
@@ -199,7 +197,7 @@ export default function SettingsPage() {
             {build?.available ? t("settings.available") : t("settings.unavailable")}
           </Badge>
         </div>
-        <div className="mt-3 space-y-2 text-[11px]">
+        <div className="mt-3 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-subtle">{t("settings.runtimeLocation")}</span>
             <span className="min-w-0 truncate font-mono text-muted-foreground" title={build?.path}>
@@ -218,7 +216,7 @@ export default function SettingsPage() {
           </div>
         </div>
         {build && !build.available && (build.missingFiles.length || build.missingDependencies.length) ? (
-          <div className="mt-2.5 rounded-md border border-warning/20 bg-warning/5 p-2 text-[10px] leading-relaxed text-warning">
+          <div className="mt-2.5 rounded-md border border-warning/20 bg-warning/5 p-2 text-xs leading-relaxed text-warning">
             {build.missingFiles.length ? (
               <p>{t("settings.missingFiles")}: {build.missingFiles.join(", ")}</p>
             ) : null}
@@ -255,7 +253,7 @@ export default function SettingsPage() {
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-12">
+      <div className="grid items-start gap-5 xl:grid-cols-12">
         <Card className="xl:col-span-7">
           <CardHeader>
             <div>
@@ -269,7 +267,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-3">
             <div className="rounded-lg border border-border bg-surface-1/60 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-subtle">
+                <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-subtle">
                   <HardDrive className="size-3" />
                   {t("settings.modelDir")}
                 </span>
@@ -313,7 +311,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-1/50 p-3">
               <div>
                 <p className="text-xs font-medium text-foreground">{t("settings.stopOnExit")}</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {t("settings.stopOnExitHint")}
                 </p>
               </div>
@@ -405,12 +403,6 @@ export default function SettingsPage() {
               </Select>
             </Field>
 
-            <div className="rounded-lg border border-border bg-surface-1/50 p-3 text-[10px] leading-relaxed text-muted-foreground">
-              <p className="flex items-center gap-1.5">
-                <Languages className="size-3.5 text-accent" />
-                {lang === "zh" ? "简体中文" : "English"}
-              </p>
-            </div>
           </CardContent>
         </Card>
 
@@ -434,14 +426,14 @@ export default function SettingsPage() {
               {gpuType ? runtimeCard(gpuType) : null}
             </div>
             {gpuHardware?.warning ? (
-              <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-[10px] leading-relaxed text-warning">
+              <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-xs leading-relaxed text-warning">
                 {translateBackendText(gpuHardware.warning)}
               </div>
             ) : null}
             {!gpuHardware?.available && gpuHardware?.error ? (
               <div
                 className={cn(
-                  "rounded-lg border px-3 py-2 text-[10px] leading-relaxed",
+                  "rounded-lg border px-3 py-2 text-[11px] leading-relaxed",
                   !hardware?.metal && hardware?.cuda.driverCompatible === false
                     ? "border-warning/20 bg-warning/5 text-warning"
                     : "border-border bg-surface-1/40 text-muted-foreground",
@@ -450,7 +442,7 @@ export default function SettingsPage() {
                 {translateBackendText(gpuHardware.error)}
               </div>
             ) : null}
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/40 px-3 py-2 text-[10px] text-subtle">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/40 px-3 py-2 text-[11px] text-subtle">
               <span className="min-w-0 truncate">{runtime?.source}</span>
               {runtime?.source ? <CopyButton value={runtime.source} /> : null}
             </div>
@@ -509,7 +501,7 @@ export default function SettingsPage() {
               <Button variant="primary" onClick={saveDefaults} loading={savingDefaults}>
                 {t("common.save")}
               </Button>
-              <span className="text-[10px] text-subtle">{t("settings.restartRequired")}</span>
+              <span className="text-[11px] text-subtle">{t("settings.restartRequired")}</span>
             </div>
           </CardContent>
         </Card>
@@ -535,8 +527,8 @@ export default function SettingsPage() {
                 className="flex items-center gap-2 rounded-lg border border-border bg-surface-1/50 px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] uppercase tracking-wide text-subtle">{item.label}</p>
-                  <p className="truncate font-mono text-[10px] text-muted-foreground" title={item.value}>
+                  <p className="text-[11px] uppercase tracking-wide text-subtle">{item.label}</p>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground" title={item.value}>
                     {item.value ?? "—"}
                   </p>
                 </div>
