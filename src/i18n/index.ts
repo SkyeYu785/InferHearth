@@ -221,6 +221,8 @@ const en = {
   "models.ignoredBody": "Records you removed without deleting their files.",
   "models.restore": "Restore",
   "models.scanProgress": "Scanning model library…",
+  "scan.discover": "Looking for GGUF files…",
+  "scan.parse": "Reading metadata for {count} model(s)…",
   "models.found": "{count} models found",
   "models.invalidHint": "This file cannot be started. Open details to see the parse error.",
   "models.shardHint": "Multi-shard models are detected and loaded as one model.",
@@ -508,6 +510,9 @@ const en = {
   "close.quitNoServices": "Quit InferHearth",
   "close.remember": "Remember my choice",
   "close.trayNote": "InferHearth will stay in the system tray. Click the tray icon to reopen it.",
+
+  "appError.title": "The interface encountered an error",
+  "appError.reload": "Reload InferHearth",
 } as const;
 
 type Keys = keyof typeof en;
@@ -728,6 +733,8 @@ const zh: Record<Keys, string> = {
   "models.ignoredBody": "仅删除记录、未删除文件的模型。",
   "models.restore": "恢复",
   "models.scanProgress": "正在扫描模型库…",
+  "scan.discover": "正在查找 GGUF 文件…",
+  "scan.parse": "正在读取 {count} 个模型的元数据…",
   "models.found": "发现 {count} 个模型",
   "models.invalidHint": "该文件无法启动，请打开详情查看解析错误。",
   "models.shardHint": "多分片模型会被识别为一个模型。",
@@ -1003,6 +1010,9 @@ const zh: Record<Keys, string> = {
   "close.quitNoServices": "退出炉边",
   "close.remember": "记住我的选择",
   "close.trayNote": "炉边将保留在系统托盘，点击托盘图标可重新打开。",
+
+  "appError.title": "界面出现错误",
+  "appError.reload": "重新加载炉边",
 };
 
 export type TranslationKey = Keys;
@@ -1011,6 +1021,19 @@ export const dictionaries: Record<"en" | "zh", Record<Keys, string>> = {
   en,
   zh,
 };
+
+let activeLanguage: "en" | "zh" =
+  typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("zh")
+    ? "zh"
+    : "en";
+
+export function setActiveLanguage(language: "en" | "zh") {
+  activeLanguage = language;
+}
+
+export function currentLanguage(): "en" | "zh" {
+  return activeLanguage;
+}
 
 export function translate(
   language: "en" | "zh",

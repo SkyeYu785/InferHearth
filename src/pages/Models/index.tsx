@@ -19,6 +19,7 @@ import type { Model, ModelDetail, IgnoredModel } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import { scanProgressLabel } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
@@ -294,7 +295,7 @@ export default function ModelsPage() {
             }
           />
           <p className="mt-1.5 truncate text-[11px] text-muted-foreground">
-            {scanProgress.message}
+            {scanProgressLabel(scanProgress)}
           </p>
         </div>
       ) : null}

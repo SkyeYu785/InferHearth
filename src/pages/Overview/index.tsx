@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
+import { scanProgressLabel, translateBackendText } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
@@ -312,7 +313,7 @@ function HardwareCard() {
                     : "border-warning/20 bg-warning/5 text-warning",
                 )}
               >
-                {gpuHardware.warning}
+                {translateBackendText(gpuHardware.warning)}
               </div>
             ) : null}
             {!gpuHardware?.available && gpuHardware?.error ? (
@@ -324,7 +325,7 @@ function HardwareCard() {
                     : "border-border bg-surface-1/60 text-muted-foreground",
                 )}
               >
-                {gpuHardware.error}
+                {translateBackendText(gpuHardware.error)}
               </div>
             ) : null}
 
@@ -481,7 +482,7 @@ export default function OverviewPage() {
               </span>
             </div>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              {scanProgress.message}
+              {scanProgressLabel(scanProgress)}
             </p>
           </div>
           <Progress

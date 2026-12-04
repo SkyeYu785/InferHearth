@@ -20,7 +20,7 @@ import * as hardwareService from "@/services/hardware";
 import * as runtimeService from "@/services/runtime";
 import * as settingsService from "@/services/settings";
 import { normalizeError } from "@/utils/errors";
-import { translate } from "@/i18n";
+import { setActiveLanguage, translate } from "@/i18n";
 import { toast } from "./useToastStore";
 
 export type Language = "en" | "zh";
@@ -73,6 +73,7 @@ function resolveLanguage(settings: AppSettings): Language {
 }
 
 function applyAppearance(language: Language, theme: Theme) {
+  setActiveLanguage(language);
   document.documentElement.lang = language;
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.documentElement.classList.toggle("light", theme === "light");

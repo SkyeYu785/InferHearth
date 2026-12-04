@@ -22,6 +22,7 @@ import type {
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
 import {
@@ -479,12 +480,12 @@ export function DeploymentFormDialog({
               ) : null}
               {gpuHardware?.warning ? (
                 <p className="mt-1 text-[10px] leading-relaxed text-warning">
-                  {gpuHardware.warning}
+                  {translateBackendText(gpuHardware.warning)}
                 </p>
               ) : null}
               {!gpuAvailable && gpuHardware?.error ? (
                 <p className="mt-1 text-[10px] leading-relaxed text-warning">
-                  {gpuHardware.error}
+                  {translateBackendText(gpuHardware.error)}
                 </p>
               ) : null}
             </Field>

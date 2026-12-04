@@ -13,6 +13,7 @@ import {
 import logoUrl from "@/assets/logo.svg";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/common/Card";
 import { Badge } from "@/components/common/Badge";
@@ -226,7 +227,7 @@ export default function AboutPage() {
                   hardware?.metal ? "text-muted-foreground" : "text-warning",
                 )}
               >
-                {gpuHardware.warning}
+                {translateBackendText(gpuHardware.warning)}
               </p>
             ) : null}
             {gpuHardware && !gpuHardware.available && gpuHardware.error ? (
@@ -238,7 +239,7 @@ export default function AboutPage() {
                     : "text-muted-foreground",
                 )}
               >
-                {gpuHardware.error}
+                {translateBackendText(gpuHardware.error)}
               </p>
             ) : null}
           </CardContent>

@@ -28,6 +28,7 @@ import {
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
@@ -457,7 +458,7 @@ export default function DeploymentDetailPage() {
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-danger">{t("deployments.lastError")}</p>
             <p className="mt-1 break-words text-xs leading-relaxed text-danger/105">
-              {deployment.error}
+              {translateBackendText(deployment.error)}
             </p>
             <p className="mt-1.5 text-[10px] text-danger/70">{t("deployments.failedHint")}</p>
           </div>

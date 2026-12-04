@@ -20,6 +20,7 @@ import type { RuntimeType } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
@@ -153,7 +154,7 @@ export default function SettingsPage() {
         toast.error(
           t("settings.validateFailed"),
           [...build.missingFiles, ...build.missingDependencies].join(", ") ||
-            build.error ||
+            translateBackendText(build.error) ||
             undefined,
         );
       }
@@ -434,7 +435,7 @@ export default function SettingsPage() {
             </div>
             {gpuHardware?.warning ? (
               <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-[10px] leading-relaxed text-warning">
-                {gpuHardware.warning}
+                {translateBackendText(gpuHardware.warning)}
               </div>
             ) : null}
             {!gpuHardware?.available && gpuHardware?.error ? (
@@ -446,7 +447,7 @@ export default function SettingsPage() {
                     : "border-border bg-surface-1/40 text-muted-foreground",
                 )}
               >
-                {gpuHardware.error}
+                {translateBackendText(gpuHardware.error)}
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/40 px-3 py-2 text-[10px] text-subtle">

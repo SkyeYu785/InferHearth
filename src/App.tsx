@@ -3,6 +3,7 @@ import { HashRouter } from "react-router-dom";
 import { AppRoutes } from "@/app/router";
 import { Toaster } from "@/components/common/Toaster";
 import { Button } from "@/components/common/Button";
+import { currentLanguage, translate } from "@/i18n";
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -20,16 +21,17 @@ class ErrorBoundary extends Component<
 
   render() {
     if (this.state.error) {
+      const language = currentLanguage();
       return (
         <div className="app-shell flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
           <h1 className="text-xl font-semibold text-foreground">
-            The interface encountered an error
+            {translate(language, "appError.title")}
           </h1>
           <p className="max-w-lg break-words font-mono text-xs text-danger">
             {this.state.error.message}
           </p>
           <Button variant="primary" onClick={() => window.location.reload()}>
-            Reload InferHearth
+            {translate(language, "appError.reload")}
           </Button>
         </div>
       );

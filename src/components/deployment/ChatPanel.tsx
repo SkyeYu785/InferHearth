@@ -15,6 +15,7 @@ import type { ChatMessage, DeploymentView } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { chatCompletion, stopChat } from "@/services/chat";
 import { startDeployment } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
@@ -153,7 +154,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           } else if (event.type === "stopped") {
             setStream(false);
           } else if (event.type === "error") {
-            setError(event.message);
+            setError(translateBackendText(event.message));
             setStream(false);
           }
         },

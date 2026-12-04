@@ -14,6 +14,7 @@ import {
 import type { ModelDetail } from "@/types";
 import { getModelDetail } from "@/services/models";
 import { useI18n } from "@/i18n/useI18n";
+import { translateBackendText } from "@/i18n/backendText";
 import { normalizeError } from "@/utils/errors";
 import { Dialog } from "@/components/common/Dialog";
 import { Button } from "@/components/common/Button";
@@ -158,7 +159,7 @@ export function ModelDetailDialog({
               <div>
                 <p className="text-xs font-semibold text-danger">{t("models.parseError")}</p>
                 <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-danger/100">
-                  {detail.parseError}
+                  {translateBackendText(detail.parseError)}
                 </p>
               </div>
             </div>
@@ -171,7 +172,7 @@ export function ModelDetailDialog({
                 <p className="text-xs font-semibold text-warning">{t("models.parseWarning")}</p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-warning/105">
                   {gguf.warnings.map((warning, index) => (
-                    <li key={index}>{warning}</li>
+                    <li key={index}>{translateBackendText(warning)}</li>
                   ))}
                 </ul>
               </div>
