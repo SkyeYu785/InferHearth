@@ -21,6 +21,15 @@
       "cudartSha256": "C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA",
       "cudartSizeBytes": 426314199,
       "note": "The CUDA build requires the matching cudart archive. Both archives are extracted into the cuda runtime directory. NVIDIA display drivers are never redistributed."
+    },
+    "macos": {
+      "archive": "llama-b12921-bin-macos-arm64.tar.gz",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-macos-arm64.tar.gz",
+      "sha256": "426a9bceb1570d1f7c9022ddba56f33d0ac0d3e8299eb8ddf4cf78f093b8fbde",
+      "sizeBytes": 17052279,
+      "architecture": "arm64",
+      "minimumMacOS": "11.0",
+      "note": "Apple Silicon only. The single universal build contains both the Metal and CPU backends; CPU deployments run it with -ngl 0. Metal shaders are embedded in libggml-metal.dylib."
     }
   },
   "requiredFiles": {
@@ -34,20 +43,60 @@
       "ggml-base.dll",
       "libomp.dll"
     ],
-    "cpuPatterns": ["ggml-cpu-*.dll"],
-    "cudaPatterns": ["ggml-cuda.dll", "cudart64_*.dll", "cublas64_*.dll", "cublasLt64_*.dll"],
-    "cudaOptionalPatterns": ["cudart64_*.dll"]
+    "cpuPatterns": [
+      "ggml-cpu-*.dll"
+    ],
+    "cudaPatterns": [
+      "ggml-cuda.dll",
+      "cudart64_*.dll",
+      "cublas64_*.dll",
+      "cublasLt64_*.dll"
+    ],
+    "cudaOptionalPatterns": [
+      "cudart64_*.dll"
+    ]
   },
   "cudaCompatibility": {
     "minimumDriverVersion": "580.00",
     "fullFeatureDriverVersion": "620.00",
-    "nativeComputeCapabilities": ["8.6", "8.9", "10.3", "12.0", "12.1"],
+    "nativeComputeCapabilities": [
+      "8.6",
+      "8.9",
+      "10.3",
+      "12.0",
+      "12.1"
+    ],
     "note": "CUDA 13.x applications run on R580+ drivers through minor version compatibility, but CUDA 13.5 PTX fallback and 13.5-only features require R620+. The pinned ggml-cuda.dll contains native SASS for compute capabilities 8.6, 8.9, 10.3, 12.0 and 12.1."
   },
   "packaging": {
     "cpuDirectory": "src-tauri/resources/runtime/llama.cpp/cpu",
     "cudaDirectory": "src-tauri/resources/runtime/llama.cpp/cuda",
     "fetchScript": "scripts/fetch-runtime.ps1",
-    "documentation": "docs/runtime-packaging.md"
+    "documentation": "docs/runtime-packaging.md",
+    "macosDirectory": "src-tauri/resources/runtime/llama.cpp/metal",
+    "macosFetchScript": "scripts/fetch-runtime-macos.sh"
+  },
+  "macos": {
+    "requiredFiles": {
+      "common": [
+        "llama-server",
+        "libllama-server-impl.dylib",
+        "libllama-common.1.dylib",
+        "libllama.1.dylib",
+        "libmtmd.1.dylib",
+        "libggml.1.dylib",
+        "libggml-base.1.dylib",
+        "libggml-cpu.1.dylib",
+        "libggml-metal.1.dylib",
+        "libggml-blas.1.dylib",
+        "libggml-rpc.1.dylib"
+      ],
+      "cpuPatterns": [
+        "libggml-cpu.1.dylib"
+      ],
+      "metalPatterns": [
+        "libggml-metal.1.dylib"
+      ]
+    }
   }
 }

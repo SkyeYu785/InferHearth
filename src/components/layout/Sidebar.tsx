@@ -11,7 +11,7 @@ import logoUrl from "@/assets/logo.svg";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
 import { cn } from "@/utils/cn";
-import { activeRuntimeBuild } from "@/utils/runtime";
+import { activeRuntimeBuild, platformLabel } from "@/utils/runtime";
 import type { TranslationKey } from "@/i18n";
 
 const mainNav: Array<{ to: string; label: TranslationKey; icon: typeof LayoutDashboard }> = [
@@ -74,6 +74,7 @@ export function Sidebar() {
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
   const deployments = useAppStore((state) => state.deployments);
+  const appInfo = useAppStore((state) => state.appInfo);
   const runningDeployments = deployments.filter(
     (deployment) => deployment.status === "running" || deployment.status === "starting",
   );
@@ -162,7 +163,8 @@ export function Sidebar() {
           </div>
         </div>
         <div className="px-2 pt-3 text-center text-[10px] tracking-wide text-subtle">
-          {t("sidebar.version", { version: "1.0.0" })} · Windows x64
+          {t("sidebar.version", { version: appInfo?.version ?? "1.0.0" })}
+          {platformLabel(appInfo?.platform) ? ` · ${platformLabel(appInfo?.platform)}` : ""}
         </div>
       </div>
     </aside>

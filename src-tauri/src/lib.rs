@@ -1,3 +1,6 @@
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
+compile_error!("InferHearth for macOS supports Apple Silicon (aarch64) only.");
+
 mod commands;
 mod core;
 mod database;
@@ -12,6 +15,8 @@ use crate::core::paths::AppPaths;
 use crate::core::process_manager::ProcessManager;
 use crate::core::runtime_manager::RuntimeManager;
 use crate::database::Database;
+#[cfg(target_os = "macos")]
+use crate::models::MetalInfo;
 use crate::models::{CloseRequest, CudaInfo, SystemInfo};
 use crate::state::AppState;
 use std::sync::atomic::Ordering;
@@ -23,7 +28,14 @@ use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 
 fn fallback_system_info() -> SystemInfo {
     SystemInfo {
-        os_name: "Windows".into(),
+        os_name: if cfg!(windows) {
+            "Windows"
+        } else if cfg!(target_os = "macos") {
+            "macOS"
+        } else {
+            std::env::consts::OS
+        }
+        .into(),
         os_version: "Unknown".into(),
         architecture: std::env::consts::ARCH.into(),
         device_type: "unknown".into(),
@@ -44,6 +56,19 @@ fn fallback_system_info() -> SystemInfo {
             warning: None,
             error: Some("Hardware detection did not complete.".into()),
         },
+        #[cfg(target_os = "macos")]
+        metal: Some(MetalInfo {
+            available: false,
+            device_name: None,
+            gpu_cores: None,
+            metal_family: None,
+            unified_memory: true,
+            recommended_memory_bytes: None,
+            warning: None,
+            error: Some("Hardware detection did not complete.".into()),
+        }),
+        #[cfg(not(target_os = "macos"))]
+        metal: None,
         detected_at: database::now_rfc3339(),
     }
 }
@@ -149,12 +174,34 @@ fn tray_is_chinese(language: &str) -> bool {
                 let id = unsafe { GetUserDefaultUILanguage() };
                 (id & 0x03ff) == 0x0004
             }
-            #[cfg(not(windows))]
+            #[cfg(target_os = "macos")]
+            {
+                macos_ui_language_is_chinese()
+            }
+            #[cfg(not(any(windows, target_os = "macos")))]
             {
                 false
             }
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_ui_language_is_chinese() -> bool {
+    use std::process::Command;
+    if let Ok(output) = Command::new("/usr/bin/defaults")
+        .args(["read", "-g", "AppleLanguages"])
+        .output()
+    {
+        if output.status.success() {
+            let value = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
+            return value.contains("\"zh");
+        }
+    }
+    ["LANG", "LC_ALL", "LC_MESSAGES"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .any(|value| value.to_ascii_lowercase().starts_with("zh"))
 }
 
 fn build_tray_menu(app: &tauri::AppHandle, chinese: bool) -> tauri::Result<Menu<tauri::Wry>> {
@@ -220,6 +267,12 @@ pub fn run() {
             );
             app.manage(state);
             setup_tray(app)?;
+            #[cfg(target_os = "macos")]
+            {
+                // Provide the standard macOS application menu (Cmd+Q, Cmd+C/V,
+                // window management) for the WebView and the tray application.
+                app.set_menu(tauri::menu::Menu::default(app.handle())?)?;
+            }
 
             monitor_manager::start(app.handle().clone(), processes.clone());
 
@@ -332,7 +385,17 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building InferHearth");
 
-    app.run(move |_app_handle, event| {
+    app.run(move |app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Reopen {
+            has_visible_windows,
+            ..
+        } = &event
+        {
+            if !has_visible_windows {
+                show_main_window(app_handle);
+            }
+        }
         if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) && !shutdown_done {
             shutdown_done = true;
             let stop_services = db_for_exit

@@ -8,6 +8,7 @@ use chrono::{DateTime, Utc};
 use std::collections::{HashMap, VecDeque};
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -17,6 +18,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_MEMORY_LOG_LINES: usize = 2_000;
 const STARTUP_TIMEOUT_SECS: u64 = 300;
@@ -118,8 +120,9 @@ impl ProcessManager {
             .current_dir(&spec.working_dir)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .creation_flags(CREATE_NO_WINDOW);
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        command.creation_flags(CREATE_NO_WINDOW);
         let mut child = command.spawn().map_err(|err| {
             if let Some(file) = &spec.api_key_file {
                 let _ = std::fs::remove_file(file);
@@ -127,7 +130,7 @@ impl ProcessManager {
             AppError::new(
                 "deployment_spawn_failed",
                 format!(
-                    "Unable to start llama-server.exe from {}: {err}",
+                    "Unable to start the bundled llama-server from {}: {err}",
                     spec.executable.display()
                 ),
             )
@@ -176,7 +179,7 @@ impl ProcessManager {
         process.publish_status();
         process.write_log(
             "stdout",
-            &format!("Started llama-server.exe with PID {pid}. Waiting for health check…"),
+            &format!("Started llama-server with PID {pid}. Waiting for health check…"),
         );
         spawn_exit_monitor(process.clone());
         spawn_health_monitor(process.clone());

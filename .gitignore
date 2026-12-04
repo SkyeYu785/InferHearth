@@ -8,8 +8,11 @@ release/*.exe
 src-tauri/target
 src-tauri/gen/schemas
 src-tauri/resources/runtime/**/llama-server.exe
+src-tauri/resources/runtime/**/llama-server
 src-tauri/resources/runtime/**/*.dll
 src-tauri/resources/runtime/**/*.exe
+src-tauri/resources/runtime/**/*.dylib
+src-tauri/resources/runtime/**/*.metallib
 !src-tauri/resources/runtime/**/.gitkeep
 *.log
 .env

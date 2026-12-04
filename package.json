@@ -11,7 +11,9 @@
     "tauri": "tauri",
     "check": "tsc -b --noEmit",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "runtime:fetch": "powershell -ExecutionPolicy Bypass -File scripts/fetch-runtime.ps1"
+    "runtime:fetch": "powershell -ExecutionPolicy Bypass -File scripts/fetch-runtime.ps1",
+    "runtime:fetch:macos": "bash scripts/fetch-runtime-macos.sh",
+    "build:macos": "bash scripts/build-dmg-macos.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

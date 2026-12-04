@@ -179,10 +179,10 @@ export default function DeploymentsPage() {
             const stopBusy = busy === `stop:${deployment.id}`;
             const restartBusy = busy === `restart:${deployment.id}`;
             const runtimeIcon =
-              deployment.runtimeType === "cuda" ? (
-                <Zap className="size-3" />
-              ) : (
+              deployment.runtimeType === "cpu" ? (
                 <Cpu className="size-3" />
+              ) : (
+                <Zap className="size-3" />
               );
             const ServiceIcon =
               deployment.serviceType === "chat"
@@ -236,7 +236,7 @@ export default function DeploymentsPage() {
                           <ServiceIcon className="size-3" />
                           {serviceLabel}
                         </Badge>
-                        <Badge variant={deployment.runtimeType === "cuda" ? "info" : "default"}>
+                        <Badge variant={deployment.runtimeType === "cpu" ? "default" : "info"}>
                           {runtimeIcon}
                           {deployment.runtimeType.toUpperCase()}
                         </Badge>

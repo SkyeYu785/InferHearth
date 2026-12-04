@@ -6,7 +6,7 @@
     <title>InferHearth — Local AI, by your hearth</title>
     <meta
       name="description"
-      content="InferHearth is an open-source desktop app for running, serving and monitoring local LLMs on Windows. No cloud, no token bills, no command line."
+      content="InferHearth is an open-source desktop app for running, serving and monitoring local LLMs on Windows and Apple Silicon macOS. No cloud, no token bills, no command line."
     />
     <meta name="theme-color" content="#070b10" />
     <link rel="alternate" hreflang="en" href="index.html" />
@@ -41,7 +41,7 @@
         "@type": "SoftwareApplication",
         "name": "InferHearth",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Windows 10, Windows 11",
+        "operatingSystem": "Windows 10, Windows 11, macOS 11+ (Apple Silicon)",
         "description": "Open-source desktop app for deploying, serving and monitoring local GGUF models with llama.cpp.",
         "license": "https://opensource.org/licenses/MIT",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -157,7 +157,7 @@
     <main id="main">
       <section class="hero container">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="dot"></span> Open source · MIT · Windows x64</div>
+          <div class="eyebrow"><span class="dot"></span> Open source · MIT · Windows x64 · Apple Silicon</div>
           <h1>Local AI,<br /><span class="gradient">by your hearth.</span></h1>
           <p class="lede">
             Run, serve and monitor local LLMs on your own machine. No cloud, no token
@@ -167,7 +167,7 @@
           <div class="hero-actions">
             <a class="btn btn-primary" data-download-page href="download.html">
               <svg class="icon"><use href="#i-download" /></svg>
-              Download for Windows
+              Download InferHearth
             </a>
             <a
               class="btn btn-ghost"
@@ -179,7 +179,7 @@
             </a>
           </div>
           <p class="hero-meta">
-            Free &amp; open source · Windows 10/11 x64 · macOS &amp; Linux coming
+            Free &amp; open source · Windows 10/11 x64 · macOS Apple Silicon · Linux coming
           </p>
         </div>
 
@@ -278,7 +278,7 @@
           <span class="trust-item">GGUF</span>
           <span class="trust-item">Tauri 2</span>
           <span class="trust-item">OpenAI-compatible API</span>
-          <span class="trust-item">CPU + CUDA</span>
+          <span class="trust-item">CPU + CUDA + Metal</span>
           <span class="trust-item">MIT License</span>
         </div>
       </section>
@@ -504,14 +504,15 @@
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>Download &amp; install</h3>
-            <p>Run the Windows installer. No Python, Docker or separate backend required.</p>
-            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+            <p>Run the Windows installer or open the macOS DMG. No Python, Docker or separate backend required.</p>
+            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe / InferHearth_1.0.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>Add a GGUF model</h3>
             <p>Drop a model into the library folder, or import it from the Models screen.</p>
-            <div class="code-block"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block"><span class="prompt">›</span> Windows: %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block"><span class="prompt">›</span> macOS: ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
@@ -525,9 +526,9 @@
       <section id="roadmap" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> Roadmap</div>
-          <h2 class="section-title">Windows today. Everywhere next.</h2>
+          <h2 class="section-title">Windows and macOS today. Linux next.</h2>
           <p class="section-lede">
-            InferHearth is built on Tauri and Rust, so the same core can travel to other
+            InferHearth is built on Tauri and Rust, so the same core travels to other
             desktop platforms without a rewrite.
           </p>
         </div>
@@ -537,10 +538,10 @@
             <h3>Windows x64</h3>
             <p>Windows 10/11, CPU and CUDA 13.5 runtimes bundled.</p>
           </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">Planned</div>
+          <div class="roadmap-item done reveal">
+            <div class="roadmap-status">Available now</div>
             <h3>macOS</h3>
-            <p>Apple silicon and Metal acceleration.</p>
+            <p>macOS 11+ on Apple Silicon, with the Metal llama.cpp runtime.</p>
           </div>
           <div class="roadmap-item reveal">
             <div class="roadmap-status">Planned</div>
@@ -593,7 +594,8 @@
               runtime requires NVIDIA driver R580 or newer and natively supports GeForce
               RTX 50, RTX 40 and RTX 30. RTX 20 / GTX 16 need driver R620+ for the PTX
               fallback; Pascal and Maxwell are CPU-only. Intel Arc, AMD Radeon and all
-              integrated GPUs use the CPU runtime in V1.0.
+              integrated GPUs use the CPU runtime in V1.0. On Apple Silicon, the bundled
+              Metal runtime uses the integrated GPU and unified memory.
               <a href="download.html#gpu-support">See the GPU support table</a>.
             </p>
           </details>
@@ -618,8 +620,9 @@
             <summary>Why does Windows SmartScreen warn me?</summary>
             <p>
               Community builds may be unsigned. Verify the SHA-256 published on the GitHub
-              release page, or build from source if you prefer. Signed builds are on the
-              roadmap.
+              release page, or build from source if you prefer. On macOS, an unsigned DMG
+              must be opened with right-click → Open the first time (or notarized builds
+              used). Signed builds are on the roadmap.
             </p>
           </details>
         </div>
@@ -632,13 +635,13 @@
           </div>
           <h2>Bring your models home.</h2>
           <p>
-            Download InferHearth for Windows and run your first local model in minutes.
-            Free, open source, and yours to keep.
+            Download InferHearth for Windows or Apple Silicon macOS and run your first
+            local model in minutes. Free, open source, and yours to keep.
           </p>
           <div class="cta-actions">
             <a class="btn btn-primary" data-download-page href="download.html">
               <svg class="icon"><use href="#i-download" /></svg>
-              Download for Windows
+              Download InferHearth
             </a>
             <a
               class="btn btn-ghost"
@@ -691,7 +694,7 @@
         </div>
         <div class="footer-bottom">
           <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
-          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64 · macOS Apple Silicon</a></span>
         </div>
       </div>
     </footer>

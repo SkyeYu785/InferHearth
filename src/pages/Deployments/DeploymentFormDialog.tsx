@@ -24,6 +24,10 @@ import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
+import {
+  gpuRuntimeAvailable,
+  gpuRuntimeType,
+} from "@/utils/runtime";
 import { createDeployment, getAvailablePort, updateDeployment } from "@/services/deployments";
 import { getModelDetail } from "@/services/models";
 import { getGpuLayerRecommendation } from "@/services/runtime";
@@ -79,8 +83,10 @@ export function DeploymentFormDialog({
     () => models.filter((model) => model.status === "valid" || model.id === deployment?.modelId),
     [models, deployment?.modelId],
   );
-  const cudaAvailable =
-    Boolean(runtime?.cuda.available) && Boolean(hardware?.cuda.available);
+  const gpuType = gpuRuntimeType(runtime);
+  const gpuAvailable = gpuRuntimeAvailable(runtime, hardware);
+  const gpuHardware = hardware?.metal ?? hardware?.cuda ?? null;
+  const gpuLabel = gpuType === "metal" ? "Metal" : "CUDA";
   const selectedModel = models.find((model) => model.id === form.modelId);
   const looksLikeReranker = /rerank/i.test(
     `${selectedModel?.name ?? ""} ${selectedModel?.path ?? ""}`,
@@ -106,7 +112,7 @@ export function DeploymentFormDialog({
         apiKeyEnabled: deployment.apiKeyEnabled,
       });
     } else {
-      const useCuda = cudaAvailable;
+      const useGpu = gpuAvailable && gpuType !== null;
       setForm({
         ...emptyForm,
         host: settings?.defaultHost ?? "127.0.0.1",
@@ -114,13 +120,13 @@ export function DeploymentFormDialog({
         contextSize: settings?.defaultContextSize ?? 8192,
         modelId: availableModels[0]?.id ?? "",
         name: availableModels[0]?.name ?? "",
-        gpuLayers: useCuda ? -1 : 0,
-        runtimeType: useCuda ? "cuda" : "cpu",
+        gpuLayers: useGpu ? -1 : 0,
+        runtimeType: useGpu && gpuType ? gpuType : "cpu",
         serviceType: "chat",
         apiKeyEnabled: false,
       });
     }
-  }, [open, deployment, settings, availableModels, cudaAvailable]);
+  }, [open, deployment, settings, availableModels, gpuAvailable, gpuType]);
 
   useEffect(() => {
     if (!open || deployment) return;
@@ -179,7 +185,7 @@ export function DeploymentFormDialog({
   }, [open, form.modelId]);
 
   useEffect(() => {
-    if (!open || form.runtimeType !== "cuda" || !form.modelId) return;
+    if (!open || form.runtimeType === "cpu" || !form.modelId) return;
     let cancelled = false;
     setRecommending(true);
     getGpuLayerRecommendation(form.modelId, form.contextSize)
@@ -230,7 +236,7 @@ export function DeploymentFormDialog({
   };
 
   const loadRecommendation = async (runtimeType: RuntimeType = form.runtimeType) => {
-    if (runtimeType !== "cuda" || !form.modelId) {
+    if (runtimeType === "cpu" || !form.modelId) {
       setRecommendation(null);
       return;
     }
@@ -452,31 +458,33 @@ export function DeploymentFormDialog({
                 </button>
                 <button
                   type="button"
-                  onClick={() => cudaAvailable && onRuntimeChange("cuda")}
-                  disabled={!cudaAvailable}
+                  onClick={() => gpuAvailable && gpuType && onRuntimeChange(gpuType)}
+                  disabled={!gpuAvailable || !gpuType}
                   className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    form.runtimeType === "cuda"
+                    form.runtimeType === gpuType
                       ? "border-accent/50 bg-accent/10 text-foreground"
                       : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright"
                   }`}
                 >
                   <Zap className="size-3.5" />
-                  CUDA
+                  {gpuLabel}
                 </button>
               </div>
-              {!cudaAvailable ? (
+              {!gpuAvailable ? (
                 <p className="mt-1.5 text-[10px] leading-relaxed text-warning">
-                  {t("deployments.runtimeCudaUnavailable")}
+                  {gpuType === "metal"
+                    ? t("deployments.runtimeMetalUnavailable")
+                    : t("deployments.runtimeCudaUnavailable")}
                 </p>
               ) : null}
-              {hardware?.cuda.warning ? (
+              {gpuHardware?.warning ? (
                 <p className="mt-1 text-[10px] leading-relaxed text-warning">
-                  {hardware.cuda.warning}
+                  {gpuHardware.warning}
                 </p>
               ) : null}
-              {!cudaAvailable && hardware?.cuda.error ? (
+              {!gpuAvailable && gpuHardware?.error ? (
                 <p className="mt-1 text-[10px] leading-relaxed text-warning">
-                  {hardware.cuda.error}
+                  {gpuHardware.error}
                 </p>
               ) : null}
             </Field>
@@ -572,7 +580,7 @@ export function DeploymentFormDialog({
                   type="button"
                   variant="secondary"
                   size="icon"
-                  disabled={form.runtimeType !== "cuda" || !form.modelId || recommending}
+                  disabled={form.runtimeType === "cpu" || !form.modelId || recommending}
                   onClick={() => void loadRecommendation()}
                   title={t("deployments.gpuRecommend")}
                 >

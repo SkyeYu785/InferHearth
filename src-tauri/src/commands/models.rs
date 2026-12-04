@@ -267,17 +267,51 @@ fn open_directory(path: &Path) -> AppResult<()> {
             format!("Directory does not exist: {}", path.display()),
         ));
     }
-    Command::new("explorer.exe")
-        .arg(path)
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = Command::new("explorer.exe");
+        command.arg(path);
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("/usr/bin/open");
+        command.arg(path);
+        command
+    };
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(path);
+        command
+    };
+    command
         .spawn()
         .map(|_| ())
         .map_err(|err| AppError::new("open_directory_failed", err.to_string()))
 }
 
 fn reveal_in_explorer(path: &Path) -> AppResult<()> {
-    use std::os::windows::process::CommandExt;
-    Command::new("explorer.exe")
-        .raw_arg(format!("/select,\"{}\"", path.display()))
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut command = Command::new("explorer.exe");
+        command.raw_arg(format!("/select,\"{}\"", path.display()));
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("/usr/bin/open");
+        command.args(["-R", &path.display().to_string()]);
+        command
+    };
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(path.parent().unwrap_or(path));
+        command
+    };
+    command
         .spawn()
         .map(|_| ())
         .map_err(|err| AppError::new("reveal_failed", err.to_string()))

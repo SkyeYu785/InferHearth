@@ -9,8 +9,10 @@ included in every installer and redistributed alongside the application.
 - Version bundled by the official build script: **b12921**
 - License: MIT
 - Copyright: The llama.cpp contributors
-- Redistribution: The official Windows x64 release archives are redistributed
-  unmodified except for extraction into the application resource directory.
+- Redistribution: The official Windows x64 and macOS arm64 release archives are
+  redistributed unmodified except for extraction into the application resource
+  directory. The macOS fetch script re-signs the relocatable dylibs ad-hoc so they can
+  be loaded from the application bundle.
 - Source of binaries:
   - https://github.com/ggml-org/llama.cpp/releases/tag/b12921
 
@@ -24,6 +26,8 @@ https://github.com/ggml-org/llama.cpp/blob/master/LICENSE
 - The file `LICENSE-LLVM-OpenMP` is copied from the official llama.cpp Windows
   release archive into `src-tauri/resources/runtime/llama.cpp/cpu/` and
   `src-tauri/resources/runtime/llama.cpp/cuda/`.
+- The macOS archive does not use `libomp`; its llama.cpp `LICENSE` is installed as
+  `src-tauri/resources/runtime/llama.cpp/metal/LICENSE-llama.cpp`.
 
 ## NVIDIA CUDA Runtime (only if the CUDA Runtime package is bundled)
 

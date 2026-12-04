@@ -63,7 +63,14 @@ pub fn start(app: AppHandle, processes: Arc<ProcessManager>) {
                     },
                     system_memory_used: Some(used_memory),
                     system_memory_total: Some(total_memory),
-                    source: "windows+nvidia-smi".into(),
+                    source: if cfg!(windows) {
+                        "windows+nvidia-smi"
+                    } else if cfg!(target_os = "macos") {
+                        "macos+sysinfo"
+                    } else {
+                        "sysinfo"
+                    }
+                    .into(),
                 };
                 let _ = app.emit("deployment-metrics", metrics);
             }

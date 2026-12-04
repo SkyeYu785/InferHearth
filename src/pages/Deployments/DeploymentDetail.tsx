@@ -340,10 +340,10 @@ export default function DeploymentDetailPage() {
             </span>
             <span className="text-subtle">·</span>
             <span className="inline-flex items-center gap-1">
-              {deployment.runtimeType === "cuda" ? (
-                <Zap className="size-3 text-info" />
-              ) : (
+              {deployment.runtimeType === "cpu" ? (
                 <Cpu className="size-3 text-subtle" />
+              ) : (
+                <Zap className="size-3 text-info" />
               )}
               {deployment.runtimeType.toUpperCase()}
             </span>
@@ -484,7 +484,7 @@ export default function DeploymentDetailPage() {
                   icon={Cpu}
                   label="CPU"
                   value={formatPercent(cpu)}
-                  hint={metric?.source ?? "Windows"}
+                  hint={metric?.source ?? "system"}
                   progress={cpu !== null && cpu !== undefined ? Math.min(100, cpu) : undefined}
                 />
                 <StatTile

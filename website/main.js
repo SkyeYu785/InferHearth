@@ -72,15 +72,15 @@ function wireOsNote() {
   if (!note) return;
 
   const os = detectOs();
-  if (os !== "windows") {
+  if (os === "linux" || os === "unknown") {
     note.classList.add("visible");
   }
 
-  // Keep the Windows download as the primary action, but make the
-  // platform situation explicit for visitors on other systems.
+  // Both Windows and macOS builds are published from the same releases page.
   document.querySelectorAll("[data-download]").forEach((link) => {
-    if (os === "macos") link.setAttribute("title", "Windows build — macOS coming soon");
-    if (os === "linux") link.setAttribute("title", "Windows build — Linux coming soon");
+    if (os === "macos") link.setAttribute("title", "Download the macOS Apple Silicon DMG");
+    if (os === "windows") link.setAttribute("title", "Download the Windows x64 installer");
+    if (os === "linux") link.setAttribute("title", "Linux build coming soon");
   });
 }
 

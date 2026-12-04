@@ -6,7 +6,7 @@
     <title>InferHearth 炉边 — 本地 AI，就在炉边</title>
     <meta
       name="description"
-      content="InferHearth（炉边）是一款开源、本地优先的大模型部署与推理管理台。在 Windows 上运行、部署和监控本地 LLM，无需云端，没有 token 账单，也不用命令行。"
+      content="InferHearth（炉边）是一款开源、本地优先的大模型部署与推理管理台。在 Windows 或 Apple Silicon macOS 上运行、部署和监控本地 LLM，无需云端，没有 token 账单，也不用命令行。"
     />
     <meta name="theme-color" content="#070b10" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
@@ -122,7 +122,7 @@
     <main id="main">
       <section class="hero container">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="dot"></span> 开源 · MIT · Windows x64</div>
+          <div class="eyebrow"><span class="dot"></span> 开源 · MIT · Windows x64 · Apple Silicon</div>
           <h1>本地 AI，<br /><span class="gradient">就在炉边。</span></h1>
           <p class="lede">
             在自己的机器上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。
@@ -131,14 +131,14 @@
           <div class="hero-actions">
             <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
               <svg class="icon"><use href="#i-download" /></svg>
-              下载 Windows 版
+              下载 InferHearth
             </a>
             <a class="btn btn-ghost" data-repo href="https://github.com/SkyeYu785/InferHearth">
               在 GitHub 查看
               <svg class="icon"><use href="#i-arrow" /></svg>
             </a>
           </div>
-          <p class="hero-meta">免费开源 · Windows 10/11 x64 · macOS / Linux 即将支持</p>
+          <p class="hero-meta">免费开源 · Windows 10/11 x64 · macOS Apple Silicon · Linux 即将支持</p>
         </div>
 
         <div class="hero-visual">
@@ -210,7 +210,7 @@
           <span class="trust-item">GGUF</span>
           <span class="trust-item">Tauri 2</span>
           <span class="trust-item">OpenAI 兼容 API</span>
-          <span class="trust-item">CPU + CUDA</span>
+          <span class="trust-item">CPU + CUDA + Metal</span>
           <span class="trust-item">MIT 许可证</span>
         </div>
       </section>
@@ -310,14 +310,15 @@
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>下载并安装</h3>
-            <p>运行 Windows 安装包。不需要 Python、Docker 或额外的后端。</p>
-            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+            <p>运行 Windows 安装包或打开 macOS DMG。不需要 Python、Docker 或额外的后端。</p>
+            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe / InferHearth_1.0.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>放入 GGUF 模型</h3>
             <p>把模型放进模型库目录，或者在“模型”页面导入。</p>
-            <div class="code-block"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block"><span class="prompt">›</span> Windows: %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block"><span class="prompt">›</span> macOS: ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
@@ -331,7 +332,7 @@
       <section id="roadmap" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> 路线图</div>
-          <h2 class="section-title">今天支持 Windows，下一步是更多平台。</h2>
+          <h2 class="section-title">今天支持 Windows 和 macOS，下一步是 Linux。</h2>
           <p class="section-lede">
             InferHearth 基于 Tauri 和 Rust，同一套核心可以迁移到其他桌面平台，而不需要重写。
           </p>
@@ -342,10 +343,10 @@
             <h3>Windows x64</h3>
             <p>Windows 10/11，内置 CPU 和 CUDA 13.5 运行时。</p>
           </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">计划中</div>
-            <h3>macOS</h3>
-            <p>Apple silicon 和 Metal 加速。</p>
+          <div class="roadmap-item done reveal">
+            <div class="roadmap-status">已支持</div>
+            <h3>macOS Apple Silicon</h3>
+            <p>macOS 11+，内置 Metal 和 CPU llama.cpp 运行时。</p>
           </div>
           <div class="roadmap-item reveal">
             <div class="roadmap-status">计划中</div>
@@ -365,7 +366,7 @@
           <div class="eyebrow"><span class="dot"></span> 显卡支持</div>
           <h2 class="section-title">哪些显卡可以加速推理？</h2>
           <p class="section-lede">
-            安装包内置 CUDA 13.5。CUDA 13.x 的最低驱动是 R580；只有依赖 PTX JIT 的架构才需要 R620。Intel 和 AMD 显卡使用内置 CPU 运行时。
+            安装包内置 CUDA 13.5。CUDA 13.x 的最低驱动是 R580；只有依赖 PTX JIT 的架构才需要 R620。Intel 和 AMD 显卡使用内置 CPU 运行时。Apple Silicon Mac 使用内置 Metal 运行时和统一内存。
           </p>
         </div>
         <div class="prose reveal">
@@ -398,7 +399,7 @@
             <span>带 NVIDIA Optimus 的笔记本会使用独立 NVIDIA 显卡，并遵循上面的表格。只有集成显卡的笔记本和 Mini PC 使用 CPU 运行时；共享内存和散热会限制持续速度。</span>
           </div>
           <p style="margin-top: 14px">
-            InferHearth 会列出所有显卡，尽量标注集成/独立，识别笔记本 / 台式机 / Mini PC，并在启动时检查 NVIDIA 驱动和计算能力。CUDA 不可用时会显示原因，并始终保留 CPU 运行时。完整矩阵见仓库的 <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
+            InferHearth 会列出所有显卡，尽量标注集成/独立，识别笔记本 / 台式机 / Mini PC，并在启动时检查 NVIDIA 驱动和计算能力。CUDA 不可用时会显示原因，并始终保留 CPU 运行时。macOS 上会显示 Apple GPU、Metal 版本和统一内存。完整矩阵见仓库的 <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
           </p>
         </div>
       </section>
@@ -410,12 +411,12 @@
           </div>
           <h2>把模型请回家。</h2>
           <p>
-            下载 InferHearth，几分钟内跑起第一个本地模型。免费、开源，完全属于你。
+            下载 Windows 或 Apple Silicon macOS 版 InferHearth，几分钟内跑起第一个本地模型。免费、开源，完全属于你。
           </p>
           <div class="cta-actions">
             <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
               <svg class="icon"><use href="#i-download" /></svg>
-              下载 Windows 版
+              下载 InferHearth
             </a>
             <a class="btn btn-ghost" data-repo href="https://github.com/SkyeYu785/InferHearth">
               在 GitHub 关注
@@ -462,7 +463,7 @@
         </div>
         <div class="footer-bottom">
           <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
-          <span>基于 Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+          <span>基于 Tauri 2 + llama.cpp · <a href="download.html">Windows x64 · macOS Apple Silicon</a></span>
         </div>
       </div>
     </footer>

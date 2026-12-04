@@ -31,6 +31,10 @@ import { openDataDirectory, setModelDirectory } from "@/services/models";
 import { validateRuntime } from "@/services/runtime";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes, truncateMiddle } from "@/utils/format";
+import {
+  gpuRuntimeType,
+  runtimeBuildFor,
+} from "@/utils/runtime";
 import { cn } from "@/utils/cn";
 
 export default function SettingsPage() {
@@ -56,6 +60,8 @@ export default function SettingsPage() {
   const [savingDefaults, setSavingDefaults] = useState(false);
   const [checking, setChecking] = useState(false);
   const [validating, setValidating] = useState<RuntimeType | null>(null);
+  const gpuType = gpuRuntimeType(runtime);
+  const gpuHardware = hardware?.metal ?? hardware?.cuda ?? null;
   const [dirBusy, setDirBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,11 +139,12 @@ export default function SettingsPage() {
       const current = useAppStore.getState().runtime;
       if (current) {
         useAppStore.setState({
-          runtime: {
-            ...current,
-            cpu: runtimeType === "cpu" ? build : current.cpu,
-            cuda: runtimeType === "cuda" ? build : current.cuda,
-          },
+          runtime:
+            runtimeType === "cpu"
+              ? { ...current, cpu: build }
+              : runtimeType === "metal"
+                ? { ...current, metal: build }
+                : { ...current, cuda: build },
         });
       }
       if (build.available) {
@@ -158,8 +165,14 @@ export default function SettingsPage() {
   };
 
   const runtimeCard = (type: RuntimeType) => {
-    const build = type === "cpu" ? runtime?.cpu : runtime?.cuda;
+    const build = runtimeBuildFor(runtime, type);
     const Icon = type === "cpu" ? Cpu : Zap;
+    const label =
+      type === "cpu"
+        ? t("settings.runtimeCpu")
+        : type === "metal"
+          ? t("settings.runtimeMetal")
+          : t("settings.runtimeCuda");
     return (
       <div className="rounded-xl border border-border bg-surface-1/50 p-4">
         <div className="flex items-start justify-between gap-3">
@@ -167,7 +180,7 @@ export default function SettingsPage() {
             <div
               className={cn(
                 "flex size-9 items-center justify-center rounded-lg border",
-                type === "cuda"
+                type !== "cpu"
                   ? "border-info/20 bg-info/10 text-info"
                   : "border-accent/20 bg-accent/10 text-accent",
               )}
@@ -175,9 +188,7 @@ export default function SettingsPage() {
               <Icon className="size-4.5" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">
-                {type === "cpu" ? t("settings.runtimeCpu") : t("settings.runtimeCuda")}
-              </p>
+              <p className="text-sm font-semibold text-foreground">{label}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 {build?.version ?? t("common.na")}
               </p>
@@ -417,25 +428,25 @@ export default function SettingsPage() {
             </Badge>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className={cn("grid gap-3", gpuType ? "md:grid-cols-2" : "")}>
               {runtimeCard("cpu")}
-              {runtimeCard("cuda")}
+              {gpuType ? runtimeCard(gpuType) : null}
             </div>
-            {hardware?.cuda.warning ? (
+            {gpuHardware?.warning ? (
               <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-[10px] leading-relaxed text-warning">
-                {hardware.cuda.warning}
+                {gpuHardware.warning}
               </div>
             ) : null}
-            {!hardware?.cuda.available && hardware?.cuda.error ? (
+            {!gpuHardware?.available && gpuHardware?.error ? (
               <div
                 className={cn(
                   "rounded-lg border px-3 py-2 text-[10px] leading-relaxed",
-                  hardware.cuda.driverCompatible === false
+                  !hardware?.metal && hardware?.cuda.driverCompatible === false
                     ? "border-warning/20 bg-warning/5 text-warning"
                     : "border-border bg-surface-1/40 text-muted-foreground",
                 )}
               >
-                {hardware.cuda.error}
+                {gpuHardware.error}
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/40 px-3 py-2 text-[10px] text-subtle">

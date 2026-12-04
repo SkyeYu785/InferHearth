@@ -33,7 +33,7 @@ import { DeploymentStatusBadge, ModelStatusBadge } from "@/components/common/Sta
 import { useModelImport } from "@/hooks/useModelImport";
 import { toast } from "@/app/store/useToastStore";
 import { normalizeError } from "@/utils/errors";
-import { activeRuntimeBuild } from "@/utils/runtime";
+import { activeRuntimeBuild, gpuRuntimeBuild, platformLabel } from "@/utils/runtime";
 import {
   formatBytes,
   formatDateTime,
@@ -108,8 +108,15 @@ function HardwareCard() {
     }
   };
 
-  const gpu = hardware?.gpus.find((item) => item.vendor === "NVIDIA") ?? hardware?.gpus[0];
+  const gpu =
+    hardware?.gpus.find((item) => item.vendor === "Apple") ??
+    hardware?.gpus.find((item) => item.vendor === "NVIDIA") ??
+    hardware?.gpus[0];
   const otherGpus = hardware?.gpus.filter((item) => item !== gpu) ?? [];
+  const metal = hardware?.metal ?? null;
+  const gpuHardware = metal ?? hardware?.cuda ?? null;
+  const appleGpu = gpu?.vendor === "Apple";
+  const gpuCores = metal?.gpuCores;
   const memoryUsed = hardware ? hardware.memoryTotal - hardware.memoryAvailable : 0;
   const deviceLabel =
     hardware?.deviceType === "laptop"
@@ -196,7 +203,12 @@ function HardwareCard() {
                 <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
                   <Gauge className="size-3.5" /> {t("overview.gpu")}
                 </div>
-                {hardware.cuda.available ? (
+                {metal?.available ? (
+                  <Badge variant="success">
+                    <Zap className="size-3" />
+                    {metal.metalFamily ?? t("overview.metal")}
+                  </Badge>
+                ) : hardware.cuda.available ? (
                   <Badge variant="success">
                     <Zap className="size-3" />
                     {t("overview.cudaVersion", {
@@ -204,7 +216,7 @@ function HardwareCard() {
                     })}
                   </Badge>
                 ) : (
-                  <Badge variant="muted">{t("overview.cudaUnavailable")}</Badge>
+                  <Badge variant="muted">{t("overview.gpuUnavailable")}</Badge>
                 )}
               </div>
               {gpu ? (
@@ -214,38 +226,53 @@ function HardwareCard() {
                     <p className="text-[11px] text-subtle">
                       {gpu.vendor}
                       {gpu.adapterType ? ` · ${adapterLabel(gpu.adapterType)}` : ""}
-                      {" · "}
-                      {t("overview.driver")} {gpu.driverVersion ?? t("common.na")}
-                      {gpu.computeCapability
-                        ? ` · ${t("overview.computeCapability", {
-                            capability: gpu.computeCapability,
-                          })}`
-                        : ""}
+                      {appleGpu ? (
+                        <>
+                          {gpuCores ? ` · ${t("overview.gpuCores", { count: gpuCores })}` : ""}
+                          {metal?.metalFamily ? ` · ${metal.metalFamily}` : ""}
+                        </>
+                      ) : (
+                        <>
+                          {" · "}
+                          {t("overview.driver")} {gpu.driverVersion ?? t("common.na")}
+                          {gpu.computeCapability
+                            ? ` · ${t("overview.computeCapability", {
+                                capability: gpu.computeCapability,
+                              })}`
+                            : ""}
+                        </>
+                      )}
                     </p>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>{t("overview.vram")}</span>
+                    <span>{appleGpu ? t("overview.unifiedMemory") : t("overview.vram")}</span>
                     <span>
-                      {gpu.vramTotal
-                        ? t("overview.vramUsed", {
-                            used: formatBytes(gpu.vramUsed),
-                            total: formatBytes(gpu.vramTotal),
-                          })
-                        : t("common.na")}
+                      {appleGpu
+                        ? formatBytes(gpu.vramTotal)
+                        : gpu.vramTotal
+                          ? t("overview.vramUsed", {
+                              used: formatBytes(gpu.vramUsed),
+                              total: formatBytes(gpu.vramTotal),
+                            })
+                          : t("common.na")}
                     </span>
                   </div>
-                  <Progress
-                    className="mt-1.5"
-                    value={percentOf(gpu.vramUsed, gpu.vramTotal)}
-                    indicatorClassName="bg-info"
-                  />
+                  {appleGpu ? null : (
+                    <Progress
+                      className="mt-1.5"
+                      value={percentOf(gpu.vramUsed, gpu.vramTotal)}
+                      indicatorClassName="bg-info"
+                    />
+                  )}
                   {gpu.vramTotal ? (
                     <p className="mt-2 text-[11px] text-subtle">
-                      {t("overview.vramFree", {
-                        free: formatBytes(
-                          Math.max(0, gpu.vramTotal - (gpu.vramUsed ?? 0)),
-                        ),
-                      })}
+                      {appleGpu
+                        ? t("overview.unifiedMemoryHint")
+                        : t("overview.vramFree", {
+                            free: formatBytes(
+                              Math.max(0, gpu.vramTotal - (gpu.vramUsed ?? 0)),
+                            ),
+                          })}
                     </p>
                   ) : null}
                   {otherGpus.length ? (
@@ -276,21 +303,28 @@ function HardwareCard() {
               )}
             </div>
 
-            {hardware.cuda.warning ? (
-              <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
-                {hardware.cuda.warning}
-              </div>
-            ) : null}
-            {!hardware.cuda.available && hardware.cuda.error ? (
+            {gpuHardware?.warning ? (
               <div
                 className={cn(
                   "rounded-lg border p-3 text-[11px] leading-relaxed",
-                  hardware.cuda.driverCompatible === false
+                  metal
+                    ? "border-border bg-surface-1/60 text-muted-foreground"
+                    : "border-warning/20 bg-warning/5 text-warning",
+                )}
+              >
+                {gpuHardware.warning}
+              </div>
+            ) : null}
+            {!gpuHardware?.available && gpuHardware?.error ? (
+              <div
+                className={cn(
+                  "rounded-lg border p-3 text-[11px] leading-relaxed",
+                  !metal && hardware.cuda.driverCompatible === false
                     ? "border-warning/20 bg-warning/5 text-warning"
                     : "border-border bg-surface-1/60 text-muted-foreground",
                 )}
               >
-                {hardware.cuda.error}
+                {gpuHardware.error}
               </div>
             ) : null}
 
@@ -309,6 +343,7 @@ function RuntimeCard() {
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
   const build = activeRuntimeBuild(runtime, hardware);
+  const gpuBuild = gpuRuntimeBuild(runtime);
   return (
     <Card className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
@@ -350,12 +385,14 @@ function RuntimeCard() {
               {runtime?.cpu.available ? t("settings.available") : t("settings.unavailable")}
             </Badge>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">CUDA</span>
-            <Badge variant={runtime?.cuda.available ? "success" : "muted"}>
-              {runtime?.cuda.available ? t("settings.available") : t("settings.unavailable")}
-            </Badge>
-          </div>
+          {gpuBuild ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">{gpuBuild.displayName}</span>
+              <Badge variant={gpuBuild.available ? "success" : "muted"}>
+                {gpuBuild.available ? t("settings.available") : t("settings.unavailable")}
+              </Badge>
+            </div>
+          ) : null}
         </div>
         <Link
           to="/settings"
@@ -378,6 +415,7 @@ export default function OverviewPage() {
   const scanModels = useAppStore((state) => state.scanModels);
   const scanProgress = useAppStore((state) => state.scanProgress);
   const settings = useAppStore((state) => state.settings);
+  const appInfo = useAppStore((state) => state.appInfo);
   const { pickAndImport, busy } = useModelImport();
   const [scanning, setScanning] = useState(false);
 
@@ -465,7 +503,10 @@ export default function OverviewPage() {
             <div>
               <Badge variant="accent" className="mb-4">
                 <Sparkles className="size-3" />
-                llama.cpp · Windows x64
+                llama.cpp
+                {platformLabel(appInfo?.platform)
+                  ? ` · ${platformLabel(appInfo?.platform)}`
+                  : ""}
               </Badge>
               <h2 className="max-w-xl text-[30px] font-semibold leading-[1.15] tracking-tight text-foreground">
                 {t("overview.heroTitle")}
@@ -537,7 +578,13 @@ export default function OverviewPage() {
           <StatCard
             icon={Zap}
             label={t("overview.gpu")}
-            value={hardware?.cuda.available ? t("topbar.cuda") : t("topbar.cpu")}
+            value={
+              hardware?.metal?.available
+                ? "Metal"
+                : hardware?.cuda.available
+                  ? t("topbar.cuda")
+                  : t("topbar.cpu")
+            }
             hint={hardware?.gpus[0]?.name ?? t("overview.noGpu")}
             tone="warning"
           />

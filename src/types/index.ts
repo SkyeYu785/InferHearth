@@ -1,4 +1,4 @@
-export type RuntimeType = "cpu" | "cuda";
+export type RuntimeType = "cpu" | "cuda" | "metal";
 export type ServiceType = "chat" | "embedding" | "rerank";
 export type FlashAttention = "auto" | "on" | "off";
 export type DeploymentStatus =
@@ -227,6 +227,17 @@ export interface CudaInfo {
   error?: string | null;
 }
 
+export interface MetalInfo {
+  available: boolean;
+  deviceName?: string | null;
+  gpuCores?: number | null;
+  metalFamily?: string | null;
+  unifiedMemory: boolean;
+  recommendedMemoryBytes?: number | null;
+  warning?: string | null;
+  error?: string | null;
+}
+
 export interface SystemInfo {
   osName: string;
   osVersion: string;
@@ -239,6 +250,7 @@ export interface SystemInfo {
   memoryAvailable: number;
   gpus: GpuInfo[];
   cuda: CudaInfo;
+  metal?: MetalInfo | null;
   detectedAt: string;
 }
 
@@ -269,7 +281,8 @@ export interface RuntimeInfo {
   source: string;
   checkedAt: string;
   cpu: RuntimeBuildInfo;
-  cuda: RuntimeBuildInfo;
+  cuda?: RuntimeBuildInfo | null;
+  metal?: RuntimeBuildInfo | null;
   recommended: RuntimeType;
 }
 

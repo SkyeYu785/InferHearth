@@ -18,15 +18,12 @@ pub struct AppPaths {
 
 impl AppPaths {
     pub fn initialize() -> AppResult<Self> {
-        let base = std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .or_else(dirs::data_local_dir)
-            .ok_or_else(|| {
-                AppError::new(
-                    "data_dir_unavailable",
-                    "Unable to resolve the Windows LocalAppData directory.",
-                )
-            })?;
+        let base = platform_data_dir().ok_or_else(|| {
+            AppError::new(
+                "data_dir_unavailable",
+                "Unable to resolve the application data directory for this platform.",
+            )
+        })?;
         let data_dir = base.join(APP_DIR_NAME);
         let paths = Self {
             models_dir: data_dir.join("models"),
@@ -78,11 +75,44 @@ impl AppPaths {
                 }
             }
         }
-        let lower = path.to_string_lossy().to_ascii_lowercase();
-        lower.starts_with("c:\\program files\\")
-            || lower.starts_with("c:\\program files (x86)\\")
-            || lower.starts_with("c:\\programdata\\")
+        #[cfg(windows)]
+        {
+            let lower = path.to_string_lossy().to_ascii_lowercase();
+            if lower.starts_with("c:\\program files\\")
+                || lower.starts_with("c:\\program files (x86)\\")
+                || lower.starts_with("c:\\programdata\\")
+            {
+                return true;
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            // `/Applications` and `/System/Applications` are installation locations,
+            // not model libraries.
+            if path.starts_with("/Applications") || path.starts_with("/System/Applications") {
+                return true;
+            }
+        }
+        false
     }
+}
+
+#[cfg(windows)]
+fn platform_data_dir() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(dirs::data_local_dir)
+}
+
+#[cfg(target_os = "macos")]
+fn platform_data_dir() -> Option<PathBuf> {
+    // ~/Library/Application Support/InferHearth
+    dirs::data_dir()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn platform_data_dir() -> Option<PathBuf> {
+    dirs::data_local_dir()
 }
 
 fn cleanup_stale_api_keys(cache_dir: &Path) {

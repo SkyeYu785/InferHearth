@@ -22,6 +22,7 @@ import { openDataDirectory } from "@/services/models";
 import { toast } from "@/app/store/useToastStore";
 import { copyText } from "@/utils/format";
 import { normalizeError } from "@/utils/errors";
+import { gpuRuntimeBuild, platformLabel } from "@/utils/runtime";
 import { cn } from "@/utils/cn";
 
 const LLAMA_CPP_URL = "https://github.com/ggml-org/llama.cpp";
@@ -31,6 +32,9 @@ export default function AboutPage() {
   const appInfo = useAppStore((state) => state.appInfo);
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
+  const isMac = appInfo?.platform?.startsWith("macos") ?? false;
+  const gpuBuild = gpuRuntimeBuild(runtime);
+  const gpuHardware = hardware?.metal ?? hardware?.cuda ?? null;
   const features = [
     t("about.feature1"),
     t("about.feature2"),
@@ -59,10 +63,12 @@ export default function AboutPage() {
                     {t("app.name")}
                   </h2>
                   <Badge variant="accent">V{appInfo?.version ?? "1.0.0"}</Badge>
-                  <Badge variant="outline">{t("about.madeFor")}</Badge>
+                  <Badge variant="outline">
+                    {isMac ? t("about.madeForMac") : t("about.madeFor")}
+                  </Badge>
                 </div>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  {t("about.description")}
+                  {isMac ? t("about.descriptionMac") : t("about.description")}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <Button
@@ -98,7 +104,10 @@ export default function AboutPage() {
               {[
                 { label: t("about.version"), value: appInfo?.version ?? "1.0.0" },
                 { label: t("about.tauri"), value: appInfo?.tauriVersion ?? "2" },
-                { label: t("about.platform"), value: appInfo?.platform ?? "windows x86_64" },
+                {
+                  label: t("about.platform"),
+                  value: platformLabel(appInfo?.platform) || appInfo?.platform || "Unknown",
+                },
                 {
                   label: t("about.runtime"),
                   value: runtime?.pinnedVersion ?? "b12921",
@@ -157,7 +166,9 @@ export default function AboutPage() {
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { type: "CPU", build: runtime?.cpu, icon: Cpu },
-                { type: "CUDA", build: runtime?.cuda, icon: Zap },
+                ...(gpuBuild
+                  ? [{ type: gpuBuild.displayName, build: gpuBuild, icon: Zap }]
+                  : []),
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -192,7 +203,15 @@ export default function AboutPage() {
               </span>
               <CopyButton value={LLAMA_CPP_URL} />
             </div>
-            {hardware?.cuda.available ? (
+            {hardware?.metal?.available ? (
+              <p className="text-[10px] text-success">
+                {hardware.metal.deviceName ?? "Apple Silicon"}
+                {hardware.metal.metalFamily ? ` · ${hardware.metal.metalFamily}` : ""}
+                {hardware.metal.gpuCores
+                  ? ` · ${t("overview.gpuCores", { count: hardware.metal.gpuCores })}`
+                  : ""}
+              </p>
+            ) : hardware?.cuda.available ? (
               <p className="text-[10px] text-success">
                 NVIDIA {hardware.cuda.deviceName} · CUDA {hardware.cuda.driverCudaVersion}
                 {hardware.cuda.driverVersion
@@ -200,21 +219,26 @@ export default function AboutPage() {
                   : ""}
               </p>
             ) : null}
-            {hardware?.cuda.warning ? (
-              <p className="text-[10px] leading-relaxed text-warning">
-                {hardware.cuda.warning}
-              </p>
-            ) : null}
-            {!hardware?.cuda.available && hardware?.cuda.error ? (
+            {gpuHardware?.warning ? (
               <p
                 className={cn(
                   "text-[10px] leading-relaxed",
-                  hardware.cuda.driverCompatible === false
+                  hardware?.metal ? "text-muted-foreground" : "text-warning",
+                )}
+              >
+                {gpuHardware.warning}
+              </p>
+            ) : null}
+            {gpuHardware && !gpuHardware.available && gpuHardware.error ? (
+              <p
+                className={cn(
+                  "text-[10px] leading-relaxed",
+                  !hardware?.metal && hardware?.cuda.driverCompatible === false
                     ? "text-warning"
                     : "text-muted-foreground",
                 )}
               >
-                {hardware.cuda.error}
+                {gpuHardware.error}
               </p>
             ) : null}
           </CardContent>
@@ -237,7 +261,7 @@ export default function AboutPage() {
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 llama.cpp (MIT), LLVM OpenMP runtime (Apache-2.0 with LLVM exceptions),
-                Rust crates and npm packages. NVIDIA display drivers are never bundled.
+                Rust crates and npm packages. GPU display drivers are never bundled.
               </p>
             </div>
             <div className="rounded-lg border border-warning/20 bg-warning/5 p-3.5 text-[11px] leading-relaxed text-warning">

@@ -1,9 +1,10 @@
 # Architecture
 
 InferHearth V1.0 is a desktop application: a React webview and a Rust core inside a single
-Tauri 2 process, plus one or more managed `llama-server.exe` child processes. A
-single-instance plugin guarantees only one InferHearth backend runs; a second launch
-focuses the existing window.
+Tauri 2 process, plus one or more managed `llama-server` child processes
+(`llama-server.exe` on Windows, `llama-server` on macOS). A single-instance plugin
+guarantees only one InferHearth backend runs; a second launch focuses the existing
+window.
 
 ```text
 React 19 + TypeScript
@@ -12,17 +13,17 @@ React 19 + TypeScript
 Tauri IPC
         ▼
 Rust Core
-├── HardwareManager      Windows + sysinfo + WMI + nvidia-smi
+├── HardwareManager      sysinfo + platform probes (WMI/nvidia-smi or system_profiler)
 ├── ModelManager         scan, group shards, import, delete
 ├── GgufParser           header + metadata parser with safety limits
-├── RuntimeManager       bundled CPU/CUDA inspection and validation
+├── RuntimeManager       bundled CPU/CUDA/Metal inspection and validation
 ├── DeploymentManager    validation, argument generation, lifecycle orchestration
 ├── ProcessManager       child process, logs, health, status events
 ├── MonitorManager       2-second process/GPU metrics loop
 ├── ChatManager          cancellation flags for streaming chat
 └── Database (SQLite)    models, ignored_models, deployments, app_settings
         ▼
-llama-server.exe  (CPU or CUDA build, pinned b12921)
+llama-server  (CPU/CUDA on Windows, CPU/Metal on macOS, pinned b12921)
         ▼
 http://127.0.0.1:<port>   OpenAI-compatible API
 ```
@@ -49,13 +50,13 @@ Each manager owns a single concern:
 
 | Module | Responsibility | Must not |
 | --- | --- | --- |
-| `hardware_manager` | Detect CPU/RAM/GPU/CUDA, device class, adapter type, driver branch and compute capability | Spawn inference |
+| `hardware_manager` | Detect CPU/RAM/GPU/CUDA/Metal, device class, adapter type, driver branch and compute capability | Spawn inference |
 | `gguf_parser` | Validate header, read selected metadata | Decide deployment validity alone |
 | `model_manager` | Scan/group/import/delete files | Launch processes |
 | `runtime_manager` | Locate/validate bundled builds, estimate GPU layers | Manage deployments |
 | `deployment_manager` | Validate config, build argument arrays, orchestrate start/stop | Read stdout directly |
 | `process_manager` | Spawn child, pipes, health, log files, status events | Build CLI arguments |
-| `monitor_manager` | Emit CPU/RAM/GPU metrics; per-process VRAM via nvidia-smi compute apps | Persist history |
+| `monitor_manager` | Emit CPU/RAM/GPU metrics; per-process VRAM via nvidia-smi compute apps on Windows | Persist history |
 | `chat_manager` | Track cancellation per deployment | Proxy HTTP |
 
 ## Model scanning
@@ -85,11 +86,13 @@ Start sequence:
 
 1. Validate deployment, model record, shard files and GGUF status.
 2. Validate the selected bundled runtime (files, dependencies, executable).
-3. On CUDA, confirm the cached hardware detection reports a usable NVIDIA GPU.
+3. On CUDA, confirm the cached hardware detection reports a usable NVIDIA GPU; on Metal,
+   confirm the Apple Silicon GPU is available.
 4. Bind-test the configured host/port.
-5. Decrypt the API key with DPAPI and write a short-lived key file.
-6. Build an argument **vec** (never a shell string), spawn `llama-server.exe` with
-   `CREATE_NO_WINDOW`, pipe stdout/stderr.
+5. Decrypt the API key with DPAPI (Windows) or the Keychain-backed AES-GCM key (macOS)
+   and write a short-lived key file.
+6. Build an argument **vec** (never a shell string), spawn `llama-server` (hidden
+   console window on Windows), pipe stdout/stderr.
 7. Record PID in SQLite, emit status, start stdout/stderr reader threads.
 8. Poll `GET /health` every second. On success, fetch `/props` for the actual context
    size, delete the key file and emit **Running**.
@@ -102,9 +105,10 @@ API key and metrics stream. New deployments choose a free port automatically.
 
 ### Orphan handling
 
-PIDs are persisted in `deployments.last_pid`. On startup, WMI is queried for
-`llama-server.exe` command lines. A process is killed only when its command line
-contains the unique `inferhearth-<deployment-id>` alias. PIDs are then cleared.
+PIDs are persisted in `deployments.last_pid`. On startup, WMI (Windows) or `sysinfo`
+(macOS) is queried for llama-server command lines. A process is killed only when its
+command line contains the unique `inferhearth-<deployment-id>` alias. PIDs are then
+cleared.
 This avoids harming manually launched llama.cpp servers.
 
 ## Service types
@@ -155,14 +159,16 @@ labels are localized and update immediately when the UI language changes.
 
 ## API key handling
 
-- Creation/update encrypts the key with Windows DPAPI. Enabling API-key auth generates a
+- Creation/update encrypts the key with Windows DPAPI, or AES-256-GCM with a random key
+  stored in the macOS login Keychain. Enabling API-key auth generates a
   strong random key on the backend; the form never asks the user to type one.
 - Existing keys are preserved when editing unrelated settings. Disabling authentication
   removes the stored key; enabling it again generates a new key.
 - The plaintext is never included in normal deployment payloads; the UI normally only
   sees `apiKeySet`. An explicit “Copy API key” command decrypts it for the clipboard.
-- Before launch, the key is written to `%LOCALAPPDATA%\InferHearth\cache\api-keys\<id>.key`
-  and passed via `--api-key-file`. The file is deleted as soon as the health check
+- Before launch, the key is written to the platform data directory
+  (`%LOCALAPPDATA%\InferHearth` or `~/Library/Application Support/InferHearth`) under
+  `cache/api-keys/<id>.key` and passed via `--api-key-file`. The file is deleted as soon as the health check
   passes, or when the process exits.
 - log lines are additionally scrubbed for the key value.
 
@@ -206,7 +212,9 @@ All payloads are camelCase. See `src-tauri/src/models.rs` for the exact structs.
 - Tauri 2 rather than Electron (smaller runtime, native IPC, Rust core).
 - `std::process::Child` for inference processes, Tokio for async HTTP and timers.
 - `rusqlite` with bundled SQLite; WAL journal mode.
-- `sysinfo` for CPU/RAM/process metrics; `nvidia-smi` for NVIDIA metrics; WMI for GPU
-  enumeration and orphan detection.
-- Runtime files live in the install directory (`Program Files` by default) and are
-  never modified by the app. Logs, config and models live under `%LOCALAPPDATA%`.
+- `sysinfo` for CPU/RAM/process metrics; `nvidia-smi`/WMI for NVIDIA metrics and GPU
+  enumeration on Windows; `system_profiler` and `sysctl` for Apple GPU/Metal and Mac
+  model detection.
+- Runtime files live in the install directory (`Program Files` or the `.app` bundle) and
+  are never modified by the app. Logs, config and models live under `%LOCALAPPDATA%` on
+  Windows and `~/Library/Application Support` on macOS.

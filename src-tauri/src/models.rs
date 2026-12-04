@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub enum RuntimeType {
     Cpu,
     Cuda,
+    /// llama.cpp's Metal backend, used on Apple Silicon macOS.
+    Metal,
 }
 
 impl RuntimeType {
@@ -12,6 +14,7 @@ impl RuntimeType {
         match self {
             Self::Cpu => "cpu",
             Self::Cuda => "cuda",
+            Self::Metal => "metal",
         }
     }
 
@@ -19,8 +22,14 @@ impl RuntimeType {
         match value.to_ascii_lowercase().as_str() {
             "cpu" => Some(Self::Cpu),
             "cuda" => Some(Self::Cuda),
+            "metal" => Some(Self::Metal),
             _ => None,
         }
+    }
+
+    /// Runtime types that use GPU layers. CPU intentionally does not.
+    pub fn is_gpu(self) -> bool {
+        matches!(self, Self::Cuda | Self::Metal)
     }
 }
 
@@ -407,7 +416,26 @@ pub struct SystemInfo {
     pub memory_available: u64,
     pub gpus: Vec<GpuInfo>,
     pub cuda: CudaInfo,
+    /// Apple Silicon Metal acceleration. Only present on macOS.
+    pub metal: Option<MetalInfo>,
     pub detected_at: String,
+}
+
+/// Metal is the only GPU backend bundled for macOS. Apple Silicon uses unified
+/// memory, so there is no separate VRAM total to report.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MetalInfo {
+    pub available: bool,
+    pub device_name: Option<String>,
+    pub gpu_cores: Option<u32>,
+    /// For example `Metal 3`, as reported by `system_profiler`.
+    pub metal_family: Option<String>,
+    pub unified_memory: bool,
+    /// The portion of unified memory InferHearth treats as the GPU budget.
+    pub recommended_memory_bytes: Option<u64>,
+    pub warning: Option<String>,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -435,7 +463,10 @@ pub struct RuntimeInfo {
     pub source: String,
     pub checked_at: String,
     pub cpu: RuntimeBuildInfo,
-    pub cuda: RuntimeBuildInfo,
+    /// CUDA build. Present on Windows only.
+    pub cuda: Option<RuntimeBuildInfo>,
+    /// Metal build. Present on macOS only.
+    pub metal: Option<RuntimeBuildInfo>,
     pub recommended: RuntimeType,
 }
 

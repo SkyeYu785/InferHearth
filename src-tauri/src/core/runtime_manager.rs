@@ -6,10 +6,12 @@ use crate::models::{
     GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo,
 };
 use serde::Deserialize;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MIB: u64 = 1024 * 1024;
 
@@ -20,6 +22,17 @@ struct RuntimeManifest {
     #[serde(rename = "llamaCppVersion")]
     llama_cpp_version: String,
     source: String,
+    /// Windows required files. Kept at the top level for compatibility with the
+    /// original Windows-only manifest.
+    #[serde(default, rename = "requiredFiles")]
+    required_files: Option<RequiredFiles>,
+    /// macOS-specific runtime metadata.
+    #[serde(default)]
+    macos: Option<PlatformRuntime>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct PlatformRuntime {
     #[serde(default, rename = "requiredFiles")]
     required_files: Option<RequiredFiles>,
 }
@@ -27,35 +40,62 @@ struct RuntimeManifest {
 #[derive(Debug, Clone, Deserialize)]
 struct RequiredFiles {
     common: Vec<String>,
-    #[serde(rename = "cpuPatterns")]
+    #[serde(default, rename = "cpuPatterns")]
     cpu_patterns: Vec<String>,
-    #[serde(rename = "cudaPatterns")]
+    #[serde(default, rename = "cudaPatterns")]
     cuda_patterns: Vec<String>,
+    #[serde(default, rename = "metalPatterns")]
+    metal_patterns: Vec<String>,
 }
 
 impl Default for RequiredFiles {
     fn default() -> Self {
-        Self {
-            common: [
-                "llama-server.exe",
-                "llama-server-impl.dll",
-                "llama-common.dll",
-                "llama.dll",
-                "mtmd.dll",
-                "ggml.dll",
-                "ggml-base.dll",
-                "libomp.dll",
-            ]
-            .iter()
-            .map(|value| value.to_string())
-            .collect(),
-            cpu_patterns: vec!["ggml-cpu-*.dll".into()],
-            cuda_patterns: vec![
-                "ggml-cuda.dll".into(),
-                "cudart64_*.dll".into(),
-                "cublas64_*.dll".into(),
-                "cublasLt64_*.dll".into(),
-            ],
+        if cfg!(windows) {
+            Self {
+                common: [
+                    "llama-server.exe",
+                    "llama-server-impl.dll",
+                    "llama-common.dll",
+                    "llama.dll",
+                    "mtmd.dll",
+                    "ggml.dll",
+                    "ggml-base.dll",
+                    "libomp.dll",
+                ]
+                .iter()
+                .map(|value| value.to_string())
+                .collect(),
+                cpu_patterns: vec!["ggml-cpu-*.dll".into()],
+                cuda_patterns: vec![
+                    "ggml-cuda.dll".into(),
+                    "cudart64_*.dll".into(),
+                    "cublas64_*.dll".into(),
+                    "cublasLt64_*.dll".into(),
+                ],
+                metal_patterns: Vec::new(),
+            }
+        } else {
+            Self {
+                common: [
+                    "llama-server",
+                    "libllama-server-impl.dylib",
+                    "libllama-common.1.dylib",
+                    "libllama.1.dylib",
+                    "libmtmd.1.dylib",
+                    "libggml.1.dylib",
+                    "libggml-base.1.dylib",
+                    "libggml-cpu.1.dylib",
+                    "libggml-metal.1.dylib",
+                    "libggml-blas.1.dylib",
+                    "libggml-rpc.1.dylib",
+                ]
+                .iter()
+                .map(|value| value.to_string())
+                .collect(),
+                cpu_patterns: vec!["libggml-cpu.1.dylib".into()],
+                cuda_patterns: Vec::new(),
+                metal_patterns: vec!["libggml-metal.1.dylib".into()],
+            }
         }
     }
 }
@@ -77,6 +117,7 @@ impl RuntimeManager {
                 llama_cpp_version: "1.1.0-dev (build 12921)".into(),
                 source: "https://github.com/ggml-org/llama.cpp/releases/tag/b12921".into(),
                 required_files: None,
+                macos: None,
             });
         Self { root, manifest }
     }
@@ -89,32 +130,107 @@ impl RuntimeManager {
         &self.manifest.llama_cpp_version
     }
 
+    fn required_files(&self) -> RequiredFiles {
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(required) = self
+                .manifest
+                .macos
+                .as_ref()
+                .and_then(|macos| macos.required_files.clone())
+            {
+                return required;
+            }
+        }
+        let _ = &self.manifest.macos;
+        self.manifest.required_files.clone().unwrap_or_default()
+    }
+
+    /// On macOS there is a single universal llama.cpp build that contains both the
+    /// Metal and CPU backends. CPU deployments run that build with `-ngl 0`, so both
+    /// runtime cards point at `metal/` instead of shipping the archive twice.
+    fn runtime_dir_name(runtime_type: RuntimeType) -> &'static str {
+        match runtime_type {
+            RuntimeType::Cuda => "cuda",
+            RuntimeType::Metal => "metal",
+            RuntimeType::Cpu => {
+                if cfg!(target_os = "macos") {
+                    "metal"
+                } else {
+                    "cpu"
+                }
+            }
+        }
+    }
+
+    fn server_file_name() -> &'static str {
+        if cfg!(windows) {
+            "llama-server.exe"
+        } else {
+            "llama-server"
+        }
+    }
+
     pub fn server_path(&self, runtime_type: RuntimeType) -> PathBuf {
-        self.root
-            .join(runtime_type.as_str())
-            .join("llama-server.exe")
+        self.build_dir(runtime_type).join(Self::server_file_name())
     }
 
     pub fn build_dir(&self, runtime_type: RuntimeType) -> PathBuf {
-        self.root.join(runtime_type.as_str())
+        self.root.join(Self::runtime_dir_name(runtime_type))
     }
 
     pub fn runtime_info(&self) -> RuntimeInfo {
         let cpu = self.inspect(RuntimeType::Cpu, false);
-        let cuda = self.inspect(RuntimeType::Cuda, false);
-        let recommended = if cuda.available {
-            RuntimeType::Cuda
-        } else {
-            RuntimeType::Cpu
-        };
-        RuntimeInfo {
-            pinned_version: self.manifest.pinned_version.clone(),
-            manifest_version: self.manifest.llama_cpp_version.clone(),
-            source: self.manifest.source.clone(),
-            checked_at: now_rfc3339(),
-            cpu,
-            cuda,
-            recommended,
+        #[cfg(windows)]
+        {
+            let cuda = self.inspect(RuntimeType::Cuda, false);
+            let recommended = if cuda.available {
+                RuntimeType::Cuda
+            } else {
+                RuntimeType::Cpu
+            };
+            RuntimeInfo {
+                pinned_version: self.manifest.pinned_version.clone(),
+                manifest_version: self.manifest.llama_cpp_version.clone(),
+                source: self.manifest.source.clone(),
+                checked_at: now_rfc3339(),
+                cpu,
+                cuda: Some(cuda),
+                metal: None,
+                recommended,
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let metal = self.inspect(RuntimeType::Metal, false);
+            let recommended = if metal.available {
+                RuntimeType::Metal
+            } else {
+                RuntimeType::Cpu
+            };
+            RuntimeInfo {
+                pinned_version: self.manifest.pinned_version.clone(),
+                manifest_version: self.manifest.llama_cpp_version.clone(),
+                source: self.manifest.source.clone(),
+                checked_at: now_rfc3339(),
+                cpu,
+                cuda: None,
+                metal: Some(metal),
+                recommended,
+            }
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            RuntimeInfo {
+                pinned_version: self.manifest.pinned_version.clone(),
+                manifest_version: self.manifest.llama_cpp_version.clone(),
+                source: self.manifest.source.clone(),
+                checked_at: now_rfc3339(),
+                cpu,
+                cuda: None,
+                metal: None,
+                recommended: RuntimeType::Cpu,
+            }
         }
     }
 
@@ -127,8 +243,9 @@ impl RuntimeManager {
         let display_name = match runtime_type {
             RuntimeType::Cpu => "CPU",
             RuntimeType::Cuda => "CUDA",
+            RuntimeType::Metal => "Metal",
         };
-        let required = self.manifest.required_files.clone().unwrap_or_default();
+        let required = self.required_files();
         let mut missing_files = Vec::new();
         let mut missing_dependencies = Vec::new();
 
@@ -140,6 +257,7 @@ impl RuntimeManager {
         let patterns = match runtime_type {
             RuntimeType::Cpu => &required.cpu_patterns,
             RuntimeType::Cuda => &required.cuda_patterns,
+            RuntimeType::Metal => &required.metal_patterns,
         };
         if dir.is_dir() {
             for pattern in patterns {
@@ -151,7 +269,7 @@ impl RuntimeManager {
             missing_dependencies.extend(patterns.iter().cloned());
         }
 
-        let exe = dir.join("llama-server.exe");
+        let exe = dir.join(Self::server_file_name());
         let has_exe = exe.is_file();
         let dependencies_ok = missing_files.is_empty() && missing_dependencies.is_empty();
         let available = has_exe && dependencies_ok;
@@ -193,7 +311,8 @@ impl RuntimeManager {
                 }
                 Err(err) => {
                     error = Some(format!(
-                        "llama-server.exe exists but failed to start: {err}"
+                        "{} exists but failed to start: {err}",
+                        Self::server_file_name()
                     ));
                 }
             }
@@ -204,7 +323,16 @@ impl RuntimeManager {
                 RuntimeType::Cuda => {
                     "CUDA Runtime dependencies are missing. Install the full pinned CUDA runtime package before starting CUDA deployments.".into()
                 }
-                RuntimeType::Cpu => "One or more CPU backend DLLs are missing.".into(),
+                RuntimeType::Metal => {
+                    "The Metal backend library is missing. Reinstall the pinned macOS runtime with scripts/fetch-runtime-macos.sh.".into()
+                }
+                RuntimeType::Cpu => {
+                    if cfg!(target_os = "macos") {
+                        "The CPU backend library is missing. Reinstall the pinned macOS runtime with scripts/fetch-runtime-macos.sh.".into()
+                    } else {
+                        "One or more CPU backend DLLs are missing.".into()
+                    }
+                }
             });
         }
 
@@ -292,18 +420,17 @@ fn directory_size(dir: &Path) -> u64 {
 }
 
 fn run_version(dir: &Path) -> AppResult<String> {
-    let exe = dir.join("llama-server.exe");
-    let output = Command::new(&exe)
-        .arg("--version")
-        .current_dir(dir)
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|err| {
-            AppError::new(
-                "runtime_execute_failed",
-                format!("Unable to execute {}: {err}", exe.display()),
-            )
-        })?;
+    let exe = dir.join(RuntimeManager::server_file_name());
+    let mut command = Command::new(&exe);
+    command.arg("--version").current_dir(dir);
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    let output = command.output().map_err(|err| {
+        AppError::new(
+            "runtime_execute_failed",
+            format!("Unable to execute {}: {err}", exe.display()),
+        )
+    })?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     let combined = format!("{stdout}\n{stderr}");
@@ -311,7 +438,8 @@ fn run_version(dir: &Path) -> AppResult<String> {
         return Err(AppError::new(
             "runtime_execute_failed",
             format!(
-                "llama-server.exe exited with code {:?} and produced no version output.",
+                "{} exited with code {:?} and produced no version output.",
+                RuntimeManager::server_file_name(),
                 output.status.code()
             ),
         ));
@@ -361,8 +489,14 @@ pub fn recommend_gpu_layers(
     };
     let total = gpu.vram_total.unwrap_or(0);
     let used = gpu.vram_used.unwrap_or(0);
-    let reserve = 768 * MIB;
-    let budget = total.saturating_sub(used).saturating_sub(reserve);
+    // Apple Silicon shares RAM between the CPU and GPU; leave more headroom than
+    // on a dedicated GPU so macOS does not start swapping immediately.
+    let unified_memory = gpu.vendor.eq_ignore_ascii_case("Apple");
+    let budget = if unified_memory {
+        total.saturating_mul(2) / 3
+    } else {
+        total.saturating_sub(used).saturating_sub(768 * MIB)
+    };
 
     let gguf = parse_gguf(Path::new(&model.path)).ok();
     let block_count = gguf.as_ref().and_then(|info| info.block_count);
@@ -417,10 +551,17 @@ pub fn recommend_gpu_layers(
     };
 
     let mut notes = Vec::new();
-    notes.push(
-        "Recommendation is an estimate based on weights, f16 KV cache, 768 MiB VRAM reserve and a 512 MiB working buffer."
-            .into(),
-    );
+    if unified_memory {
+        notes.push(
+            "Apple Silicon uses unified memory. The recommended budget is two thirds of system RAM with a 512 MiB working buffer; macOS may swap when the model is larger."
+                .into(),
+        );
+    } else {
+        notes.push(
+            "Recommendation is an estimate based on weights, f16 KV cache, 768 MiB VRAM reserve and a 512 MiB working buffer."
+                .into(),
+        );
+    }
     if recommended < block_count as i32 {
         notes.push(
             "The whole model may not fit in VRAM. Reduce context size or GPU layers if startup runs out of memory."
@@ -444,5 +585,72 @@ pub fn recommend_gpu_layers(
         per_layer_bytes: Some(per_layer_cost),
         estimated: true,
         notes,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manager() -> RuntimeManager {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("runtime")
+            .join("llama.cpp");
+        let manifest = std::fs::read_to_string(root.join("manifest.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_str::<RuntimeManifest>(&raw).ok())
+            .expect("runtime manifest must parse");
+        RuntimeManager { root, manifest }
+    }
+
+    #[test]
+    fn manifest_declares_macos_required_files() {
+        let manager = manager();
+        let macos = manager
+            .manifest
+            .macos
+            .as_ref()
+            .expect("manifest must include macOS metadata");
+        let required = macos
+            .required_files
+            .as_ref()
+            .expect("macOS runtime must declare required files");
+        assert!(required.common.iter().any(|file| file == "llama-server"));
+        assert!(required
+            .common
+            .iter()
+            .any(|file| file == "libggml-metal.1.dylib"));
+        assert!(required
+            .metal_patterns
+            .iter()
+            .any(|pattern| pattern.contains("libggml-metal")));
+    }
+
+    #[test]
+    fn bundled_macos_runtime_is_available() {
+        let manager = manager();
+        if !manager
+            .build_dir(RuntimeType::Metal)
+            .join("llama-server")
+            .is_file()
+        {
+            // The runtime is not committed to source control; `pnpm runtime:fetch:macos`
+            // installs it before packaging.
+            return;
+        }
+        let metal = manager.validate(RuntimeType::Metal);
+        assert!(
+            metal.available,
+            "Metal runtime should be available: missing files {:?}, missing dependencies {:?}, error {:?}",
+            metal.missing_files, metal.missing_dependencies, metal.error
+        );
+        assert!(metal.version.as_deref().unwrap_or("").contains("1.1.0"));
+
+        let cpu = manager.validate(RuntimeType::Cpu);
+        assert!(
+            cpu.available,
+            "The same universal build must provide the CPU runtime on macOS"
+        );
     }
 }

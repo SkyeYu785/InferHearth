@@ -1,6 +1,6 @@
-# InferHearth 1.0.0 — Windows x64
+# InferHearth 1.0.0 — Windows x64 and macOS Apple Silicon
 
-## Installer
+## Windows installer
 
 - File: `InferHearth_1.0.0_x64-setup.exe`
 - Size: 623,331,495 bytes (594.46 MiB)
@@ -20,7 +20,23 @@ separate ports; built-in API test panels; single-instance application behavior.
 GGUF model weights are **not** included. Put your models in
 `%LOCALAPPDATA%\InferHearth\models` after installation.
 
+## macOS DMG (Apple Silicon)
+
+- File: `InferHearth_1.0.0_aarch64.dmg`
+- Size: 17,608,410 bytes (16.8 MiB)
+- SHA-256: `79f4466940f7c7c0816779573663e1ccd912d8a35e840a5d2f07f29c76f8b023`
+- Built: 2026-12-04
+- Target: macOS 11+ on Apple Silicon (M-series), arm64
+- Format: compressed DMG with `InferHearth.app` and an `/Applications` shortcut
+- Signing: ad-hoc (unsigned for distribution). Set `APPLE_SIGNING_IDENTITY` and notarize
+  before publishing.
+
+The DMG contains the pinned macOS arm64 llama.cpp runtime with the Metal backend and
+its support dylibs. Intel Macs are not supported.
+
 ## Build
+
+Windows:
 
 ```powershell
 pnpm runtime:fetch
@@ -34,6 +50,23 @@ Output:
 ```text
 src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe
 ```
+
+macOS (Apple Silicon):
+
+```bash
+pnpm runtime:fetch:macos
+pnpm test:rust
+pnpm build:macos
+```
+
+Output:
+
+```text
+src-tauri/target/release/bundle/dmg/InferHearth_1.0.0_aarch64.dmg
+```
+
+`build:macos` wraps `tauri build --bundles app`, ad-hoc signs the app bundle and creates
+the DMG with `hdiutil` (no Finder AppleScript, so it also works on headless CI Macs).
 
 ## Verification
 

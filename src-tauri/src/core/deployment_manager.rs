@@ -12,6 +12,7 @@ use crate::models::{
     SystemInfo,
 };
 use std::net::{IpAddr, TcpListener};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::{Arc, RwLock};
@@ -152,27 +153,46 @@ impl DeploymentManager {
                 )),
             );
         }
-        if deployment.runtime_type == RuntimeType::Cuda {
-            let hardware = self.hardware.read().unwrap();
-            if !hardware.cuda.available {
-                return Err(AppError::new(
-                    "cuda_unavailable",
-                    "CUDA was selected but no usable NVIDIA GPU / driver was detected. Switch this deployment to the CPU Runtime.",
-                )
-                .with_details(
-                    hardware
-                        .cuda
-                        .error
-                        .clone()
-                        .unwrap_or_else(|| "nvidia-smi did not report a CUDA-capable device.".into()),
-                ));
+        match deployment.runtime_type {
+            RuntimeType::Cuda => {
+                let hardware = self.hardware.read().unwrap();
+                if !hardware.cuda.available {
+                    return Err(AppError::new(
+                        "cuda_unavailable",
+                        "CUDA was selected but no usable NVIDIA GPU / driver was detected. Switch this deployment to the CPU Runtime.",
+                    )
+                    .with_details(
+                        hardware.cuda.error.clone().unwrap_or_else(|| {
+                            "nvidia-smi did not report a CUDA-capable device.".into()
+                        }),
+                    ));
+                }
             }
-        }
-        if deployment.runtime_type == RuntimeType::Cpu && deployment.gpu_layers != 0 {
-            return Err(AppError::new(
-                "invalid_gpu_layers",
-                "GPU layers must be 0 for the CPU Runtime.",
-            ));
+            RuntimeType::Metal => {
+                let hardware = self.hardware.read().unwrap();
+                let metal = hardware.metal.as_ref();
+                if !metal.map(|metal| metal.available).unwrap_or(false) {
+                    return Err(AppError::new(
+                        "metal_unavailable",
+                        "Metal was selected but no Metal-capable Apple Silicon GPU was detected. Switch this deployment to the CPU Runtime.",
+                    )
+                    .with_details(
+                        metal
+                            .and_then(|metal| metal.error.clone())
+                            .unwrap_or_else(|| {
+                                "Metal requires Apple Silicon running macOS 11 or newer.".into()
+                            }),
+                    ));
+                }
+            }
+            RuntimeType::Cpu => {
+                if deployment.gpu_layers != 0 {
+                    return Err(AppError::new(
+                        "invalid_gpu_layers",
+                        "GPU layers must be 0 for the CPU Runtime.",
+                    ));
+                }
+            }
         }
         ensure_port_available(&deployment.host, deployment.port)?;
 
@@ -342,10 +362,24 @@ impl DeploymentManager {
                 "CPU deployments must use 0 GPU layers.",
             ));
         }
-        if input.runtime_type == RuntimeType::Cuda && input.gpu_layers > 512 {
+        if input.runtime_type.is_gpu() && input.gpu_layers > 512 {
             return Err(AppError::new(
                 "invalid_gpu_layers",
                 "GPU layers cannot exceed 512.",
+            ));
+        }
+        #[cfg(target_os = "macos")]
+        if input.runtime_type == RuntimeType::Cuda {
+            return Err(AppError::new(
+                "runtime_unsupported",
+                "CUDA is not available on macOS. Choose the Metal or CPU Runtime.",
+            ));
+        }
+        #[cfg(windows)]
+        if input.runtime_type == RuntimeType::Metal {
+            return Err(AppError::new(
+                "runtime_unsupported",
+                "Metal is not available on Windows. Choose the CUDA or CPU Runtime.",
             ));
         }
         Ok(())
@@ -417,7 +451,7 @@ pub fn build_server_args(
             args.push("-ngl".into());
             args.push("0".into());
         }
-        RuntimeType::Cuda => {
+        RuntimeType::Cuda | RuntimeType::Metal => {
             args.push("-ngl".into());
             args.push(if deployment.gpu_layers < 0 {
                 "auto".into()
@@ -539,9 +573,17 @@ pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
                 })
                 .unwrap_or(false)
             {
-                let output = Command::new("taskkill")
-                    .args(["/PID", &pid.to_string(), "/F", "/T"])
-                    .creation_flags(0x0800_0000)
+                #[cfg(windows)]
+                let output = {
+                    let mut command = Command::new("taskkill");
+                    command
+                        .args(["/PID", &pid.to_string(), "/F", "/T"])
+                        .creation_flags(0x0800_0000);
+                    command.output()
+                };
+                #[cfg(not(windows))]
+                let output = Command::new("/bin/kill")
+                    .args(["-TERM", &pid.to_string()])
                     .output();
                 append_app_log(
                     paths,
@@ -557,6 +599,7 @@ pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
 }
 
 #[allow(non_snake_case)]
+#[cfg(windows)]
 #[derive(Debug, serde::Deserialize)]
 struct Win32Process {
     #[serde(rename = "ProcessId")]
@@ -565,6 +608,7 @@ struct Win32Process {
     command_line: Option<String>,
 }
 
+#[cfg(windows)]
 fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
     let connection = wmi::WMIConnection::new().map_err(|err| err.to_string())?;
     let rows: Vec<Win32Process> = connection
@@ -576,6 +620,38 @@ fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
         .into_iter()
         .map(|row| (row.process_id, row.command_line))
         .collect())
+}
+
+#[cfg(target_os = "macos")]
+fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
+    use sysinfo::{ProcessesToUpdate, System};
+    let mut system = System::new_all().map_err(|err| err.to_string())?;
+    system.refresh_processes(ProcessesToUpdate::All, true);
+    Ok(system
+        .processes()
+        .iter()
+        .filter(|(_, process)| {
+            process
+                .name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .starts_with("llama-server")
+        })
+        .map(|(pid, process)| {
+            let command_line = process
+                .cmd()
+                .iter()
+                .map(|part| part.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join(" ");
+            (pid.as_u32(), Some(command_line))
+        })
+        .collect())
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
+    Ok(Vec::new())
 }
 
 fn append_app_log(paths: &AppPaths, message: &str) {
@@ -642,6 +718,19 @@ mod tests {
         config.gpu_layers = 0;
         let args = build_server_args(&config, "model.gguf", "alias", None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "0"]));
+    }
+
+    #[test]
+    fn metal_uses_gpu_layers() {
+        let mut config = deployment();
+        config.runtime_type = RuntimeType::Metal;
+        config.gpu_layers = 33;
+        let args = build_server_args(&config, "model.gguf", "alias", None);
+        assert!(args.windows(2).any(|pair| pair == ["-ngl", "33"]));
+
+        config.gpu_layers = -1;
+        let args = build_server_args(&config, "model.gguf", "alias", None);
+        assert!(args.windows(2).any(|pair| pair == ["-ngl", "auto"]));
     }
 
     #[test]

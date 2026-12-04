@@ -1,12 +1,13 @@
 # InferHearth
 
-**Local LLM deployment platform for Windows — llama.cpp without the command line.**
+**Local LLM deployment platform for Windows and Apple Silicon macOS — llama.cpp without
+the command line.**
 
 InferHearth is a Tauri 2 desktop application that discovers local GGUF models, configures
-and launches bundled `llama-server.exe` processes, monitors them, serves an
+and launches bundled `llama-server` processes, monitors them, serves an
 OpenAI-compatible API, and provides a built-in streaming chat client.
 
-![status](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D4)
+![status](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64%20%7C%20macOS%20Apple%20Silicon-0078D4)
 ![tauri](https://img.shields.io/badge/Tauri-2-24C8DB)
 ![runtime](https://img.shields.io/badge/llama.cpp-b12921-55F0C7)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -33,10 +34,12 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 
 ## What V1.0 does
 
-- **Bundled llama.cpp Runtime** — pinned **b12921**, CPU and CUDA 13.5 Windows x64
-  builds, including the matching CUDA runtime DLLs. Only the files required by
-  `llama-server.exe` are installed; the bundled CLI tools and RPC backend are omitted.
-- **Model library** — scans `%LOCALAPPDATA%\InferHearth\models` for single-file and
+- **Bundled llama.cpp Runtime** — pinned **b12921**: CPU and CUDA 13.5 Windows x64
+  builds, plus the universal macOS arm64 build with the Metal backend. Only the files
+  required by `llama-server` are installed; the bundled CLI tools and RPC backend are
+  omitted.
+- **Model library** — scans `%LOCALAPPDATA%\InferHearth\models` (Windows) or
+  `~/Library/Application Support/InferHearth/models` (macOS) for single-file and
   multi-shard GGUF models, parses GGUF headers/metadata, and groups shards correctly.
 - **Chat, Embedding and Rerank services** — each deployment chooses `chat`,
   `embedding` or `rerank`; llama-server is launched with the matching
@@ -44,17 +47,19 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   embedding/rerank context is fixed by the model GGUF.
 - **Multiple concurrent services** — every service has its own port, logs, process,
   API key and metrics. New deployments automatically pick a free port.
-- **Deployments** — visual llama-server configuration: model, service type, CPU/CUDA
-  runtime, host, port, context, GPU layers, threads, batch size, Flash Attention, API key.
+- **Deployments** — visual llama-server configuration: model, service type,
+  CPU/CUDA/Metal runtime, host, port, context, GPU layers, threads, batch size,
+  Flash Attention, API key.
   Enabling API-key auth generates a strong random key automatically; copy it from the
   deployment detail page without restarting the service.
 - **Real process management** — spawn, stop, restart, stdout/stderr capture, per-session
   log files, PID tracking, crash handling and orphan cleanup.
 - **Health checks** — polls `GET /health`; a process is only marked **Running** after the
   server responds. `/props` is used to read the actual context size.
-- **Monitoring** — CPU/RAM from Windows, device GPU utilization from `nvidia-smi`,
-  per-process VRAM when the driver exposes it (otherwise device-wide VRAM), plus system
-  memory. Metrics that cannot be measured are shown as **N/A**, never fabricated.
+- **Monitoring** — CPU/RAM from the host OS, device GPU utilization from `nvidia-smi`
+  on Windows (per-process VRAM when the driver exposes it, otherwise device-wide VRAM),
+  plus system memory. Metrics that cannot be measured are shown as **N/A**, never
+  fabricated. macOS reports CPU/RAM and leaves per-process GPU metrics unavailable.
 - **Chat** — streamed through a Rust-side proxy to `/v1/chat/completions`, with stop
   generation, first-token latency and measured token throughput.
 - **Embedding/Rerank test panels** — call `/v1/embeddings` and `/rerank`, inspect vector
@@ -67,8 +72,9 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   “remember my choice” is honored, and Settings can switch between Ask / Tray / Quit.
   Closing while services are running shows the service count and warns before stopping them.
   Tray menu labels follow the application language.
-- **Security** — API keys encrypted at rest with Windows DPAPI; the key is handed to
-  llama-server through a short-lived file, never on the process command line or in logs.
+- **Security** — API keys encrypted at rest with Windows DPAPI, or AES-256-GCM with a
+  random key stored in the macOS login Keychain; the key is handed to llama-server through
+  a short-lived file, never on the process command line or in logs.
 - **Bilingual UI** — English and 简体中文, dark/light themes.
 
 ## Screens
@@ -84,11 +90,20 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 
 ## Requirements
 
+Windows:
+
 - Windows 10/11 x64
 - [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (included
   in current Windows 10/11 images)
 - For development: Node.js 20+, pnpm 10+, Rust 1.80+, Visual Studio Build Tools with
   the **Desktop development with C++** workload
+
+macOS:
+
+- macOS 11 Big Sur or newer
+- Apple Silicon (M1/M2/M3/M4 and later); Intel Macs are not supported
+- For development: Xcode Command Line Tools, Node.js 20+, pnpm 10+, Rust 1.80+
+  (`rustup target add aarch64-apple-darwin`)
 
 No Python, Docker or separate Node backend is required at runtime.
 
@@ -100,11 +115,14 @@ No Python, Docker or separate Node backend is required at runtime.
 | AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | CPU runtime (ROCm is not bundled) |
 | Intel | UHD/Iris Xe integrated, Arc A/B discrete | CPU runtime (SYCL/Vulkan are not bundled) |
 | Other | Microsoft Basic Display Adapter, remote displays | CPU runtime |
+| Apple | M1/M2/M3/M4 (all Apple Silicon Macs) | Metal (llama.cpp Metal backend) |
 
-InferHearth enumerates every adapter via `nvidia-smi` and Windows WMI, labels each as
-integrated/discrete/unknown where possible, and classifies the host as a laptop,
+On Windows, InferHearth enumerates every adapter via `nvidia-smi` and Windows WMI, labels
+each as integrated/discrete/unknown where possible, and classifies the host as a laptop,
 desktop or mini PC. The CUDA option is only enabled for a supported NVIDIA GPU; Intel,
 AMD and integrated graphics show a clear message and use the CPU runtime.
+On macOS, InferHearth reports the Apple GPU, its Metal family and unified memory. The
+Metal option is selected by default when the Metal runtime is available.
 
 ### NVIDIA GPU support
 
@@ -134,32 +152,41 @@ no NVIDIA GPU, the driver is older than R580, or the architecture needs R620+.
 
 ## Quick start (development)
 
+Windows:
+
 ```powershell
 pnpm install
+pnpm runtime:fetch      # pinned CPU + CUDA runtime, ~840 MiB installed
+pnpm tauri dev
+```
 
-# Download the pinned runtime builds (CPU + CUDA, ~840 MiB installed)
-pnpm runtime:fetch
+macOS (Apple Silicon):
 
-# Run the desktop app with Vite HMR
+```bash
+pnpm install
+pnpm runtime:fetch:macos   # pinned macOS arm64 Metal runtime, ~30 MiB installed
 pnpm tauri dev
 ```
 
 The first launch creates:
 
 ```text
-%LOCALAPPDATA%\InferHearth\
-  models\        <- put .gguf files here
-  configs\
-  logs\
-    deployments\
-  cache\
-  database\inferhearth.db
+Windows: %LOCALAPPDATA%\InferHearth\
+macOS:   ~/Library/Application Support/InferHearth/
+  models/        <- put .gguf files here
+  configs/
+  logs/
+    deployments/
+  cache/
+  database/inferhearth.db
 ```
 
-Copy a GGUF file into `%LOCALAPPDATA%\InferHearth\models`, click **Scan models**, then
+Copy a GGUF file into the model directory shown in Settings, click **Scan models**, then
 create a deployment and press **Start**.
 
-## Build the Windows installer
+## Build the installers
+
+Windows:
 
 ```powershell
 pnpm runtime:fetch      # pinned runtime archives
@@ -174,9 +201,30 @@ Output:
 src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe
 ```
 
-The installer bundles both runtimes and the third-party license files. Model weights
-are **not** bundled. The current release build is approximately 594 MiB. A copy of the
-verified installer and its SHA-256 are placed in [`release/`](release/README.md).
+macOS (Apple Silicon):
+
+```bash
+pnpm runtime:fetch:macos
+pnpm test:rust
+pnpm build:macos
+```
+
+Output:
+
+```text
+src-tauri/target/release/bundle/dmg/InferHearth_1.0.0_aarch64.dmg
+```
+
+`pnpm build:macos` builds `InferHearth.app`, ad-hoc signs it (or uses
+`APPLE_SIGNING_IDENTITY`), and creates the DMG with `hdiutil` so it also works on
+headless/CI Macs. `tauri.macos.conf.json` provides the bundle metadata and entitlements.
+The DMG is unsigned unless
+`APPLE_SIGNING_IDENTITY` (and, for distribution, notarization credentials) are set;
+see [Runtime packaging](docs/runtime-packaging.md) for signing notes.
+
+The installers bundle the runtime and third-party license files. Model weights are
+**not** bundled. A copy of the verified Windows installer and its SHA-256 are placed in
+[`release/`](release/README.md).
 
 ## Using the API
 
@@ -227,9 +275,13 @@ src-tauri/
   src/core/                  Hardware, GGUF, model, runtime, process, deployment,
                              monitoring, chat and security managers
   src/database/              SQLite schema and queries
-  resources/runtime/llama.cpp/  Bundled CPU/CUDA runtime + manifest
+  resources/runtime/llama.cpp/  Bundled CPU/CUDA/Metal runtime + manifest
+  tauri.macos.conf.json        macOS DMG bundle config
+  Entitlements.plist           Hardened-runtime entitlements for bundled dylibs
 docs/                        Architecture, development, runtime packaging, tests
-scripts/fetch-runtime.ps1    Verified pinned runtime downloader
+scripts/fetch-runtime.ps1    Verified pinned Windows runtime downloader
+scripts/fetch-runtime-macos.sh  Verified pinned macOS arm64 runtime downloader
+scripts/build-dmg-macos.sh   Headless-safe macOS .app + DMG packager
 website/                     Official static website (landing + download)
 ```
 
@@ -237,8 +289,9 @@ website/                     Official static website (landing + download)
 
 - llama-server binds to `127.0.0.1` by default. Choosing `0.0.0.0` shows a warning.
 - API keys are generated automatically when authentication is enabled, encrypted at rest
-  with Windows DPAPI, and never included in normal deployment payloads. An explicit
-  “Copy API key” action decrypts one for the clipboard only.
+  with Windows DPAPI or the macOS Keychain-backed AES-256-GCM key, and never included in
+  normal deployment payloads. An explicit “Copy API key” action decrypts one for the
+  clipboard only.
 - All filesystem/process operations go through Rust commands; the frontend has no shell
   or raw filesystem access.
 - Large model imports use buffered streaming copies.
@@ -247,10 +300,11 @@ website/                     Official static website (landing + download)
 
 ## V1.0 limitations
 
-- Windows x64 only.
+- Windows x64 and Apple Silicon macOS only. Intel Macs are not supported.
 - llama.cpp is the only runtime.
-- GPU acceleration is CUDA-only. Intel and AMD GPUs, including integrated graphics,
-  run on the CPU runtime; Vulkan, SYCL and ROCm backends are not bundled in V1.0.
+- GPU acceleration is CUDA-only on Windows and Metal-only on macOS. Intel and AMD GPUs
+  on Windows, including integrated graphics, run on the CPU runtime; Vulkan, SYCL, ROCm
+  and CUDA on macOS are not bundled in V1.0.
 - Multiple services are supported, but the host machine's RAM/VRAM is the practical
   limit; InferHearth does not pre-flight a full VRAM budget across all services.
 - No model download marketplace, training, RAG or agents.

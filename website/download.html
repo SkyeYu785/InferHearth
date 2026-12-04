@@ -6,7 +6,7 @@
     <title>Download — InferHearth</title>
     <meta
       name="description"
-      content="Download InferHearth for Windows 10/11 x64. Free and open source, with bundled CPU and CUDA llama.cpp runtimes."
+      content="Download InferHearth for Windows 10/11 x64 and Apple Silicon macOS. Free and open source, with bundled CPU, CUDA and Metal llama.cpp runtimes."
     />
     <meta name="theme-color" content="#070b10" />
     <link rel="alternate" hreflang="en" href="download.html" />
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Download InferHearth" />
     <meta
       property="og:description"
-      content="Run local LLMs on Windows. Free, open source, no cloud."
+      content="Run local LLMs on Windows and Apple Silicon macOS. Free, open source, no cloud."
     />
     <meta property="og:image" content="assets/og.svg" />
   </head>
@@ -99,13 +99,13 @@
         </div>
         <h1>Download InferHearth</h1>
         <p>
-          Windows 10/11 x64. Free and open source. The installer bundles both the CPU and
-          CUDA 13.5 llama.cpp runtimes — NVIDIA driver R580+ for CUDA, CPU everywhere else.
-          You bring the model.
+          Windows 10/11 x64 and macOS 11+ on Apple Silicon. Free and open source. The
+          Windows installer bundles the CPU and CUDA 13.5 llama.cpp runtimes; the macOS DMG
+          bundles the arm64 Metal runtime. You bring the model.
         </p>
         <div class="os-note" id="os-note">
-          The Windows build is available now. macOS and Linux are on the roadmap — follow
-          the GitHub releases page to be notified.
+          Windows and macOS builds are available now. Linux is on the roadmap — follow the
+          GitHub releases page to be notified.
         </div>
 
         <div class="platform-grid">
@@ -135,15 +135,23 @@
           <article class="platform-card">
             <div class="platform-head">
               <h2>macOS</h2>
-              <span class="platform-badge soon">Coming soon</span>
+              <span class="platform-badge">Available</span>
             </div>
             <div class="platform-meta">
-              <span><strong>Target</strong> Apple silicon</span>
-              <span><strong>Runtime</strong> Metal</span>
-              <span><strong>Status</strong> Planned</span>
+              <span><strong>Version</strong> 1.0.0</span>
+              <span><strong>Target</strong> macOS 11+ · Apple silicon</span>
+              <span><strong>Runtime</strong> Metal + CPU</span>
+              <span><strong>Size</strong> ~17 MiB</span>
+              <span><strong>Architecture</strong> arm64</span>
             </div>
             <div class="download-actions">
-              <a class="btn btn-ghost btn-small" href="index.html#roadmap">Follow roadmap</a>
+              <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+                <svg class="icon"><use href="#i-download" /></svg>
+                Download for macOS
+              </a>
+              <a class="btn btn-ghost btn-small" data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">
+                All releases
+              </a>
             </div>
           </article>
 
@@ -167,8 +175,10 @@
       <section class="section container">
         <div class="notice reveal">
           <strong>A note on signing:</strong> community builds may not be code-signed yet, so
-          Windows SmartScreen may show a warning. Verify the SHA-256 published on the GitHub
-          release page before running the installer. Signed builds are on the roadmap.
+          Windows SmartScreen may show a warning. The macOS DMG is ad-hoc signed and not
+          notarized; use right-click → Open on first launch. Verify the SHA-256 published on
+          the GitHub release page before running either build. Signed builds are on the
+          roadmap.
         </div>
       </section>
 
@@ -184,7 +194,7 @@
         <div class="prose reveal">
           <div class="check-row">
             <strong>Release</strong>
-            <span>1.0.0 · Windows x64 · NSIS installer</span>
+            <span>1.0.0 · Windows x64 NSIS installer · macOS arm64 DMG</span>
           </div>
           <div class="check-row">
             <strong>Checksum</strong>
@@ -194,6 +204,12 @@
             <strong>PowerShell</strong>
             <div class="code-block" style="margin-top: 0">
               <span class="prompt">›</span> Get-FileHash .\InferHearth_1.0.0_x64-setup.exe -Algorithm SHA256
+            </div>
+          </div>
+          <div class="check-row">
+            <strong>macOS</strong>
+            <div class="code-block" style="margin-top: 0">
+              <span class="prompt">›</span> shasum -a 256 InferHearth_1.0.0_aarch64.dmg
             </div>
           </div>
           <div class="check-row">
@@ -211,7 +227,7 @@
         <div class="prose reveal">
           <div class="check-row">
             <strong>Operating system</strong>
-            <span>Windows 10 or Windows 11, x64.</span>
+            <span>Windows 10/11 x64, or macOS 11+ on Apple Silicon (M-series). Intel Macs are not supported.</span>
           </div>
           <div class="check-row">
             <strong>WebView2</strong>
@@ -314,8 +330,9 @@
             <summary>Does the installer include models?</summary>
             <p>
               No. Model weights are not bundled. Download a GGUF model separately, then place
-              it in <code>%LOCALAPPDATA%\InferHearth\models</code> or import it from the
-              Models screen.
+              it in <code>%LOCALAPPDATA%\InferHearth\models</code> (Windows) or
+              <code>~/Library/Application Support/InferHearth/models</code> (macOS), or
+              import it from the Models screen.
             </p>
           </details>
           <details class="faq-item reveal">
@@ -330,9 +347,9 @@
             <summary>Can I use an AMD or Intel GPU?</summary>
             <p>
               InferHearth detects AMD Radeon/Ryzen and Intel UHD/Iris/Arc adapters, but
-              V1.0 only bundles CUDA for GPU offloading. Those systems use the CPU runtime.
-              The CPU runtime is also used for integrated graphics and NVIDIA GPUs without
-              a supported driver.
+              V1.0 only bundles CUDA for GPU offloading on Windows. Those systems use the
+              CPU runtime, as do integrated graphics and NVIDIA GPUs without a supported
+              driver. On Apple Silicon, the Metal runtime uses the integrated GPU.
             </p>
           </details>
           <details class="faq-item reveal">
@@ -346,9 +363,11 @@
           <details class="faq-item reveal">
             <summary>How do I uninstall?</summary>
             <p>
-              Use Windows Settings → Apps → InferHearth → Uninstall. Your models and
-              configuration live under <code>%LOCALAPPDATA%</code> and are not removed
-              automatically; delete that folder if you want a clean slate.
+              On Windows use Settings → Apps → InferHearth → Uninstall. On macOS move
+              <code>InferHearth.app</code> to the Trash. Models and configuration live under
+              <code>%LOCALAPPDATA%</code> (Windows) or
+              <code>~/Library/Application Support/InferHearth</code> (macOS) and are not
+              removed automatically; delete that folder if you want a clean slate.
             </p>
           </details>
         </div>
@@ -392,7 +411,7 @@
         </div>
         <div class="footer-bottom">
           <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
-          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64</a></span>
+          <span>Built with Tauri 2 + llama.cpp · <a href="download.html">Windows x64 · macOS Apple Silicon</a></span>
         </div>
       </div>
     </footer>

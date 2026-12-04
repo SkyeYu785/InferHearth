@@ -231,7 +231,14 @@ pub async fn get_deployment_metrics(
             },
             system_memory_used: system.as_ref().map(|system| system.used_memory()),
             system_memory_total: system.as_ref().map(|system| system.total_memory()),
-            source: "windows+nvidia-smi".into(),
+            source: if cfg!(windows) {
+                "windows+nvidia-smi"
+            } else if cfg!(target_os = "macos") {
+                "macos+sysinfo"
+            } else {
+                "sysinfo"
+            }
+            .into(),
         }
     })
     .await

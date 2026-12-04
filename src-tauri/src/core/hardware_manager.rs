@@ -1,22 +1,34 @@
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
-use crate::models::{CudaInfo, GpuInfo, SystemInfo};
+use crate::models::{CudaInfo, GpuInfo, MetalInfo, SystemInfo};
+#[cfg(windows)]
 use std::collections::HashMap;
-use std::os::windows::process::CommandExt;
 use std::process::Command;
 use sysinfo::System;
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// CUDA 13.x applications run on R580+ drivers through CUDA minor version
 /// compatibility. R620 is the branch that ships with CUDA 13.5.
+#[cfg(windows)]
 const MIN_CUDA_DRIVER_MAJOR: u32 = 580;
+#[cfg(windows)]
 const FULL_FEATURE_CUDA_DRIVER_MAJOR: u32 = 620;
 
 /// Native SASS architectures found in the pinned b12921 CUDA 13.5
 /// `ggml-cuda.dll`. Keep this list in sync with
 /// `resources/runtime/llama.cpp/manifest.json` when upgrading llama.cpp.
+#[cfg(windows)]
 const NATIVE_CUDA_COMPUTE_CAPABILITIES: &[&str] = &["8.6", "8.9", "10.3", "12.0", "12.1"];
+
+/// Apple Silicon shares system RAM with the GPU. Keep one third in reserve for
+/// macOS and the rest of the application when estimating a Metal GPU budget.
+const APPLE_UNIFIED_MEMORY_BUDGET_NUMERATOR: u64 = 2;
+const APPLE_UNIFIED_MEMORY_BUDGET_DENOMINATOR: u64 = 3;
 
 pub fn detect_system_info() -> AppResult<SystemInfo> {
     let mut system = System::new_all()
@@ -31,7 +43,49 @@ pub fn detect_system_info() -> AppResult<SystemInfo> {
     let cpu_threads = system.cpus().len();
     let cpu_cores = System::physical_core_count().unwrap_or(cpu_threads);
     let device_type = detect_device_type();
+    let memory_total = system.total_memory();
 
+    #[cfg(windows)]
+    let (gpus, cuda, metal) = detect_windows_acceleration(memory_total);
+    #[cfg(target_os = "macos")]
+    let (gpus, cuda, metal) = detect_macos_acceleration(memory_total);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let (gpus, cuda, metal) = {
+        let _ = &mut system;
+        (Vec::new(), unsupported_cuda_info(), None)
+    };
+
+    Ok(SystemInfo {
+        os_name: System::name().unwrap_or_else(|_| platform_name().into()),
+        os_version: System::long_os_version()
+            .or_else(|_| System::os_version())
+            .unwrap_or_else(|_| "Unknown".into()),
+        architecture: std::env::consts::ARCH.to_string(),
+        device_type,
+        cpu_brand,
+        cpu_cores,
+        cpu_threads,
+        memory_total,
+        memory_available: system.available_memory(),
+        gpus,
+        cuda,
+        metal,
+        detected_at: now_rfc3339(),
+    })
+}
+
+fn platform_name() -> &'static str {
+    if cfg!(windows) {
+        "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        std::env::consts::OS
+    }
+}
+
+#[cfg(windows)]
+fn detect_windows_acceleration(_memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, Option<MetalInfo>) {
     let mut gpus = detect_nvidia_gpus();
     let (cuda_version, nvidia_smi_available) = detect_cuda_version(&gpus);
     if gpus.is_empty() || gpus.iter().all(|gpu| gpu.source != "wmi") {
@@ -93,25 +147,84 @@ pub fn detect_system_info() -> AppResult<SystemInfo> {
         warning: cuda_warning,
         error: cuda_error,
     };
-
-    Ok(SystemInfo {
-        os_name: System::name().unwrap_or_else(|_| "Windows".into()),
-        os_version: System::long_os_version()
-            .or_else(|_| System::os_version())
-            .unwrap_or_else(|_| "Unknown".into()),
-        architecture: std::env::consts::ARCH.to_string(),
-        device_type,
-        cpu_brand,
-        cpu_cores,
-        cpu_threads,
-        memory_total: system.total_memory(),
-        memory_available: system.available_memory(),
-        gpus,
-        cuda,
-        detected_at: now_rfc3339(),
-    })
+    (gpus, cuda, None)
 }
 
+#[cfg(target_os = "macos")]
+fn detect_macos_acceleration(memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, Option<MetalInfo>) {
+    let (mut gpus, gpu_cores, metal_family) = detect_apple_gpu_details(memory_total);
+    deduplicate_gpus(&mut gpus);
+    let gpu = gpus.first();
+    let device_name = gpu.map(|gpu| gpu.name.clone());
+    let available = cfg!(target_arch = "aarch64") && gpu.is_some();
+    let recommended_memory_bytes = if available {
+        Some(
+            memory_total / APPLE_UNIFIED_MEMORY_BUDGET_DENOMINATOR
+                * APPLE_UNIFIED_MEMORY_BUDGET_NUMERATOR,
+        )
+    } else {
+        None
+    };
+    let error = if !cfg!(target_arch = "aarch64") {
+        Some(
+            "InferHearth for macOS supports Apple Silicon (arm64) only. This Mac is running an Intel processor."
+                .into(),
+        )
+    } else if gpu.is_none() {
+        Some("No Metal-capable GPU was detected. Metal requires Apple Silicon.".into())
+    } else {
+        None
+    };
+    let warning = Some(
+        "Apple Silicon uses unified memory shared by the CPU and GPU. The Metal budget is an estimate; macOS may swap if the model exceeds available memory."
+            .into(),
+    );
+    let metal = MetalInfo {
+        available,
+        device_name,
+        gpu_cores,
+        metal_family,
+        unified_memory: true,
+        recommended_memory_bytes,
+        warning,
+        error,
+    };
+    (
+        gpus,
+        CudaInfo {
+            available: false,
+            driver_cuda_version: None,
+            driver_version: None,
+            minimum_driver_version: "N/A".into(),
+            driver_compatible: false,
+            device_name: None,
+            nvidia_smi_available: false,
+            warning: None,
+            error: Some(
+                "CUDA is not available on macOS. InferHearth uses llama.cpp's Metal backend for GPU acceleration on Apple Silicon."
+                    .into(),
+            ),
+        },
+        Some(metal),
+    )
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn unsupported_cuda_info() -> CudaInfo {
+    CudaInfo {
+        available: false,
+        driver_cuda_version: None,
+        driver_version: None,
+        minimum_driver_version: "N/A".into(),
+        driver_compatible: false,
+        device_name: None,
+        nvidia_smi_available: false,
+        warning: None,
+        error: Some("Unsupported platform.".into()),
+    }
+}
+
+#[cfg(windows)]
 fn nvidia_smi_candidates() -> Vec<String> {
     let mut candidates = vec!["nvidia-smi".to_string()];
     if let Some(program_files) = std::env::var_os("ProgramFiles") {
@@ -127,6 +240,7 @@ fn nvidia_smi_candidates() -> Vec<String> {
     candidates
 }
 
+#[cfg(windows)]
 fn run_nvidia_smi(args: &[&str]) -> Option<String> {
     for candidate in nvidia_smi_candidates() {
         let output = Command::new(&candidate)
@@ -142,6 +256,7 @@ fn run_nvidia_smi(args: &[&str]) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
 fn detect_nvidia_gpus() -> Vec<GpuInfo> {
     // `compute_cap` is not available on very old nvidia-smi versions; retry
     // without it so hardware detection still works there.
@@ -189,12 +304,14 @@ fn detect_nvidia_gpus() -> Vec<GpuInfo> {
         .collect()
 }
 
+#[cfg(any(windows, test))]
 fn parse_driver_major(version: &str) -> Option<u32> {
     version.trim().split('.').next()?.parse::<u32>().ok()
 }
 
 /// Unknown driver versions are allowed through; the CUDA availability check
 /// still requires `nvidia-smi`, so an unknown version is reported separately.
+#[cfg(windows)]
 fn cuda_driver_compatible(version: Option<&str>) -> bool {
     version
         .and_then(parse_driver_major)
@@ -205,6 +322,7 @@ fn cuda_driver_compatible(version: Option<&str>) -> bool {
 /// Warn when the bundled CUDA 13.5 build has no native SASS for this GPU and the
 /// installed driver is older than the R620 branch. Such GPUs rely on PTX JIT,
 /// and the CUDA 13.5 PTX ISA is only supported by R620+ drivers.
+#[cfg(windows)]
 fn cuda_architecture_warning(
     driver_major: Option<u32>,
     compute_capability: Option<&str>,
@@ -227,6 +345,7 @@ fn cuda_architecture_warning(
     ))
 }
 
+#[cfg(windows)]
 fn detect_cuda_version(gpus: &[GpuInfo]) -> (Option<String>, bool) {
     if gpus.is_empty() && run_nvidia_smi(&["--query-gpu=name", "--format=csv,noheader"]).is_none() {
         return (None, false);
@@ -244,6 +363,7 @@ fn detect_cuda_version(gpus: &[GpuInfo]) -> (Option<String>, bool) {
 }
 
 #[allow(non_snake_case)]
+#[cfg(windows)]
 #[derive(Debug, serde::Deserialize)]
 struct Win32ComputerSystem {
     #[serde(rename = "PCSystemType")]
@@ -251,12 +371,14 @@ struct Win32ComputerSystem {
 }
 
 #[allow(non_snake_case)]
+#[cfg(windows)]
 #[derive(Debug, serde::Deserialize)]
 struct Win32SystemEnclosure {
     #[serde(rename = "ChassisTypes")]
     chassis_types: Option<Vec<u16>>,
 }
 
+#[cfg(windows)]
 fn detect_device_type() -> String {
     let Ok(connection) = wmi::WMIConnection::new() else {
         return "unknown".into();
@@ -276,7 +398,19 @@ fn detect_device_type() -> String {
     .to_string()
 }
 
+#[cfg(target_os = "macos")]
+fn detect_device_type() -> String {
+    let model = run_mac_command("/usr/sbin/sysctl", &["-n", "hw.model"]).unwrap_or_default();
+    classify_mac_device(&model).to_string()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn detect_device_type() -> String {
+    "unknown".into()
+}
+
 /// Chassis types follow the SMBIOS/WMI `Win32_SystemEnclosure.ChassisTypes` list.
+#[cfg(any(windows, test))]
 fn classify_device(pc_system_type: Option<u16>, chassis_types: Option<&[u16]>) -> &'static str {
     let has_chassis = |values: &[u16]| {
         chassis_types
@@ -296,12 +430,30 @@ fn classify_device(pc_system_type: Option<u16>, chassis_types: Option<&[u16]>) -
     }
 }
 
+/// Classify a Mac from its `hw.model` identifier, for example `MacBookPro18,3`.
+fn classify_mac_device(model: &str) -> &'static str {
+    let model = model.trim().to_ascii_lowercase();
+    if model.starts_with("macbook") {
+        "laptop"
+    } else if model.starts_with("macmini") {
+        "mini_pc"
+    } else if model.starts_with("macpro")
+        || model.starts_with("macstudio")
+        || model.starts_with("imac")
+    {
+        "desktop"
+    } else {
+        "unknown"
+    }
+}
+
 /// Best-effort classification from the adapter name. Windows does not expose a
 /// reliable integrated/discrete flag, so this is used only for display and hints.
 fn classify_adapter(vendor: &str, name: &str) -> &'static str {
     let lower = name.to_ascii_lowercase();
     match vendor {
         "NVIDIA" => "discrete",
+        "Apple" => "integrated",
         "Intel" => {
             if lower.contains("data center")
                 || (lower.contains("iris") && lower.contains("max"))
@@ -353,6 +505,7 @@ fn intel_arc_model_is_discrete(lower: &str) -> bool {
 }
 
 #[allow(non_snake_case)]
+#[cfg(windows)]
 #[derive(Debug, serde::Deserialize)]
 struct Win32VideoController {
     #[serde(rename = "Name")]
@@ -365,6 +518,7 @@ struct Win32VideoController {
     pnp_device_id: Option<String>,
 }
 
+#[cfg(windows)]
 fn detect_wmi_gpus() -> Vec<GpuInfo> {
     let result = (|| -> Result<Vec<GpuInfo>, String> {
         let connection = wmi::WMIConnection::new().map_err(|err| err.to_string())?;
@@ -421,6 +575,107 @@ fn detect_wmi_gpus() -> Vec<GpuInfo> {
     result.unwrap_or_default()
 }
 
+#[cfg(target_os = "macos")]
+#[derive(Debug, serde::Deserialize)]
+struct SpDisplaysResponse {
+    #[serde(default, rename = "SPDisplaysDataType")]
+    displays: Vec<SpDisplay>,
+}
+
+#[cfg(target_os = "macos")]
+#[derive(Debug, serde::Deserialize)]
+struct SpDisplay {
+    #[serde(default, rename = "_name")]
+    name: Option<String>,
+    #[serde(default, rename = "sppci_model")]
+    model: Option<String>,
+    #[serde(default, rename = "sppci_cores")]
+    cores: Option<String>,
+    #[serde(default, rename = "spdisplays_mtlgpufamilysupport")]
+    metal_family: Option<String>,
+    #[serde(default, rename = "spdisplays_vendor")]
+    vendor: Option<String>,
+    #[serde(default, rename = "sppci_device_type")]
+    device_type: Option<String>,
+}
+
+#[cfg(target_os = "macos")]
+fn run_mac_command(program: &str, args: &[&str]) -> Option<String> {
+    let output = Command::new(program).args(args).output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+#[cfg(target_os = "macos")]
+fn detect_apple_gpu_details(memory_total: u64) -> (Vec<GpuInfo>, Option<u32>, Option<String>) {
+    let Some(output) = run_mac_command(
+        "/usr/sbin/system_profiler",
+        &["SPDisplaysDataType", "-json"],
+    ) else {
+        return (Vec::new(), None, None);
+    };
+    let Ok(response) = serde_json::from_str::<SpDisplaysResponse>(&output) else {
+        return (Vec::new(), None, None);
+    };
+    let mut gpu_cores = None;
+    let mut metal_family = None;
+    let mut gpus = Vec::new();
+    for display in response.displays {
+        if !display
+            .device_type
+            .as_deref()
+            .map(|value| value.eq_ignore_ascii_case("spdisplays_gpu"))
+            .unwrap_or(true)
+        {
+            continue;
+        }
+        if gpu_cores.is_none() {
+            gpu_cores = display
+                .cores
+                .as_deref()
+                .and_then(|value| value.trim().parse::<u32>().ok());
+        }
+        if metal_family.is_none() {
+            metal_family = display
+                .metal_family
+                .as_deref()
+                .map(|value| value.trim())
+                .filter(|value| !value.is_empty())
+                .map(|value| value.trim_start_matches("spdisplays_").replace('_', " "));
+        }
+        let name = match display.model.or(display.name) {
+            Some(name) if !name.trim().is_empty() => name,
+            _ => continue,
+        };
+        let vendor = display
+            .vendor
+            .as_deref()
+            .map(|value| value.trim_start_matches("sppci_vendor_"))
+            .unwrap_or("Apple");
+        let vendor = if vendor.eq_ignore_ascii_case("apple") {
+            "Apple"
+        } else {
+            vendor
+        };
+        gpus.push(GpuInfo {
+            name: name.clone(),
+            vendor: vendor.to_string(),
+            // Apple Silicon uses unified memory; report system memory as the
+            // addressable GPU budget and never invent a separate VRAM value.
+            vram_total: Some(memory_total),
+            vram_used: None,
+            driver_version: Some(System::os_version().unwrap_or_else(|_| "Unknown".to_string())),
+            adapter_type: classify_adapter(vendor, &name).to_string(),
+            compute_capability: None,
+            utilization: None,
+            source: "system_profiler".into(),
+        });
+    }
+    (gpus, gpu_cores, metal_family)
+}
+
 fn deduplicate_gpus(gpus: &mut Vec<GpuInfo>) {
     let mut seen = std::collections::HashSet::new();
     gpus.retain(|gpu| {
@@ -441,6 +696,7 @@ pub struct GpuSnapshot {
     pub memory_total: Option<u64>,
 }
 
+#[cfg(windows)]
 pub fn gpu_snapshot() -> Option<GpuSnapshot> {
     let output = run_nvidia_smi(&[
         "--query-gpu=name,utilization.gpu,memory.used,memory.total",
@@ -465,8 +721,16 @@ pub fn gpu_snapshot() -> Option<GpuSnapshot> {
     })
 }
 
+/// macOS does not expose per-process GPU utilization to unprivileged apps.
+/// Return no snapshot rather than fabricating metrics.
+#[cfg(not(windows))]
+pub fn gpu_snapshot() -> Option<GpuSnapshot> {
+    None
+}
+
 /// Per-process VRAM usage, keyed by Windows PID. nvidia-smi exposes used memory per
 /// compute process; GPU utilization itself remains device-wide.
+#[cfg(windows)]
 pub fn gpu_process_memory_map() -> HashMap<u32, u64> {
     let mut map = HashMap::new();
     for field in ["used_memory", "used_gpu_memory"] {
@@ -492,6 +756,13 @@ pub fn gpu_process_memory_map() -> HashMap<u32, u64> {
         }
     }
     map
+}
+
+/// Apple Silicon unified memory cannot be attributed to a single process through
+/// public APIs, so the map is empty. The monitor still reports CPU and RAM.
+#[cfg(not(windows))]
+pub fn gpu_process_memory_map() -> std::collections::HashMap<u32, u64> {
+    std::collections::HashMap::new()
 }
 
 #[cfg(test)]
@@ -528,6 +799,7 @@ mod tests {
         assert_eq!(parse_driver_major("unknown"), None);
     }
 
+    #[cfg(windows)]
     #[test]
     fn enforces_r580_driver_minimum() {
         assert!(cuda_driver_compatible(Some("580.196.07")));
@@ -536,6 +808,7 @@ mod tests {
         assert!(cuda_driver_compatible(None));
     }
 
+    #[cfg(windows)]
     #[test]
     fn accepts_r580_minor_version_compatibility() {
         let warning = cuda_architecture_warning(Some(580), Some("8.9"));
@@ -544,6 +817,7 @@ mod tests {
         assert!(warning.is_none());
     }
 
+    #[cfg(windows)]
     #[test]
     fn warns_for_ptx_only_architectures_before_r620() {
         assert!(cuda_architecture_warning(Some(580), Some("7.5")).is_some());
@@ -558,6 +832,17 @@ mod tests {
         assert_eq!(classify_device(Some(1), Some(&[35])), "mini_pc");
         assert_eq!(classify_device(None, Some(&[9])), "laptop");
         assert_eq!(classify_device(None, None), "unknown");
+    }
+
+    #[test]
+    fn classifies_mac_hardware_models() {
+        assert_eq!(classify_mac_device("MacBookPro18,3"), "laptop");
+        assert_eq!(classify_mac_device("MacBookAir10,1"), "laptop");
+        assert_eq!(classify_mac_device("Macmini9,1"), "mini_pc");
+        assert_eq!(classify_mac_device("MacStudio1,1"), "desktop");
+        assert_eq!(classify_mac_device("MacPro7,1"), "desktop");
+        assert_eq!(classify_mac_device("iMac21,1"), "desktop");
+        assert_eq!(classify_mac_device("VirtualMac2,1"), "unknown");
     }
 
     #[test]
@@ -590,5 +875,20 @@ mod tests {
             classify_adapter("Unknown", "Microsoft Basic Display Adapter"),
             "unknown"
         );
+        assert_eq!(classify_adapter("Apple", "Apple M1 Pro"), "integrated");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn detects_apple_silicon_metal() {
+        let info = detect_system_info().expect("hardware detection");
+        let metal = info.metal.expect("macOS system info must include Metal");
+        if cfg!(target_arch = "aarch64") {
+            assert!(metal.available);
+            assert!(metal.unified_memory);
+            assert!(metal.device_name.is_some());
+        }
+        assert!(!info.cuda.available);
+        assert!(!info.gpus.is_empty());
     }
 }

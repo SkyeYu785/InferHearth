@@ -1,8 +1,30 @@
 # GPU and Driver Compatibility
 
-InferHearth bundles a fixed llama.cpp **b12921** runtime. The CUDA build is compiled
-with **CUDA 13.5** and ships the matching CUDA runtime DLLs. This page records which
-GPUs and drivers can use GPU acceleration.
+InferHearth bundles a fixed llama.cpp **b12921** runtime. On Windows, the CUDA build is
+compiled with **CUDA 13.5** and ships the matching CUDA runtime DLLs. On macOS, the
+Apple Silicon build uses **Metal**. This page records which GPU and driver combinations
+work.
+
+## macOS / Apple Silicon
+
+| Hardware | Backend | Notes |
+| --- | --- | --- |
+| M1, M1 Pro/Max/Ultra | Metal | Supported |
+| M2 family | Metal | Supported |
+| M3 family | Metal | Supported |
+| M4 family | Metal | Supported |
+| Intel Mac | — | Not supported |
+
+- The app and runtime are arm64-only; an x64 build fails to compile by design.
+- Metal shaders are compiled at runtime by ggml-metal (hence the `allow-jit`
+  entitlement). The first model load may take a little longer while the shader library
+  is built.
+- Apple Silicon uses unified memory. The app reports system RAM as the GPU memory pool
+  and deliberately does not report a fabricated per-process VRAM figure.
+- `-ngl 0` runs the same universal build on the CPU. `-ngl auto` (or a number) uses
+  Metal.
+- GPU utilization and per-process GPU memory are not exposed by public macOS APIs;
+  InferHearth shows them as **N/A**.
 
 ## Accelerator support at a glance
 
@@ -12,15 +34,18 @@ GPUs and drivers can use GPU acceleration.
 | AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | **CPU only** | ROCm is not bundled |
 | Intel | UHD/Iris Xe integrated graphics, Arc A/B discrete | **CPU only** | SYCL/Vulkan are not bundled |
 | Other / virtual | Microsoft Basic Display Adapter, remote display drivers | **CPU only** | Filtered out of the GPU list |
+| Apple | M1/M2/M3/M4 Apple Silicon | **Metal** | macOS only; unified memory |
 
 The CPU runtime works on any Windows x64 CPU. It is the correct choice for Intel,
 AMD, integrated graphics, Pascal/Maxwell NVIDIA GPUs and NVIDIA systems with an
-unsupported driver. V1.0 does not bundle Vulkan, ROCm, SYCL or Apple Metal backends.
+unsupported driver. V1.0 does not bundle Vulkan, ROCm, SYCL or CUDA on macOS; Metal is
+the only GPU backend on macOS.
 
 ## Machine types
 
 InferHearth classifies the host as a **laptop**, **desktop**, **mini PC** or
-**unknown** from the Windows computer-system and chassis information. The class is
+**unknown** from Windows WMI chassis information, or from the Mac model identifier
+(`MacBook*`, `Macmini*`, `MacStudio*`, `MacPro*`, `iMac*`) on macOS. The class is
 shown on the Overview hardware card and is informational only:
 
 - **Laptop** — usually one integrated GPU plus an optional NVIDIA Optimus dGPU. CUDA
