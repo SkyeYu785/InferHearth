@@ -2,18 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
-  ArrowLeftRight,
   ChevronRight,
   Cpu,
   FolderCog,
   FolderOpen,
   HardDrive,
-  Monitor,
-  Moon,
   RefreshCw,
   Settings2,
   ShieldCheck,
-  Sun,
   Zap,
 } from "lucide-react";
 import type { RuntimeType } from "@/types";
@@ -303,37 +299,20 @@ export default function SettingsPage() {
               </Field>
 
               <Field label={t("settings.theme")}>
-                <button
-                  type="button"
-                  title={t("settings.themeSwitch")}
-                  aria-label={t("settings.themeSwitch")}
-                  onClick={() => {
-                    const next =
-                      theme === "system" ? "dark" : theme === "dark" ? "light" : "system";
-                    void setTheme(next).catch((err) =>
-                      toast.error(t("errors.saveFailed"), normalizeError(err).message),
+                <Select
+                  aria-label={t("settings.theme")}
+                  value={theme}
+                  onChange={(event) => {
+                    void setTheme(event.target.value as "system" | "dark" | "light").catch(
+                      (err) =>
+                        toast.error(t("errors.saveFailed"), normalizeError(err).message),
                     );
                   }}
-                  className="flex h-9.5 w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 text-sm text-foreground shadow-inner outline-none transition-colors hover:border-border-bright focus-visible:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/15"
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    {theme === "system" ? (
-                      <Monitor className="size-3.5 shrink-0 text-subtle" />
-                    ) : theme === "dark" ? (
-                      <Moon className="size-3.5 shrink-0 text-subtle" />
-                    ) : (
-                      <Sun className="size-3.5 shrink-0 text-subtle" />
-                    )}
-                    <span className="truncate">
-                      {theme === "system"
-                        ? t("settings.themeSystem")
-                        : theme === "dark"
-                          ? t("settings.themeDark")
-                          : t("settings.themeLight")}
-                    </span>
-                  </span>
-                  <ArrowLeftRight className="size-3.5 shrink-0 text-subtle" />
-                </button>
+                  <option value="system">{t("settings.themeSystem")}</option>
+                  <option value="dark">{t("settings.themeDark")}</option>
+                  <option value="light">{t("settings.themeLight")}</option>
+                </Select>
               </Field>
 
               <Field label={t("settings.closeBehavior")}>
