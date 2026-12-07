@@ -9,7 +9,7 @@ use crate::models::{
 };
 use crate::state::AppState;
 use std::time::Duration;
-use sysinfo::{Pid, System};
+use sysinfo::{CpuRefreshKind, Pid, ProcessesToUpdate, RefreshKind, System};
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
@@ -193,15 +193,30 @@ pub async fn get_deployment_metrics(
     let started = process.started_at;
     let deployment_id_for_task = deployment_id.clone();
     let metrics = tokio::task::spawn_blocking(move || {
-        let mut system = System::new_all().ok();
+        let sys_pid = Pid::from_u32(pid);
+        let mut system = System::new_with_specifics(
+            RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()),
+        )
+        .ok();
         if let Some(system) = system.as_mut() {
-            system.refresh_all();
-            std::thread::sleep(Duration::from_millis(250));
-            system.refresh_all();
+            // CPU percentages are deltas. The first refresh only records the process CPU time,
+            // the next establishes the baseline and the one after it produces the actual value.
+            let pids = [sys_pid];
+            system.refresh_processes(ProcessesToUpdate::Some(&pids), true);
+            let interval = sysinfo::MINIMUM_CPU_UPDATE_INTERVAL + Duration::from_millis(50);
+            std::thread::sleep(interval);
+            system.refresh_processes(ProcessesToUpdate::Some(&pids), true);
+            std::thread::sleep(interval);
+            system.refresh_processes(ProcessesToUpdate::Some(&pids), true);
+            system.refresh_memory();
         }
-        let process = system
+        let process = system.as_ref().and_then(|system| system.process(sys_pid));
+        // sysinfo reports process CPU per logical core (100% = one core); normalize to a
+        // 0–100% share of the whole system.
+        let cpu_count = system
             .as_ref()
-            .and_then(|system| system.process(Pid::from_u32(pid)));
+            .map(|system| system.cpus().len().max(1))
+            .unwrap_or(1) as f32;
         let gpu = gpu_snapshot();
         let gpu_process_memory = gpu_process_memory_map();
         let process_vram = gpu_process_memory.get(&pid).copied();
@@ -210,7 +225,8 @@ pub async fn get_deployment_metrics(
             deployment_id: deployment_id_for_task,
             timestamp: now_rfc3339(),
             pid: Some(pid),
-            cpu_percent: process.map(|process| process.cpu_usage()),
+            cpu_percent: process
+                .map(|process| (process.cpu_usage() / cpu_count).clamp(0.0, 100.0)),
             memory_bytes: process.map(|process| process.memory()),
             uptime_seconds: Some(
                 chrono::Utc::now()

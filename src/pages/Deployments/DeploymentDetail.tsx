@@ -12,7 +12,6 @@ import {
   HardDrive,
   HeartPulse,
   KeyRound,
-  Layers3,
   ListFilter,
   MemoryStick,
   MessageSquare,
@@ -78,36 +77,39 @@ function StatTile({
   value: string;
   hint?: string;
   progress?: number;
-  tone?: "accent" | "info" | "success" | "warning";
+  tone?: "accent" | "info" | "success" | "warning" | "danger";
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-surface-1/50 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-wide text-subtle">
-          <Icon className="size-3 shrink-0" />
-          {label}
-        </span>
-        <span className="min-w-0 truncate text-right text-[11px] text-subtle" title={hint}>
-          {hint}
-        </span>
-      </div>
-      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight text-foreground" title={value}>
+    <div className="flex min-w-0 flex-col rounded-lg border border-border bg-surface-1/50 p-3">
+      <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-subtle">
+        <Icon className="size-3 shrink-0" />
+        {label}
+      </span>
+      <p className="mt-1.5 break-words text-lg font-semibold tracking-tight text-foreground tabular-nums">
         {value}
       </p>
+      {hint ? (
+        <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
       {progress !== undefined ? (
-        <Progress
-          className="mt-2"
-          value={progress}
-          indicatorClassName={
-            tone === "info"
-              ? "bg-info"
-              : tone === "success"
-                ? "bg-success"
-                : tone === "warning"
-                  ? "bg-warning"
-                  : undefined
-          }
-        />
+        <div className={hint ? "mt-auto pt-2.5" : "mt-auto pt-2"}>
+          <Progress
+            value={progress}
+            indicatorClassName={
+              tone === "info"
+                ? "bg-info"
+                : tone === "success"
+                  ? "bg-success"
+                  : tone === "warning"
+                    ? "bg-warning"
+                    : tone === "danger"
+                      ? "bg-danger"
+                      : undefined
+            }
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -178,13 +180,15 @@ export default function DeploymentDetailPage() {
 
   useEffect(() => {
     if (!id || deployment?.status !== "running") return;
-    const timer = window.setInterval(() => {
+    const refreshMetrics = () => {
       void getDeploymentMetrics(id)
         .then((value) => {
           if (value) useAppStore.getState().setMetrics(value);
         })
         .catch(() => undefined);
-    }, 5000);
+    };
+    refreshMetrics();
+    const timer = window.setInterval(refreshMetrics, 5000);
     return () => window.clearInterval(timer);
   }, [id, deployment?.status]);
 
@@ -296,7 +300,13 @@ export default function DeploymentDetailPage() {
     deployment.status === "stopping";
   const running = deployment.status === "running";
   const cpu = metric?.cpuPercent;
-  const memory = metric?.memoryBytes;
+  const instanceMemory = metric?.memoryBytes;
+  const systemMemoryUsed = metric?.systemMemoryUsed;
+  const systemMemoryTotal = metric?.systemMemoryTotal;
+  const systemMemoryPercent = percentOf(systemMemoryUsed, systemMemoryTotal);
+  const instanceMemoryShare = percentOf(instanceMemory, systemMemoryTotal);
+  const systemMemoryTone =
+    systemMemoryPercent >= 95 ? "danger" : systemMemoryPercent >= 80 ? "warning" : "accent";
   const gpuUtil = metric?.gpuUtilization;
   const vramUsed = metric?.gpuMemoryUsed;
   const vramTotal = metric?.gpuMemoryTotal;
@@ -488,23 +498,26 @@ export default function DeploymentDetailPage() {
               <DeploymentStatusBadge status={deployment.status} />
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
                 <StatTile
                   icon={Cpu}
                   label="CPU"
                   value={formatPercent(cpu)}
+                  hint={cpu !== null && cpu !== undefined ? t("overview.cpuTotalShare") : undefined}
                   progress={cpu !== null && cpu !== undefined ? Math.min(100, cpu) : undefined}
                 />
                 <StatTile
                   icon={MemoryStick}
-                  label={t("overview.memory")}
-                  value={formatBytes(memory)}
+                  label={t("overview.instanceMemory")}
+                  value={formatBytes(instanceMemory)}
                   hint={
-                    metric?.systemMemoryTotal
-                      ? formatBytes(metric.systemMemoryTotal)
+                    systemMemoryTotal
+                      ? t("overview.memoryShare", {
+                          percent: formatPercent(instanceMemoryShare),
+                        })
                       : undefined
                   }
-                  progress={percentOf(memory, metric?.systemMemoryTotal)}
+                  progress={systemMemoryTotal ? instanceMemoryShare : undefined}
                   tone="info"
                 />
                 <StatTile
@@ -533,7 +546,29 @@ export default function DeploymentDetailPage() {
                   tone="warning"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+                <StatTile
+                  icon={MemoryStick}
+                  label={t("overview.memory")}
+                  value={
+                    systemMemoryTotal && systemMemoryUsed != null
+                      ? `${formatBytes(systemMemoryUsed)} / ${formatBytes(systemMemoryTotal)}`
+                      : t("common.na")
+                  }
+                  hint={
+                    systemMemoryTotal && systemMemoryUsed != null
+                      ? t("overview.memoryFree", {
+                          free: formatBytes(Math.max(0, systemMemoryTotal - systemMemoryUsed)),
+                        })
+                      : undefined
+                  }
+                  progress={
+                    systemMemoryTotal && systemMemoryUsed != null
+                      ? systemMemoryPercent
+                      : undefined
+                  }
+                  tone={systemMemoryTone}
+                />
                 <StatTile
                   icon={HeartPulse}
                   label={t("deployments.uptime")}
@@ -546,11 +581,6 @@ export default function DeploymentDetailPage() {
                   label={t("deployments.pid")}
                   value={deployment.pid ? String(deployment.pid) : "—"}
                   hint={deployment.exitCode != null ? `${t("deployments.exitCode")} ${deployment.exitCode}` : undefined}
-                />
-                <StatTile
-                  icon={Layers3}
-                  label={t("deployments.context")}
-                  value={serverContext.toLocaleString()}
                 />
                 <StatTile
                   icon={HeartPulse}

@@ -2,28 +2,53 @@ use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot};
 use crate::core::process_manager::ProcessManager;
 use crate::database::now_rfc3339;
 use crate::models::DeploymentMetrics;
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
-use sysinfo::{Pid, ProcessesToUpdate, System};
+use sysinfo::{CpuRefreshKind, Pid, ProcessesToUpdate, RefreshKind, System};
 use tauri::{AppHandle, Emitter};
 
 pub fn start(app: AppHandle, processes: Arc<ProcessManager>) {
     tauri::async_runtime::spawn(async move {
-        let Ok(mut system) = System::new() else {
+        // Process CPU usage is scaled by the CPU count, so the CPU list must be loaded even
+        // though this manager only refreshes specific processes.
+        let Ok(mut system) = System::new_with_specifics(
+            RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()),
+        ) else {
             return;
         };
         system.refresh_memory();
+        let mut warmed: HashSet<u32> = HashSet::new();
         loop {
             let active = processes.active_pids();
             if active.is_empty() {
+                warmed.clear();
                 tokio::time::sleep(Duration::from_secs(2)).await;
                 continue;
             }
+            let active_pids: HashSet<u32> = active.iter().map(|(_, pid, _)| *pid).collect();
+            warmed.retain(|pid| active_pids.contains(pid));
             let pids: Vec<Pid> = active
                 .iter()
                 .map(|(_, pid, _)| Pid::from_u32(*pid))
                 .collect();
             system.refresh_processes(ProcessesToUpdate::Some(&pids), true);
+            // A newly observed process needs two more samples before `cpu_usage` is meaningful:
+            // the first only records the baseline, and the second produces the actual delta.
+            let new_pids: Vec<Pid> = active_pids
+                .iter()
+                .filter(|pid| !warmed.contains(pid))
+                .map(|pid| Pid::from_u32(*pid))
+                .collect();
+            if !new_pids.is_empty() {
+                let interval =
+                    sysinfo::MINIMUM_CPU_UPDATE_INTERVAL + Duration::from_millis(50);
+                tokio::time::sleep(interval).await;
+                system.refresh_processes(ProcessesToUpdate::Some(&new_pids), true);
+                tokio::time::sleep(interval).await;
+                system.refresh_processes(ProcessesToUpdate::Some(&new_pids), true);
+                warmed.extend(new_pids.iter().map(|pid| pid.as_u32()));
+            }
             system.refresh_memory();
             let gpu = tokio::task::spawn_blocking(gpu_snapshot)
                 .await
@@ -34,6 +59,9 @@ pub fn start(app: AppHandle, processes: Arc<ProcessManager>) {
                 .unwrap_or_default();
             let total_memory = system.total_memory();
             let used_memory = system.used_memory();
+            // sysinfo reports process CPU per logical core (100% = one core), so a busy
+            // llama-server can exceed 100%. Normalize to a 0–100% share of the whole system.
+            let cpu_count = system.cpus().len().max(1) as f32;
             for (deployment_id, pid, started) in active {
                 let process = system.process(Pid::from_u32(pid));
                 let process_vram = gpu_process_memory.get(&pid).copied();
@@ -42,7 +70,8 @@ pub fn start(app: AppHandle, processes: Arc<ProcessManager>) {
                     deployment_id,
                     timestamp: now_rfc3339(),
                     pid: Some(pid),
-                    cpu_percent: process.map(|process| process.cpu_usage()),
+                    cpu_percent: process
+                        .map(|process| (process.cpu_usage() / cpu_count).clamp(0.0, 100.0)),
                     memory_bytes: process.map(|process| process.memory()),
                     uptime_seconds: Some(
                         chrono::Utc::now()

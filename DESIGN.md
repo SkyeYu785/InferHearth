@@ -429,6 +429,8 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Dates and times use `formatDateTime` / `formatTime`; do not invent formats.
 - Model size and library size use the same unit style. VRAM uses "used of total" and a separate "free" line.
 - Live metrics use `tabular-nums`.
+- Metrics that share a name must state their scope. Instance memory is the service process (RSS); system memory is host used/total. Never pair one scope's usage with another scope's total in the same value/progress bar.
+- Metric tiles stack label, value, and hint vertically. Let the hint wrap; do not truncate scope, device, or timestamp details.
 
 ### Internationalization
 
