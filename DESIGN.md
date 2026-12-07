@@ -65,11 +65,12 @@ Every fact gets a single home:
 
 | Fact | Home |
 | --- | --- |
-| Runtime build + readiness | Sidebar runtime block |
+| Runtime build + readiness | Settings → llama.cpp Runtime card |
 | Running services | Top bar service chip (global) + Overview services card (detail) |
 | Hardware / VRAM | Overview hardware card and deployment metrics |
 | Token usage | Deployment card summary + deployment overview tiles (current run) |
 | Model inventory | Models page |
+| App version | Sidebar footer |
 
 Do not repeat the same fact in the top bar, sidebar, page header, hero, and a card on the same screen.
 
@@ -242,7 +243,7 @@ Model library (4 recent models + View all)
 ```
 
 - No marketing hero on Overview. The product name and runtime live in the shell.
-- Runtime readiness has one home (sidebar); Overview only shows a warning when it is unavailable.
+- Runtime readiness has one home (Settings); Overview only shows a warning when it is unavailable.
 - Services use a full-width row layout so the card scales past three services.
 
 ### 3.4 Card rules

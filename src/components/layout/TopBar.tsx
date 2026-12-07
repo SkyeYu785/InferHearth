@@ -9,7 +9,6 @@ const titles: Record<string, TranslationKey> = {
   "/models": "models.title",
   "/deployments": "deployments.title",
   "/settings": "settings.title",
-  "/about": "about.title",
 };
 
 export function TopBar() {

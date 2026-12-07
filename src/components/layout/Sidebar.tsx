@@ -1,8 +1,6 @@
-import { Link, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   Boxes,
-  Cpu,
-  Info,
   LayoutDashboard,
   Rocket,
   Settings,
@@ -11,7 +9,6 @@ import logoUrl from "@/assets/logo.svg";
 import { useAppStore } from "@/app/store/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
 import { cn } from "@/utils/cn";
-import { activeRuntimeBuild, platformLabel } from "@/utils/runtime";
 import type { TranslationKey } from "@/i18n";
 
 const mainNav: Array<{ to: string; label: TranslationKey; icon: typeof LayoutDashboard }> = [
@@ -22,7 +19,6 @@ const mainNav: Array<{ to: string; label: TranslationKey; icon: typeof LayoutDas
 
 const systemNav: Array<{ to: string; label: TranslationKey; icon: typeof Settings }> = [
   { to: "/settings", label: "nav.settings", icon: Settings },
-  { to: "/about", label: "nav.about", icon: Info },
 ];
 
 function NavItem({
@@ -71,11 +67,7 @@ function NavItem({
 
 export function Sidebar() {
   const { t } = useI18n();
-  const runtime = useAppStore((state) => state.runtime);
-  const hardware = useAppStore((state) => state.hardware);
   const appInfo = useAppStore((state) => state.appInfo);
-  const runtimeBuild = activeRuntimeBuild(runtime, hardware);
-  const runtimeReady = Boolean(runtimeBuild?.available);
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-background-elevated/55 backdrop-blur-xl">
@@ -117,39 +109,11 @@ export function Sidebar() {
         </div>
       </nav>
 
-      <div className="p-3">
-        <Link
-          to="/settings"
-          className="block rounded-xl border border-border bg-surface-1/70 p-3.5 transition-colors hover:border-border-strong"
-        >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t("sidebar.localRuntime")}
-            </span>
-            <span
-              className={cn(
-                "flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide",
-                runtimeReady ? "text-success" : "text-warning",
-              )}
-            >
-              <span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />
-              {runtimeReady ? t("settings.available") : t("settings.unavailable")}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <Cpu className="size-3.5 text-subtle" />
-            <span className="font-medium text-foreground">
-              {runtimeBuild?.displayName ?? "llama.cpp"}
-            </span>
-            <span className="truncate text-subtle">
-              {runtime?.pinnedVersion ?? ""}
-            </span>
-          </div>
-        </Link>
-        <div className="px-2 pt-3 text-center text-[11px] tracking-wide text-subtle">
-          {t("sidebar.version", { version: appInfo?.version ?? "1.0.0" })}
-          {platformLabel(appInfo?.platform) ? ` · ${platformLabel(appInfo?.platform)}` : ""}
-        </div>
+      <div className="px-3 py-4 text-center text-[11px] tracking-wide text-subtle">
+        {t("sidebar.version", {
+          version: appInfo?.version ?? "1.0.0",
+          date: __BUILD_DATE__,
+        })}
       </div>
     </aside>
   );

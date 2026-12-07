@@ -90,7 +90,6 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 | Deployments | Create/start/stop/restart chat, embedding and rerank services |
 | Deployment detail | Live status, metrics, API endpoint, chat or API test panel, logs |
 | Settings | Model directory, runtime validation, service defaults, language/theme |
-| About | Version, runtime provenance, licenses |
 
 ## Requirements
 
@@ -271,7 +270,7 @@ If API-key authentication is enabled, add:
 src/                         React 19 + TypeScript UI
   app/                       Router and Zustand stores
   components/                Layout, common UI, model/deployment components
-  pages/                     Overview, Models, Deployments, Settings, About
+  pages/                     Overview, Models, Deployments, Settings
   services/                  Typed Tauri command wrappers
   i18n/                      English/Chinese dictionaries
 src-tauri/

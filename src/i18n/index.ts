@@ -6,11 +6,9 @@ const en = {
   "nav.models": "Models",
   "nav.deployments": "Deployments",
   "nav.settings": "Settings",
-  "nav.about": "About",
   "nav.system": "System",
 
-  "sidebar.localRuntime": "Local runtime",
-  "sidebar.version": "Version {version}",
+  "sidebar.version": "v{version} by {date}",
 
   "topbar.servicesRunning": "{count} services running",
   "topbar.idle": "Idle",
@@ -374,20 +372,6 @@ const en = {
   "settings.dirChanged": "Model directory updated",
   "settings.browseDir": "Select model directory",
 
-  "about.title": "About",
-  "about.description":
-    "InferHearth is an open-source desktop platform for running local GGUF models with llama.cpp on Windows — no terminal required.",
-  "about.descriptionMac":
-    "InferHearth is an open-source desktop platform for running local GGUF models with llama.cpp on Apple Silicon Macs — no terminal required.",
-  "about.platform": "Platform",
-  "about.tauri": "Tauri",
-  "about.runtime": "Runtime",
-  "about.project": "Open-source project",
-  "about.copyLink": "Copy project link",
-  "about.modelDisclaimer":
-    "InferHearth does not ship model weights. You are responsible for the models you download and their licenses.",
-  "about.runtimeVersion": "llama.cpp {version}",
-
   "errors.loadFailed": "Failed to load data",
   "errors.scanFailed": "Model scan failed",
   "errors.importFailed": "Model import failed",
@@ -444,11 +428,9 @@ const zh: Record<Keys, string> = {
   "nav.models": "模型管理",
   "nav.deployments": "推理服务",
   "nav.settings": "系统设置",
-  "nav.about": "关于",
   "nav.system": "系统",
 
-  "sidebar.localRuntime": "本地运行时",
-  "sidebar.version": "版本 {version}",
+  "sidebar.version": "v{version} 构建于 {date}",
 
   "topbar.servicesRunning": "{count} 个运行实例",
   "topbar.idle": "空闲",
@@ -797,19 +779,6 @@ const zh: Record<Keys, string> = {
   "settings.refreshRuntime": "重新检查运行时",
   "settings.dirChanged": "模型目录已更新",
   "settings.browseDir": "选择模型目录",
-
-  "about.title": "关于",
-  "about.description":
-    "炉边是一个开源桌面平台，让 Windows 用户无需命令行即可用 llama.cpp 运行本地 GGUF 模型。",
-  "about.descriptionMac":
-    "炉边是一个开源桌面平台，让 Apple Silicon Mac 用户无需命令行即可用 llama.cpp 运行本地 GGUF 模型。",
-  "about.platform": "平台",
-  "about.tauri": "Tauri",
-  "about.runtime": "运行时",
-  "about.project": "开源项目",
-  "about.copyLink": "复制项目链接",
-  "about.modelDisclaimer": "炉边不分发模型权重，请自行确认所下载模型的许可证。",
-  "about.runtimeVersion": "llama.cpp {version}",
 
   "errors.loadFailed": "数据加载失败",
   "errors.scanFailed": "模型扫描失败",
