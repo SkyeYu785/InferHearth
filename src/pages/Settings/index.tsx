@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
+  ArrowLeftRight,
   ChevronRight,
   Cpu,
   FolderCog,
   FolderOpen,
   HardDrive,
+  Monitor,
   Moon,
   RefreshCw,
   Settings2,
@@ -194,29 +196,7 @@ export default function SettingsPage() {
       <PageHeader title={t("settings.title")} description={t("settings.subtitle")} />
 
       <Card>
-        <CardHeader>
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Settings2 className="size-4 text-accent" />
-              {t("settings.application")}
-            </CardTitle>
-            <CardDescription>{t("settings.applicationSubtitle")}</CardDescription>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="shrink-0"
-            onClick={() =>
-              openDataDirectory("data").catch((err) =>
-                toast.error(t("errors.actionFailed"), normalizeError(err).message),
-              )
-            }
-          >
-            <FolderOpen className="size-3.5" />
-            {t("settings.openData")}
-          </Button>
-        </CardHeader>
-        <CardContent className="grid gap-6 xl:grid-cols-2 xl:gap-8">
+        <CardContent className="grid gap-6 p-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-8">
           <section className="min-w-0">
             <div className="flex items-center gap-2">
               <FolderCog className="size-4 text-accent" />
@@ -227,32 +207,33 @@ export default function SettingsPage() {
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {t("settings.dirHint")}
             </p>
-            <div className="mt-3 rounded-lg border border-border bg-surface-1/60 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-subtle">
-                  <HardDrive className="size-3" />
-                  {t("settings.modelDir")}
-                </span>
-                <div className="flex items-center gap-1">
-                  <CopyButton value={settings?.modelDirectory ?? ""} />
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    title={t("common.openFolder")}
-                    aria-label={t("common.openFolder")}
-                    onClick={() =>
-                      openDataDirectory("models").catch((err) =>
-                        toast.error(t("errors.actionFailed"), normalizeError(err).message),
-                      )
-                    }
-                  >
-                    <FolderOpen className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
-              <p className="mt-1.5 break-all font-mono text-xs text-foreground">
+            <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2">
+              <span className="flex shrink-0 items-center gap-1.5 text-[11px] uppercase tracking-wide text-subtle">
+                <HardDrive className="size-3" />
+                {t("settings.modelDir")}
+              </span>
+              <p
+                className="min-w-0 flex-1 truncate font-mono text-xs text-foreground"
+                title={settings?.modelDirectory ?? undefined}
+              >
                 {settings?.modelDirectory ?? t("common.loading")}
               </p>
+              <div className="flex shrink-0 items-center gap-1">
+                <CopyButton value={settings?.modelDirectory ?? ""} />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title={t("common.openFolder")}
+                  aria-label={t("common.openFolder")}
+                  onClick={() =>
+                    openDataDirectory("models").catch((err) =>
+                      toast.error(t("errors.actionFailed"), normalizeError(err).message),
+                    )
+                  }
+                >
+                  <FolderOpen className="size-3.5" />
+                </Button>
+              </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={changeDirectory} loading={dirBusy}>
@@ -272,8 +253,20 @@ export default function SettingsPage() {
             </p>
           </section>
 
-          <div className="space-y-3 border-t border-border pt-6 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-1/50 p-3">
+          <div className="border-t border-border pt-6 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+            <div>
+              <div className="flex items-center gap-2">
+                <Settings2 className="size-4 text-accent" />
+                <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                  {t("settings.behavior")}
+                </h3>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {t("settings.behaviorSubtitle")}
+              </p>
+            </div>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-1/50 p-3">
               <div>
                 <p className="text-xs font-medium text-foreground">{t("settings.stopOnExit")}</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -290,7 +283,7 @@ export default function SettingsPage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-[3fr_3fr_6fr]">
               <Field label={t("settings.language")}>
                 <Select
                   aria-label={t("settings.language")}
@@ -310,65 +303,61 @@ export default function SettingsPage() {
               </Field>
 
               <Field label={t("settings.theme")}>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void setTheme("dark").catch((err) =>
-                        toast.error(t("errors.saveFailed"), normalizeError(err).message),
-                      )
-                    }
-                    className={cn(
-                      "flex h-9.5 items-center gap-2 rounded-lg border px-3 text-xs transition-colors",
-                      theme === "dark"
-                        ? "border-accent/50 bg-accent/10 text-foreground"
-                        : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright",
-                    )}
-                  >
-                    <Moon className="size-3.5" />
-                    {t("settings.themeDark")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void setTheme("light").catch((err) =>
-                        toast.error(t("errors.saveFailed"), normalizeError(err).message),
-                      )
-                    }
-                    className={cn(
-                      "flex h-9.5 items-center gap-2 rounded-lg border px-3 text-xs transition-colors",
-                      theme === "light"
-                        ? "border-accent/50 bg-accent/10 text-foreground"
-                        : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright",
-                    )}
-                  >
-                    <Sun className="size-3.5" />
-                    {t("settings.themeLight")}
-                  </button>
-                </div>
-              </Field>
-            </div>
-
-            <Field label={t("settings.closeBehavior")}>
-              <Select
-                title={t("settings.closeBehaviorHint")}
-                aria-label={t("settings.closeBehavior")}
-                value={settings?.closeBehavior ?? "ask"}
-                onChange={(event) => {
-                  void updateSettings({
-                    closeBehavior: event.target.value as "ask" | "tray" | "quit",
-                  })
-                    .then(() => toast.success(t("settings.saved")))
-                    .catch((err) =>
+                <button
+                  type="button"
+                  title={t("settings.themeSwitch")}
+                  aria-label={t("settings.themeSwitch")}
+                  onClick={() => {
+                    const next =
+                      theme === "system" ? "dark" : theme === "dark" ? "light" : "system";
+                    void setTheme(next).catch((err) =>
                       toast.error(t("errors.saveFailed"), normalizeError(err).message),
                     );
-                }}
-              >
-                <option value="ask">{t("settings.closeAsk")}</option>
-                <option value="tray">{t("settings.closeTray")}</option>
-                <option value="quit">{t("settings.closeQuit")}</option>
-              </Select>
-            </Field>
+                  }}
+                  className="flex h-9.5 w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 text-sm text-foreground shadow-inner outline-none transition-colors hover:border-border-bright focus-visible:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/15"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {theme === "system" ? (
+                      <Monitor className="size-3.5 shrink-0 text-subtle" />
+                    ) : theme === "dark" ? (
+                      <Moon className="size-3.5 shrink-0 text-subtle" />
+                    ) : (
+                      <Sun className="size-3.5 shrink-0 text-subtle" />
+                    )}
+                    <span className="truncate">
+                      {theme === "system"
+                        ? t("settings.themeSystem")
+                        : theme === "dark"
+                          ? t("settings.themeDark")
+                          : t("settings.themeLight")}
+                    </span>
+                  </span>
+                  <ArrowLeftRight className="size-3.5 shrink-0 text-subtle" />
+                </button>
+              </Field>
+
+              <Field label={t("settings.closeBehavior")}>
+                <Select
+                  title={t("settings.closeBehaviorHint")}
+                  aria-label={t("settings.closeBehavior")}
+                  value={settings?.closeBehavior ?? "ask"}
+                  onChange={(event) => {
+                    void updateSettings({
+                      closeBehavior: event.target.value as "ask" | "tray" | "quit",
+                    })
+                      .then(() => toast.success(t("settings.saved")))
+                      .catch((err) =>
+                        toast.error(t("errors.saveFailed"), normalizeError(err).message),
+                      );
+                  }}
+                >
+                  <option value="ask">{t("settings.closeAsk")}</option>
+                  <option value="tray">{t("settings.closeTray")}</option>
+                  <option value="quit">{t("settings.closeQuit")}</option>
+                </Select>
+              </Field>
+            </div>
+            </div>
           </div>
         </CardContent>
       </Card>

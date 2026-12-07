@@ -83,10 +83,10 @@ pub fn update_settings(
         state.db.set_setting("language", &language)?;
     }
     if let Some(theme) = settings.theme {
-        if !["dark", "light"].contains(&theme.as_str()) {
+        if !["system", "dark", "light"].contains(&theme.as_str()) {
             return Err(AppError::new(
                 "invalid_theme",
-                "Theme must be dark or light.",
+                "Theme must be system, dark, or light.",
             ));
         }
         current.theme = theme.clone();

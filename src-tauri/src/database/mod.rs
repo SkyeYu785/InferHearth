@@ -125,7 +125,7 @@ impl Database {
             ("default_gpu_layers_policy", "auto".to_string()),
             ("stop_services_on_exit", "true".to_string()),
             ("language", "auto".to_string()),
-            ("theme", "dark".to_string()),
+            ("theme", "system".to_string()),
             ("close_behavior", "ask".to_string()),
         ];
         let now = now_rfc3339();
@@ -167,7 +167,7 @@ impl Database {
                 .map(|v| v != "false")
                 .unwrap_or(true),
             language: get("language")?.unwrap_or_else(|| "auto".into()),
-            theme: get("theme")?.unwrap_or_else(|| "dark".into()),
+            theme: get("theme")?.unwrap_or_else(|| "system".into()),
             close_behavior: get("close_behavior")?.unwrap_or_else(|| "ask".into()),
         })
     }

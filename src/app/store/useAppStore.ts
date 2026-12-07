@@ -24,7 +24,7 @@ import { setActiveLanguage, translate } from "@/i18n";
 import { toast } from "./useToastStore";
 
 export type Language = "en" | "zh";
-export type Theme = "dark" | "light";
+export type Theme = "system" | "dark" | "light";
 
 interface AppStore {
   bootstrapped: boolean;
@@ -72,11 +72,20 @@ function resolveLanguage(settings: AppSettings): Language {
   return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
 
+function resolveTheme(theme: Theme): "dark" | "light" {
+  if (theme === "system") {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    return media?.matches ? "dark" : "light";
+  }
+  return theme;
+}
+
 function applyAppearance(language: Language, theme: Theme) {
+  const resolved = resolveTheme(theme);
   setActiveLanguage(language);
   document.documentElement.lang = language;
-  document.documentElement.classList.toggle("dark", theme === "dark");
-  document.documentElement.classList.toggle("light", theme === "light");
+  document.documentElement.classList.toggle("dark", resolved === "dark");
+  document.documentElement.classList.toggle("light", resolved === "light");
 }
 
 function mergeRuntime(
@@ -103,7 +112,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   bootstrapping: false,
   settings: null,
   lang: navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en",
-  theme: "dark",
+  theme: "system",
   hardware: null,
   runtime: null,
   appInfo: null,
@@ -308,3 +317,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
   clearLogsLocal: (deploymentId) =>
     set((state) => ({ logs: { ...state.logs, [deploymentId]: [] } })),
 }));
+
+applyAppearance(useAppStore.getState().lang, useAppStore.getState().theme);
+
+if (typeof window !== "undefined" && window.matchMedia) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener?.("change", () => {
+    const { lang, theme } = useAppStore.getState();
+    if (theme === "system") applyAppearance(lang, theme);
+  });
+}

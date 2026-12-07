@@ -184,7 +184,7 @@ export interface AppSettings {
   defaultGpuLayersPolicy: "auto" | "manual";
   stopServicesOnExit: boolean;
   language: "auto" | "en" | "zh";
-  theme: "dark" | "light";
+  theme: "system" | "dark" | "light";
   closeBehavior: "ask" | "tray" | "quit";
 }
 
@@ -196,7 +196,7 @@ export interface SettingsPatch {
   defaultGpuLayersPolicy?: "auto" | "manual";
   stopServicesOnExit?: boolean;
   language?: "auto" | "en" | "zh";
-  theme?: "dark" | "light";
+  theme?: "system" | "dark" | "light";
   closeBehavior?: "ask" | "tray" | "quit";
 }
 
