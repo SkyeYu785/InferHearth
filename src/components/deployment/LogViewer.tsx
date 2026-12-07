@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { clearDeploymentLogs, getDeploymentLogs } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
+import { Input } from "@/components/common/Input";
 import { Switch } from "@/components/common/Switch";
 import { Select } from "@/components/common/Select";
 import { formatTime } from "@/utils/format";
@@ -77,11 +78,12 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
             {filtered.length}
           </span>
         </div>
-        <input
+        <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("common.search")}
-          className="h-8 w-40 rounded-md border border-border bg-surface-1 px-2.5 text-xs outline-none focus:border-accent/60"
+          aria-label={t("common.search")}
+          className="h-8 w-40 text-xs"
         />
         <Select
           aria-label={t("deployments.logs")}
@@ -95,10 +97,20 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
         </Select>
         <div className="ml-auto flex items-center gap-2">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Switch checked={autoScroll} onCheckedChange={setAutoScroll} />
+            <Switch
+              checked={autoScroll}
+              onCheckedChange={setAutoScroll}
+              label={t("deployments.autoScroll")}
+            />
             {t("deployments.autoScroll")}
           </div>
-          <Button variant="ghost" size="icon-sm" onClick={() => void load()} title={t("common.refresh")}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void load()}
+            title={t("common.refresh")}
+            aria-label={t("common.refresh")}
+          >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
           </Button>
           <Button variant="ghost" size="sm" onClick={clear}>
@@ -110,7 +122,7 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
 
       <div
         ref={scrollRef}
-        className="scrollbar min-h-0 flex-1 overflow-y-auto bg-[#05080b] px-3 py-2 font-mono text-[11px] leading-[1.65] dark:bg-[#05080b]"
+        className="scrollbar min-h-0 flex-1 overflow-y-auto bg-terminal px-3 py-2 font-mono text-[11px] leading-[1.65]"
       >
         {filtered.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -119,24 +131,19 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
           </div>
         ) : (
           filtered.map((log, index) => (
-            <div key={`${log.timestamp}-${index}`} className="flex gap-2 hover:bg-white/[0.02]">
-              <span className="w-16 shrink-0 text-right text-slate-600">
+            <div key={`${log.timestamp}-${index}`} className="flex gap-2 hover:bg-terminal-foreground/5">
+              <span className="w-16 shrink-0 text-right text-terminal-muted">
                 {log.timestamp ? formatTime(log.timestamp) : ""}
               </span>
-              <span
-                className={cn(
-                  "w-12 shrink-0 text-[11px] uppercase",
-                  log.stream === "stderr" ? "text-slate-500" : "text-slate-600",
-                )}
-              >
+              <span className="w-12 shrink-0 text-[11px] uppercase text-terminal-muted">
                 {log.stream}
               </span>
               <span
                 className={cn(
                   "min-w-0 flex-1 whitespace-pre-wrap break-words",
                   /error|fatal|panic|exception|failed/i.test(log.line)
-                    ? "text-danger/90"
-                    : "text-slate-300",
+                    ? "text-terminal-danger"
+                    : "text-terminal-foreground",
                 )}
               >
                 {log.line}

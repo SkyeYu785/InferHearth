@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type {
   AppInfo,
-  AppPathsInfo,
   AppSettings,
   DeploymentLog,
   DeploymentMetrics,
@@ -35,7 +34,6 @@ interface AppStore {
   hardware: SystemInfo | null;
   runtime: RuntimeInfo | null;
   appInfo: AppInfo | null;
-  paths: AppPathsInfo | null;
   models: Model[];
   modelsLoaded: boolean;
   scanProgress: ScanProgress | null;
@@ -116,7 +114,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   hardware: null,
   runtime: null,
   appInfo: null,
-  paths: null,
   models: [],
   modelsLoaded: false,
   scanProgress: null,
@@ -129,7 +126,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   bootstrap: async () => {
     if (get().bootstrapping) return;
     set({ bootstrapping: true });
-    const [settings, models, deployments, hardware, runtime, appInfo, paths] =
+    const [settings, models, deployments, hardware, runtime, appInfo] =
       await Promise.allSettled([
         settingsService.getSettings(),
         modelsService.getModels(),
@@ -137,7 +134,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
         hardwareService.getSystemInfo(),
         runtimeService.getRuntimeInfo(),
         settingsService.getAppInfo(),
-        settingsService.getAppPaths(),
       ]);
     const failures: string[] = [];
     if (settings.status === "fulfilled") {
@@ -149,16 +145,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
       set({ models: models.value, modelsLoaded: true });
     } else {
       failures.push(normalizeError(models.reason).message);
+      // Stop the skeleton: a failed load is an empty library, not forever-loading content.
+      set({ modelsLoaded: true });
     }
     if (deployments.status === "fulfilled") {
       set({ deployments: deployments.value, deploymentsLoaded: true });
     } else {
       failures.push(normalizeError(deployments.reason).message);
+      set({ deploymentsLoaded: true });
     }
     if (hardware.status === "fulfilled") set({ hardware: hardware.value });
     if (runtime.status === "fulfilled") set({ runtime: runtime.value });
     if (appInfo.status === "fulfilled") set({ appInfo: appInfo.value });
-    if (paths.status === "fulfilled") set({ paths: paths.value });
     set({ bootstrapped: true, bootstrapping: false });
     if (failures.length > 0) {
       toast.error(translate(get().lang, "errors.loadFailed"), failures[0]);

@@ -91,7 +91,6 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     setMessages([]);
     setStats(null);
     setError(null);
-    toast.success(t("toast.chatCleared"));
   };
 
   const send = async () => {
@@ -206,7 +205,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             {deployment.modelName ?? deployment.name}
           </p>
           <p className="text-[11px] text-subtle">
-            {deployment.modelAlias ?? "inferhearth"} · {contextLabel}
+            {deployment.modelAlias ?? deployment.name} · {contextLabel}
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -225,7 +224,14 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               </Badge>
             </>
           ) : null}
-          <Button variant="ghost" size="icon-sm" onClick={clear} disabled={streaming || !messages.length} title={t("chat.clear")}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={clear}
+            disabled={streaming || !messages.length}
+            title={t("chat.clear")}
+            aria-label={t("chat.clear")}
+          >
             <Eraser className="size-3.5" />
           </Button>
         </div>
@@ -238,7 +244,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               <AlertCircle className="size-5" />
             </div>
             <p className="text-sm text-muted-foreground">{t("chat.notRunning")}</p>
-            <Button variant="primary" onClick={start} loading={starting}>
+            <Button variant="secondary" onClick={start} loading={starting}>
               <Play className="size-4" />
               {t("chat.startFirst")}
             </Button>
@@ -331,6 +337,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             }}
             rows={3}
             disabled={!running}
+            aria-label={t("chat.send")}
             placeholder={t("chat.placeholder", {
               model: deployment.modelName ?? deployment.name,
             })}

@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
-  ChevronRight,
   Cpu,
   FolderCog,
   FolderOpen,
@@ -38,8 +36,8 @@ import { cn } from "@/utils/cn";
 export default function SettingsPage() {
   const { t } = useI18n();
   const settings = useAppStore((state) => state.settings);
+  const bootstrapped = useAppStore((state) => state.bootstrapped);
   const runtime = useAppStore((state) => state.runtime);
-  const hardware = useAppStore((state) => state.hardware);
   const theme = useAppStore((state) => state.theme);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setLanguage = useAppStore((state) => state.setLanguage);
@@ -50,7 +48,6 @@ export default function SettingsPage() {
   const [checking, setChecking] = useState(false);
   const [validating, setValidating] = useState<RuntimeType | null>(null);
   const gpuType = gpuRuntimeType(runtime);
-  const gpuHardware = hardware?.metal ?? hardware?.cuda ?? null;
   const [dirBusy, setDirBusy] = useState(false);
 
   const changeDirectory = async () => {
@@ -212,7 +209,7 @@ export default function SettingsPage() {
                 className="min-w-0 flex-1 truncate font-mono text-xs text-foreground"
                 title={settings?.modelDirectory ?? undefined}
               >
-                {settings?.modelDirectory ?? t("common.loading")}
+                {settings?.modelDirectory ?? (bootstrapped ? t("common.na") : t("common.loading"))}
               </p>
               <div className="flex shrink-0 items-center gap-1">
                 <CopyButton value={settings?.modelDirectory ?? ""} />
@@ -236,17 +233,7 @@ export default function SettingsPage() {
                 <FolderOpen className="size-3.5" />
                 {t("settings.changeDir")}
               </Button>
-              <Link
-                to="/models"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {t("settings.manageModels")}
-                <ChevronRight className="size-3.5" />
-              </Link>
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-subtle">
-              {t("settings.librarySupport")}
-            </p>
           </section>
 
           <div className="border-t border-border pt-6 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
@@ -271,6 +258,7 @@ export default function SettingsPage() {
               </div>
               <Switch
                 checked={settings?.stopServicesOnExit ?? true}
+                label={t("settings.stopOnExit")}
                 onCheckedChange={(checked) => {
                   void updateSettings({ stopServicesOnExit: checked }).catch((err) =>
                     toast.error(t("errors.saveFailed"), normalizeError(err).message),
@@ -351,7 +339,11 @@ export default function SettingsPage() {
             <CardDescription>{t("settings.runtimeSubtitle")}</CardDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Badge variant="outline">{runtime?.pinnedVersion ?? t("common.na")}</Badge>
+            <Badge variant="outline">
+              {t("settings.pinnedVersion", {
+                version: runtime?.pinnedVersion ?? t("common.na"),
+              })}
+            </Badge>
             <Button variant="ghost" size="sm" onClick={check} loading={checking}>
               <RefreshCw className="size-3.5" />
               {t("settings.refreshRuntime")}
@@ -363,23 +355,6 @@ export default function SettingsPage() {
             {runtimeRow("cpu")}
             {gpuType ? runtimeRow(gpuType) : null}
           </div>
-          {gpuHardware?.warning ? (
-            <div className="rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-xs leading-relaxed text-warning">
-              {translateBackendText(gpuHardware.warning)}
-            </div>
-          ) : null}
-          {!gpuHardware?.available && gpuHardware?.error ? (
-            <div
-              className={cn(
-                "rounded-lg border px-3 py-2 text-[11px] leading-relaxed",
-                !hardware?.metal && hardware?.cuda.driverCompatible === false
-                  ? "border-warning/20 bg-warning/5 text-warning"
-                  : "border-border bg-surface-1/40 text-muted-foreground",
-              )}
-            >
-              {translateBackendText(gpuHardware.error)}
-            </div>
-          ) : null}
         </CardContent>
       </Card>
     </div>

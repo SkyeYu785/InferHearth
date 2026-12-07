@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-accent text-accent-foreground shadow-[0_0_24px_-10px_var(--accent)] hover:brightness-105 active:brightness-95",
+          "bg-accent text-accent-foreground shadow-[0_0_24px_-10px_var(--accent),inset_0_1px_0_0_rgba(255,255,255,0.18)] hover:brightness-105 active:brightness-95",
         secondary:
-          "border border-border-strong bg-surface-2 text-foreground hover:border-border-bright hover:bg-surface-3",
+          "border border-border-strong bg-surface-2 text-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] hover:border-border-bright hover:bg-surface-3",
         outline:
           "border border-border bg-transparent text-foreground hover:border-border-bright hover:bg-surface-2",
         ghost: "text-muted-foreground hover:bg-surface-2 hover:text-foreground",

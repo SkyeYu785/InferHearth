@@ -4,9 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   Activity,
   AlertTriangle,
-  ArrowDownToLine,
   ArrowLeft,
-  ArrowUpFromLine,
   Boxes,
   Copy,
   Cpu,
@@ -22,7 +20,6 @@ import {
   Play,
   RotateCw,
   Server,
-  Sigma,
   Square,
   Terminal,
   Trash2,
@@ -313,6 +310,11 @@ export default function DeploymentDetailPage() {
   // the system-memory tile with one shared-pool tile, and move the context window out of
   // the configuration rows into the slot that frees up.
   const unifiedMemory = deployment.runtimeType === "metal";
+  const configHint = active
+    ? t("deployments.configLocked")
+    : deployment.modelPath
+      ? truncateMiddle(deployment.modelPath, 72)
+      : null;
   const systemMemory =
     metric?.systemMemoryUsed != null && metric?.systemMemoryTotal != null
       ? { used: metric.systemMemoryUsed, total: metric.systemMemoryTotal }
@@ -387,13 +389,13 @@ export default function DeploymentDetailPage() {
               )}
               {deployment.runtimeType.toUpperCase()}
             </span>
-            <span className="text-subtle">·</span>
-            <span className="font-mono text-[11px]">{deployment.host}:{deployment.port}</span>
             {deployment.serviceType === "embedding" && deployment.embeddingDimension ? (
               <>
                 <span className="text-subtle">·</span>
                 <span className="font-mono text-[11px]">
-                  {deployment.embeddingDimension} dim
+                  {t("deployments.dimensionsShort", {
+                    count: deployment.embeddingDimension,
+                  })}
                 </span>
               </>
             ) : null}
@@ -430,24 +432,6 @@ export default function DeploymentDetailPage() {
             >
               <RotateCw className="size-4" />
               {t("deployments.restart")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={active}
-              onClick={() => setEditOpen(true)}
-              title={active ? t("deployments.configLocked") : t("common.edit")}
-            >
-              <Pencil className="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={active}
-              onClick={() => setDeleteOpen(true)}
-              title={active ? t("deployments.configLocked") : t("common.delete")}
-            >
-              <Trash2 className="size-4" />
             </Button>
           </>
         }
@@ -488,7 +472,7 @@ export default function DeploymentDetailPage() {
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-danger">{t("deployments.lastError")}</p>
-            <p className="mt-1 break-words text-xs leading-relaxed text-danger/105">
+            <p className="mt-1 break-words text-xs leading-relaxed text-danger">
               {translateBackendText(deployment.error)}
             </p>
             <p className="mt-1.5 text-xs text-danger/70">{t("deployments.failedHint")}</p>
@@ -503,20 +487,10 @@ export default function DeploymentDetailPage() {
         <div className="grid items-start gap-5 xl:grid-cols-12">
           <Card className="xl:col-span-12">
             <CardHeader>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Server className="size-4 text-accent" />
-                  {t("overview.service")}
-                </CardTitle>
-                <CardDescription>
-                  {deployment.status === "starting"
-                    ? t("deployments.startingHint")
-                    : running
-                      ? t("deployments.runningHint")
-                      : t("deployments.subtitle")}
-                </CardDescription>
-              </div>
-              <DeploymentStatusBadge status={deployment.status} />
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="size-4 text-accent" />
+                {t("deployments.metrics")}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -533,9 +507,15 @@ export default function DeploymentDetailPage() {
                   value={formatBytes(instanceMemory)}
                   hint={
                     systemMemory
-                      ? t(unifiedMemory ? "overview.memoryShareUnified" : "overview.memoryShare", {
-                          percent: formatPercent(instanceMemoryShare),
-                        })
+                      ? unifiedMemory
+                        ? t("overview.memoryShareUnified", {
+                            percent: formatPercent(instanceMemoryShare),
+                          })
+                        : `${t("overview.memoryShare", {
+                            percent: formatPercent(instanceMemoryShare),
+                          })} · ${t("overview.memoryFree", {
+                            free: formatBytes(systemMemoryFree),
+                          })}`
                       : undefined
                   }
                   progress={instanceMemoryShare ?? undefined}
@@ -589,26 +569,6 @@ export default function DeploymentDetailPage() {
                 )}
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                {unifiedMemory ? null : (
-                  <StatTile
-                    icon={MemoryStick}
-                    label={t("overview.memory")}
-                    value={
-                      systemMemory
-                        ? `${formatBytes(systemMemory.used)} / ${formatBytes(systemMemory.total)}`
-                        : t("common.na")
-                    }
-                    hint={
-                      systemMemory
-                        ? t("overview.memoryFree", {
-                            free: formatBytes(systemMemoryFree),
-                          })
-                        : undefined
-                    }
-                    progress={systemMemoryPercent ?? undefined}
-                    tone={systemMemoryTone}
-                  />
-                )}
                 <StatTile
                   icon={HeartPulse}
                   label={t("deployments.uptime")}
@@ -628,57 +588,44 @@ export default function DeploymentDetailPage() {
                   value={deployment.lastHealthAt ? formatTime(deployment.lastHealthAt) : "—"}
                   hint={
                     deployment.lastHealthAt
-                      ? new Date(deployment.lastHealthAt).toLocaleDateString()
+                      ? formatDateTime(deployment.lastHealthAt)
                       : running
                         ? t("status.running")
                         : t("status.stopped")
                   }
                 />
-                {unifiedMemory ? (
-                  <StatTile
-                    icon={Layers}
-                    label={t("deployments.contextWindow")}
-                    value={t("deployments.contextWindowValue", {
-                      tokens: formatTokenCount(serverContext),
-                    })}
-                    hint={t("deployments.contextWindowHint")}
-                  />
-                ) : null}
+                <StatTile
+                  icon={Layers}
+                  label={t("deployments.contextWindow")}
+                  value={t("deployments.contextWindowValue", {
+                    tokens: formatTokenCount(serverContext),
+                  })}
+                  hint={t("deployments.contextWindowHint")}
+                />
               </div>
               {hasTokenUsage ? (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                  <StatTile
-                    icon={ArrowDownToLine}
-                    label={t("deployments.tokenInput")}
-                    value={formatTokenCount(metric?.promptTokens)}
-                    hint={
-                      isChatService
-                        ? t("deployments.tokenInputHint")
-                        : t("deployments.tokenInputScopeHint")
-                    }
-                  />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-[11px] text-subtle">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Activity className="size-3" />
+                    {t("deployments.tokenUsage")}
+                  </span>
+                  <span>
+                    {t("deployments.tokenInput")}{" "}
+                    <span className="font-mono text-foreground tabular-nums">
+                      {formatTokenCount(metric?.promptTokens)}
+                    </span>
+                  </span>
                   {isChatService ? (
                     <>
-                      <StatTile
-                        icon={ArrowUpFromLine}
-                        label={t("deployments.tokenOutput")}
-                        value={formatTokenCount(metric?.generatedTokens)}
-                        hint={t("deployments.tokenOutputHint")}
-                      />
-                      <StatTile
-                        icon={Sigma}
-                        label={t("deployments.tokenTotal")}
-                        value={formatTokenCount(
-                          (metric?.promptTokens ?? 0) + (metric?.generatedTokens ?? 0),
-                        )}
-                        hint={t("deployments.tokenUsageScope")}
-                      />
-                      <StatTile
-                        icon={Activity}
-                        label={t("deployments.tokenRate")}
-                        value={formatTokenRate(metric?.tokensPerSecond)}
-                        hint={t("deployments.tokenRateHint")}
-                      />
+                      <span>
+                        {t("deployments.tokenOutput")}{" "}
+                        <span className="font-mono text-foreground tabular-nums">
+                          {formatTokenCount(metric?.generatedTokens)}
+                        </span>
+                      </span>
+                      <span className="ml-auto font-mono text-muted-foreground tabular-nums">
+                        {formatTokenRate(metric?.tokensPerSecond)}
+                      </span>
                     </>
                   ) : null}
                 </div>
@@ -757,97 +704,85 @@ export default function DeploymentDetailPage() {
                   {t("deployments.apiKeyChangeHint")}
                 </p>
               ) : null}
-              <div className="rounded-lg border border-border bg-[#05080b] p-3">
+              <div className="rounded-lg border border-border bg-terminal p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <span className="text-[11px] uppercase tracking-wide text-terminal-muted">
                     curl
                   </span>
                   <CopyButton value={curl} />
                 </div>
-                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-slate-300">
+                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-terminal-foreground">
                   {curl}
                 </pre>
               </div>
-              {running ? (
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => setTab(isChatService ? "chat" : "test")}
-                >
-                  {isChatService ? (
-                    <MessageSquare className="size-4" />
-                  ) : (
-                    <ListFilter className="size-4" />
-                  )}
-                  {isChatService ? t("deployments.openChat") : t("deployments.openApiTest")}
-                </Button>
-              ) : null}
             </CardContent>
           </Card>
 
           <Card className="xl:col-span-8">
             <CardHeader>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <Boxes className="size-4 text-accent" />
                   {t("deployments.config")}
                 </CardTitle>
-                <CardDescription>{deployment.modelPath ? truncateMiddle(deployment.modelPath, 72) : undefined}</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="grid gap-x-8 sm:grid-cols-2">
-              <div>
-                <ConfigRow label={t("deployments.runtime")} value={deployment.runtimeType.toUpperCase()} />
-                <ConfigRow
-                  label={t("deployments.serviceType")}
-                  value={
-                    deployment.serviceType === "embedding"
-                      ? t("service.embedding")
-                      : deployment.serviceType === "rerank"
-                        ? t("service.rerank")
-                        : t("service.chat")
-                  }
-                />
-                {deployment.serviceType === "embedding" ? (
-                  <ConfigRow
-                    label={t("deployments.dimensions")}
-                    value={deployment.embeddingDimension ?? t("common.na")}
-                  />
+                {configHint ? (
+                  <CardDescription className="truncate">{configHint}</CardDescription>
                 ) : null}
-                <ConfigRow label={t("deployments.host")} value={deployment.host} />
-                <ConfigRow label={t("deployments.port")} value={deployment.port} />
-                {unifiedMemory ? null : (
-                  <ConfigRow
-                    label={t("deployments.context")}
-                    value={serverContext.toLocaleString()}
-                  />
-                )}
-                <ConfigRow label={t("deployments.batch")} value={deployment.batchSize} />
               </div>
-              <div>
-                <ConfigRow
-                  label={t("deployments.gpuLayers")}
-                  value={deployment.gpuLayers < 0 ? t("common.auto") : deployment.gpuLayers}
-                />
-                <ConfigRow
-                  label={t("deployments.threads")}
-                  value={deployment.threads === 0 ? t("common.auto") : deployment.threads}
-                />
-                <ConfigRow
-                  label={t("deployments.flashAttention")}
-                  value={
-                    deployment.flashAttention === "auto"
-                      ? t("deployments.flashAuto")
-                      : deployment.flashAttention === "on"
-                        ? t("deployments.flashOn")
-                        : t("deployments.flashOff")
-                  }
-                />
-                <ConfigRow
-                  label={t("models.status")}
-                  value={deployment.modelStatus ? t(`status.${deployment.modelStatus}`) : t("common.na")}
-                />
-                <ConfigRow label={t("deployments.apiKey")} value={deployment.apiKeyEnabled ? t("common.enabled") : t("common.disabled")} />
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={active}
+                onClick={() => setEditOpen(true)}
+              >
+                <Pencil className="size-3.5" />
+                {t("common.edit")}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                <div>
+                  <ConfigRow
+                    label={t("deployments.gpuLayers")}
+                    value={deployment.gpuLayers < 0 ? t("common.auto") : deployment.gpuLayers}
+                  />
+                  <ConfigRow
+                    label={t("deployments.threads")}
+                    value={deployment.threads === 0 ? t("common.auto") : deployment.threads}
+                  />
+                  <ConfigRow label={t("deployments.batch")} value={deployment.batchSize} />
+                </div>
+                <div>
+                  <ConfigRow
+                    label={t("deployments.flashAttention")}
+                    value={
+                      deployment.flashAttention === "auto"
+                        ? t("deployments.flashAuto")
+                        : deployment.flashAttention === "on"
+                          ? t("deployments.flashOn")
+                          : t("deployments.flashOff")
+                    }
+                  />
+                  <ConfigRow
+                    label={t("deployments.modelStatus")}
+                    value={
+                      deployment.modelStatus
+                        ? t(`status.${deployment.modelStatus}`)
+                        : t("common.na")
+                    }
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={active}
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-3.5" />
+                  {t("common.delete")}
+                </Button>
               </div>
             </CardContent>
           </Card>

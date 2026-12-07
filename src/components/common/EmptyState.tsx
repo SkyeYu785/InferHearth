@@ -23,7 +23,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="mb-4 flex size-12 items-center justify-center rounded-xl border border-border-strong bg-surface-2 text-accent">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-xl border border-border-strong bg-surface-2 text-accent shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
         {icon}
       </div>
       <h3 className="text-base font-semibold text-foreground">{title}</h3>

@@ -38,6 +38,7 @@ export function CopyButton({
       className={className}
       onClick={onCopy}
       title={label ?? t("common.copy")}
+      aria-label={label ?? t("common.copy")}
     >
       {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       {label ? <span>{copied ? t("common.copied") : label}</span> : null}

@@ -4,7 +4,6 @@ import {
   Boxes,
   ChevronRight,
   Cpu,
-  Database,
   Gauge,
   HardDrive,
   MemoryStick,
@@ -32,53 +31,10 @@ import { activeRuntimeBuild } from "@/utils/runtime";
 import { formatBytes, formatDuration, formatPercent, formatTime, percentOf } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone = "accent",
-}: {
-  icon: typeof Boxes;
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "accent" | "info" | "success" | "warning";
-}) {
-  const tones = {
-    accent: "text-accent bg-accent/10 border-accent/20",
-    info: "text-info bg-info/10 border-info/20",
-    success: "text-success bg-success/10 border-success/20",
-    warning: "text-warning bg-warning/10 border-warning/20",
-  };
-  return (
-    <div className="flex min-w-0 items-start gap-3 bg-card p-4">
-      <div
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg border",
-          tones[tone],
-        )}
-      >
-        <Icon className="size-4" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-subtle">{label}</p>
-        <p className="mt-1 truncate text-lg font-semibold tracking-tight text-foreground" title={value}>
-          {value}
-        </p>
-        {hint ? (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={hint}>
-            {hint}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function HardwareCard() {
   const { t } = useI18n();
   const hardware = useAppStore((state) => state.hardware);
+  const bootstrapped = useAppStore((state) => state.bootstrapped);
   const refreshHardware = useAppStore((state) => state.refreshHardware);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -128,14 +84,29 @@ function HardwareCard() {
           </CardTitle>
           <CardDescription>{t("overview.hardwareSubtitle")}</CardDescription>
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={refresh} disabled={refreshing}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={refresh}
+          disabled={refreshing}
+          title={t("common.refresh")}
+          aria-label={t("common.refresh")}
+        >
           <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {!hardware ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            {t("common.loading")}
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              {bootstrapped ? t("overview.hardwareError") : t("common.loading")}
+            </p>
+            {bootstrapped ? (
+              <Button variant="secondary" size="sm" onClick={refresh} loading={refreshing}>
+                <RefreshCw className="size-3.5" />
+                {t("common.refresh")}
+              </Button>
+            ) : null}
           </div>
         ) : (
           <>
@@ -174,12 +145,6 @@ function HardwareCard() {
                   className="mt-2.5"
                   value={percentOf(memoryUsed, hardware.memoryTotal)}
                 />
-                <p className="mt-2 text-[11px] text-subtle">
-                  {t("overview.memoryUsed", {
-                    used: formatBytes(memoryUsed),
-                    total: formatBytes(hardware.memoryTotal),
-                  })}
-                </p>
               </div>
 
               <div className="rounded-lg border border-border bg-surface-1/60 p-3.5 sm:col-span-2 xl:col-span-1">
@@ -213,7 +178,6 @@ function HardwareCard() {
                         {appleGpu ? (
                           <>
                             {gpuCores ? ` · ${t("overview.gpuCores", { count: gpuCores })}` : ""}
-                            {metal?.metalFamily ? ` · ${metal.metalFamily}` : ""}
                           </>
                         ) : (
                           <>
@@ -336,14 +300,12 @@ export default function OverviewPage() {
   const hardware = useAppStore((state) => state.hardware);
   const scanModels = useAppStore((state) => state.scanModels);
   const scanProgress = useAppStore((state) => state.scanProgress);
-  const settings = useAppStore((state) => state.settings);
   const { pickAndImport, busy } = useModelImport();
   const [scanning, setScanning] = useState(false);
 
   const running = deployments.filter(
     (deployment) => deployment.status === "running" || deployment.status === "starting",
   );
-  const totalSize = models.reduce((sum, model) => sum + model.size, 0);
 
   useEffect(() => {
     if (models.length === 0) {
@@ -417,56 +379,13 @@ export default function OverviewPage() {
       ) : null}
 
       <div className="space-y-5">
-        <Card className="overflow-hidden">
-          <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
-            <Metric
-              icon={Boxes}
-              label={t("overview.modelCount")}
-              value={String(models.length)}
-              hint={t("overview.models")}
-            />
-            <Metric
-              icon={Database}
-              label={t("overview.totalSize")}
-              value={formatBytes(totalSize)}
-              hint={t("overview.recentModels")}
-              tone="info"
-            />
-            <Metric
-              icon={Server}
-              label={t("overview.runningServices")}
-              value={String(running.length)}
-              hint={
-                running[0]
-                  ? (running[0].modelName ?? running[0].name)
-                  : t("topbar.idle")
-              }
-              tone="success"
-            />
-            <Metric
-              icon={Zap}
-              label={t("overview.gpu")}
-              value={
-                hardware?.metal?.available
-                  ? "Metal"
-                  : hardware?.cuda.available
-                    ? t("topbar.cuda")
-                    : t("topbar.cpu")
-              }
-              hint={hardware?.gpus[0]?.name ?? t("overview.noGpu")}
-              tone="warning"
-            />
-          </div>
-        </Card>
-
         <Card>
           <CardHeader>
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 <Server className="size-4 text-accent" />
-                {t("overview.runningServices")}
+                {t("overview.runningServicesCount", { count: running.length })}
               </CardTitle>
-              <CardDescription>{t("deployments.subtitle")}</CardDescription>
             </div>
             <Link
               to="/deployments"
@@ -514,7 +433,9 @@ export default function OverviewPage() {
                         {" · "}
                         {service.port}
                         {service.serviceType === "embedding" && service.embeddingDimension
-                          ? ` · ${service.embeddingDimension} dim`
+                          ? ` · ${t("deployments.dimensionsShort", {
+                              count: service.embeddingDimension,
+                            })}`
                           : ""}
                       </p>
                     </div>
@@ -565,20 +486,13 @@ export default function OverviewPage() {
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 <Boxes className="size-4 text-accent" />
-                {t("overview.recentModels")}
+                {t("overview.modelLibraryCount", { count: models.length })}
               </CardTitle>
-              <CardDescription
-                className="truncate"
-                title={
-                  settings?.modelDirectory
-                    ? `${t("overview.modelDir")}: ${settings.modelDirectory}`
-                    : undefined
-                }
-              >
-                {t("overview.modelDir")}: <span className="font-mono">{settings?.modelDirectory}</span>
-              </CardDescription>
             </div>
-            <Link to="/models" className="text-xs text-muted-foreground hover:text-foreground">
+            <Link
+              to="/models"
+              className="shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
               {t("common.viewAll")} <ChevronRight className="inline size-3.5" />
             </Link>
           </CardHeader>
@@ -588,7 +502,7 @@ export default function OverviewPage() {
                 icon={<HardDrive className="size-5" />}
                 title={t("overview.noModels")}
                 description={t("overview.noModelsBody")}
-                className="py-10"
+                className="border-0 py-8"
               />
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -596,7 +510,7 @@ export default function OverviewPage() {
                   <Link
                     key={model.id}
                     to="/models"
-                    className="group rounded-lg border border-border bg-surface-1/50 p-3.5 transition-colors hover:border-border-bright hover:bg-surface-2"
+                    className="group rounded-lg border border-border bg-surface-1/50 p-3.5 transition-all duration-150 hover:-translate-y-0.5 hover:border-border-bright hover:bg-surface-2 hover:shadow-[0_12px_30px_-20px_rgba(0,0,0,0.5)]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-surface-2 text-accent">

@@ -21,6 +21,10 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --color-terminal-muted: var(--terminal-muted);
+  --color-terminal-danger: var(--terminal-danger);
   --font-sans:
     "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter",
     system-ui, sans-serif;
@@ -49,6 +53,11 @@
   --warning: #a86a00;
   --danger: #c23d4a;
   --info: #1c6fb4;
+  /* Terminal panels stay dark in both themes. */
+  --terminal: #05080b;
+  --terminal-foreground: #cbd5e1;
+  --terminal-muted: #64748b;
+  --terminal-danger: #f47c82;
 }
 
 .dark {
@@ -109,24 +118,62 @@
 /* Ambient app background */
 .app-shell {
   background:
-    radial-gradient(1100px 520px at 15% -10%, rgba(85, 240, 199, 0.08), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(83, 144, 255, 0.07), transparent 55%),
+    radial-gradient(
+      1100px 520px at 15% -10%,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 500px at 100% 0%,
+      color-mix(in srgb, var(--info) 6%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--foreground) 3.5%, transparent) 0.5px,
+      transparent 0.5px
+    ),
     var(--bg);
+  background-size: auto, auto, 22px 22px, auto;
 }
 
 .dark .app-shell {
   background:
-    radial-gradient(1100px 520px at 15% -10%, rgba(85, 240, 199, 0.09), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(74, 130, 255, 0.07), transparent 55%),
+    radial-gradient(
+      1100px 520px at 15% -10%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 500px at 100% 0%,
+      color-mix(in srgb, var(--info) 7%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--foreground) 4.5%, transparent) 0.5px,
+      transparent 0.5px
+    ),
     var(--bg);
+  background-size: auto, auto, 22px 22px, auto;
 }
 
-.hero-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: radial-gradient(ellipse 80% 90% at 50% 0%, black 20%, transparent 75%);
+/* Subtle surface gradient so cards do not read as flat rectangles. */
+.card-surface {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card) 94%, transparent),
+      color-mix(in srgb, var(--card) 84%, transparent)
+    );
+}
+
+/* Selected navigation: a quiet accent wash behind the accent marker. */
+.nav-active {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      color-mix(in srgb, var(--surface-2) 70%, transparent)
+    );
 }
 
 .scrollbar {
@@ -202,24 +249,6 @@
 }
 .animate-toast {
   animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.glass {
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  backdrop-filter: blur(18px);
-}
-
-.btn-glow {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent),
-    0 10px 30px -12px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.text-gradient {
-  background: linear-gradient(100deg, var(--foreground) 15%, var(--accent) 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

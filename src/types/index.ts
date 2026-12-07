@@ -200,15 +200,6 @@ export interface SettingsPatch {
   closeBehavior?: "ask" | "tray" | "quit";
 }
 
-export interface AppPathsInfo {
-  dataDir: string;
-  modelsDir: string;
-  logsDir: string;
-  cacheDir: string;
-  databasePath: string;
-  configsDir: string;
-}
-
 export interface GpuInfo {
   name: string;
   vendor: string;

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Boxes,
   ChevronDown,
@@ -13,7 +12,6 @@ import {
   ScanLine,
   Search,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import type { Model, ModelDetail, IgnoredModel } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
@@ -29,7 +27,6 @@ import { Select } from "@/components/common/Select";
 import { Progress } from "@/components/common/Switch";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ConfirmDialog } from "@/components/common/Dialog";
-import { CopyButton } from "@/components/common/CopyButton";
 import { ModelStatusBadge } from "@/components/common/StatusBadge";
 import { useModelImport } from "@/hooks/useModelImport";
 import { ModelDetailDialog } from "./ModelDetailDialog";
@@ -67,30 +64,18 @@ function ModelCard({
   const folder = segments[segments.length - 2];
   const fileLabel = duplicate && folder ? `${folder} / ${fileName}` : fileName;
   return (
-    <Card className="group flex flex-col transition-colors hover:border-border-bright">
+    <Card className="flex flex-col">
       <CardContent className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="relative flex size-10 items-center justify-center rounded-xl border border-border bg-gradient-to-br from-surface-2 to-surface-1 text-accent">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent">
             <Boxes className="size-5" />
-            {model.shardCount > 1 ? (
-              <span className="absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded border border-border bg-background px-1 text-[11px] font-semibold leading-none text-muted-foreground">
-                {model.shardCount}
-              </span>
-            ) : null}
           </div>
           <ModelStatusBadge status={model.status} />
         </div>
 
-        <button
-          type="button"
-          onClick={onDetails}
-          className="mt-3.5 text-left"
-        >
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-accent">
-            {model.name}
-            {duplicate && model.quantization ? ` · ${model.quantization}` : ""}
-          </h3>
-        </button>
+        <h3 className="mt-3.5 line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+          {model.name}
+        </h3>
         <p className="mt-1 truncate font-mono text-[11px] text-subtle" title={model.path}>
           {fileLabel}
         </p>
@@ -101,20 +86,17 @@ function ModelCard({
           {model.architecture ? <Badge variant="outline">{model.architecture}</Badge> : null}
         </div>
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-md border border-border bg-surface-1/50 px-2 py-1.5">
-            <span className="text-subtle">{t("models.totalSize")}</span>
-            <p className="mt-0.5 font-medium text-foreground">{formatBytes(model.size)}</p>
-          </div>
-          <div className="rounded-md border border-border bg-surface-1/50 px-2 py-1.5">
-            <span className="text-subtle">{t("models.shards")}</span>
-            <p className="mt-0.5 font-medium text-foreground">
-              {model.shardCount > 1
-                ? t("models.shardCount", { count: model.shardCount })
-                : t("models.singleFile")}
-            </p>
-          </div>
-        </div>
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-subtle">
+          <span className="font-mono">{formatBytes(model.size)}</span>
+          {model.shardCount > 1 ? (
+            <>
+              <span>·</span>
+              <span>{t("models.shardCount", { count: model.shardCount })}</span>
+            </>
+          ) : null}
+          <span>·</span>
+          <span>{formatDateTime(model.createdAt)}</span>
+        </p>
 
         {model.status !== "valid" ? (
           <p className="mt-3 flex items-start gap-1.5 rounded-md border border-warning/20 bg-warning/5 px-2 py-1.5 text-xs leading-relaxed text-warning">
@@ -123,17 +105,20 @@ function ModelCard({
           </p>
         ) : null}
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-          <span className="text-[11px] text-subtle">{formatDateTime(model.createdAt)}</span>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={onReveal} title={t("models.revealFile")}>
-              <FolderOpen className="size-3.5" />
-            </Button>
-            <Button variant="secondary" size="sm" onClick={onDetails}>
-              {t("common.details")}
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </div>
+        <div className="mt-auto flex items-center justify-end gap-1 border-t border-border pt-3">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onReveal}
+            title={t("models.revealFile")}
+            aria-label={t("models.revealFile")}
+          >
+            <FolderOpen className="size-3.5" />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onDetails}>
+            {t("common.details")}
+            <ChevronRight className="size-3.5" />
+          </Button>
         </div>
       </CardContent>
     </Card>
@@ -144,7 +129,6 @@ export default function ModelsPage() {
   const { t } = useI18n();
   const models = useAppStore((state) => state.models);
   const modelsLoaded = useAppStore((state) => state.modelsLoaded);
-  const settings = useAppStore((state) => state.settings);
   const scanProgress = useAppStore((state) => state.scanProgress);
   const importProgress = useAppStore((state) => state.importProgress);
   const scanModels = useAppStore((state) => state.scanModels);
@@ -215,6 +199,12 @@ export default function ModelsPage() {
     }
   };
 
+  const onOpenFolder = () => {
+    openModelDirectory().catch((error) =>
+      toast.error(t("errors.actionFailed"), normalizeError(error).message),
+    );
+  };
+
   const onDelete = async () => {
     if (!confirm) return;
     setDeleting(true);
@@ -259,6 +249,15 @@ export default function ModelsPage() {
               <ScanLine className="size-4" />
               {t("common.scan")}
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onOpenFolder}
+              title={t("common.openFolder")}
+              aria-label={t("common.openFolder")}
+            >
+              <FolderOpen className="size-4" />
+            </Button>
             <Button variant="primary" onClick={pickAndImport} loading={busy}>
               <Plus className="size-4" />
               {t("models.import")}
@@ -266,44 +265,6 @@ export default function ModelsPage() {
           </>
         }
       />
-
-      <Card className="mb-5">
-        <CardContent className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-accent">
-              <HardDrive className="size-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wide text-subtle">
-                {t("models.dirLabel")}
-              </p>
-              <p className="truncate font-mono text-xs text-muted-foreground">
-                {settings?.modelDirectory ?? t("common.loading")}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {settings?.modelDirectory ? <CopyButton value={settings.modelDirectory} /> : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                openModelDirectory().catch((error) =>
-                  toast.error(t("errors.actionFailed"), normalizeError(error).message),
-                )
-              }
-            >
-              <FolderOpen className="size-3.5" />
-              {t("common.openFolder")}
-            </Button>
-            <Link to="/settings">
-              <Button variant="ghost" size="sm">
-                {t("common.edit")}
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
 
       {scanProgress ? (
         <div className="mb-5 rounded-xl border border-accent/20 bg-accent/5 px-4 py-3">
@@ -344,54 +305,56 @@ export default function ModelsPage() {
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("models.searchPlaceholder")}
-            className="pl-9"
-          />
+      {models.length > 0 ? (
+        <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("models.searchPlaceholder")}
+              className="pl-9"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-subtle">{t("models.sort")}</span>
+              <Select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as typeof sort)}
+                className="w-40"
+                aria-label={t("models.sort")}
+              >
+                <option value="name">{t("models.sortName")}</option>
+                <option value="size">{t("models.sortSize")}</option>
+                <option value="recent">{t("models.sortRecent")}</option>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-subtle">{t("models.filter")}</span>
+              <Select
+                value={filter}
+                onChange={(event) => setFilter(event.target.value as typeof filter)}
+                className="w-40"
+                aria-label={t("models.filter")}
+              >
+                <option value="all">{t("common.all")}</option>
+                <option value="valid">{t("status.valid")}</option>
+                <option value="incomplete">{t("status.incomplete")}</option>
+                <option value="invalid">{t("status.invalid")}</option>
+              </Select>
+            </div>
+            <span className="whitespace-nowrap text-[11px] text-subtle">
+              {t("models.found", { count: filtered.length })}
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-subtle">{t("models.sort")}</span>
-            <Select
-              value={sort}
-              onChange={(event) => setSort(event.target.value as typeof sort)}
-              className="w-40"
-              aria-label={t("models.sort")}
-            >
-              <option value="name">{t("models.sortName")}</option>
-              <option value="size">{t("models.sortSize")}</option>
-              <option value="recent">{t("models.sortRecent")}</option>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-subtle">{t("models.filter")}</span>
-            <Select
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as typeof filter)}
-              className="w-40"
-              aria-label={t("models.filter")}
-            >
-              <option value="all">{t("common.all")}</option>
-              <option value="valid">{t("status.valid")}</option>
-              <option value="incomplete">{t("status.incomplete")}</option>
-              <option value="invalid">{t("status.invalid")}</option>
-            </Select>
-          </div>
-          <div className="whitespace-nowrap rounded-lg border border-border bg-surface-1 px-3 py-2 text-[11px] text-muted-foreground">
-            {t("models.found", { count: filtered.length })}
-          </div>
-        </div>
-      </div>
+      ) : null}
 
       {!modelsLoaded ? (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((index) => (
-            <Card key={index} className="h-64 animate-pulse bg-surface-1/40" />
+            <Card key={index} className="h-56 animate-pulse bg-surface-1/40" />
           ))}
         </div>
       ) : models.length === 0 ? (
@@ -401,19 +364,10 @@ export default function ModelsPage() {
           description={t("models.emptyBody")}
           hint={t("models.emptyHint")}
           action={
-            <>
-              <Button variant="primary" onClick={pickAndImport} loading={busy}>
-                <Plus className="size-4" />
-                {t("models.addFromDisk")}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => openModelDirectory().catch(() => undefined)}
-              >
-                <FolderOpen className="size-4" />
-                {t("models.emptyAction")}
-              </Button>
-            </>
+            <Button variant="secondary" onClick={onOpenFolder}>
+              <FolderOpen className="size-4" />
+              {t("models.emptyAction")}
+            </Button>
           }
         />
       ) : filtered.length === 0 ? (
@@ -433,7 +387,7 @@ export default function ModelsPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((model) => (
             <ModelCard
               key={model.id}
@@ -496,11 +450,6 @@ export default function ModelsPage() {
           ) : null}
         </Card>
       ) : null}
-
-      <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-subtle">
-        <Sparkles className="size-3 text-accent/60" />
-        {t("models.shardHint")}
-      </div>
 
       <ModelDetailDialog
         modelId={detailId}

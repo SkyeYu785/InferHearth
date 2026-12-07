@@ -154,7 +154,9 @@ export function Dialog({
             <X className="size-4" />
           </Button>
         </div>
-        <div className="scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {children ? (
+          <div className="scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        ) : null}
         {footer ? (
           <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-1/60 px-6 py-4">
             {footer}

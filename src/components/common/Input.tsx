@@ -24,18 +24,6 @@ export const Textarea = React.forwardRef<
 ));
 Textarea.displayName = "Textarea";
 
-export function Label({
-  className,
-  ...props
-}: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return (
-    <label
-      className={cn("mb-1.5 block text-xs font-medium text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
 export function Field({
   label,
   hint,

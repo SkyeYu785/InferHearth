@@ -20,7 +20,7 @@ The implementation source of truth is:
 | --- | --- |
 | Color tokens, fonts, global CSS | `src/index.css` |
 | Buttons, cards, badges, inputs, dialogs, toasts | `src/components/common/*` |
-| App shell, sidebar, top bar, page header | `src/components/layout/*` |
+| App shell, sidebar, page header | `src/components/layout/*` |
 | Screens | `src/pages/*` |
 | Copy and terminology | `src/i18n/index.ts` |
 | Number, byte, time formatting | `src/utils/format.ts` |
@@ -66,13 +66,13 @@ Every fact gets a single home:
 | Fact | Home |
 | --- | --- |
 | Runtime build + readiness | Settings → llama.cpp Runtime card |
-| Running services | Top bar service chip (global) + Overview services card (detail) |
+| Running services | Sidebar status (global) + Overview services card (detail) |
 | Hardware / VRAM | Overview hardware card and deployment metrics |
-| Token usage | Deployment card summary + deployment overview tiles (current run) |
+| Token usage | Deployment card summary + deployment detail compact row (current run) |
 | Model inventory | Models page |
-| App version | Sidebar footer |
+| App version | Sidebar brand row |
 
-Do not repeat the same fact in the top bar, sidebar, page header, hero, and a card on the same screen.
+Do not repeat the same fact in the shell, page header, hero, and a card on the same screen.
 
 ---
 
@@ -102,6 +102,10 @@ All colors are semantic CSS variables. Never hardcode a hex value in a component
 | `--warning` | `#a86a00` | `#f2b95c` | Starting / incomplete / pressure |
 | `--danger` | `#c23d4a` | `#f47c82` | Failed / destructive |
 | `--info` | `#1c6fb4` | `#6cbcf7` | Memory, neutral technical emphasis |
+| `--terminal` | `#05080b` | `#05080b` | Terminal panels (fixed in both themes) |
+| `--terminal-foreground` | `#cbd5e1` | `#cbd5e1` | Terminal body text |
+| `--terminal-muted` | `#64748b` | `#64748b` | Terminal timestamps and labels |
+| `--terminal-danger` | `#f47c82` | `#f47c82` | Terminal error lines |
 
 Usage rules:
 
@@ -109,8 +113,9 @@ Usage rules:
 - **Success / warning / danger = state only.** Never use them for decoration.
 - **One accent-filled primary action per view.** Everything else is secondary, ghost, or a link.
 - **Inset data blocks** use `bg-surface-1/50` or `/60` plus `border-border`. Do not use `bg-surface-2` for large reading surfaces.
-- **Hover** may move border to `border-bright` and background to `surface-2`. **Selected** uses `surface-3` plus the accent left bar (navigation).
+- **Hover** may move border to `border-bright` and background to `surface-2`. **Selected** uses a soft accent wash plus the accent left bar (navigation).
 - **No new hues.** If a new semantic role is needed, add a token to `src/index.css` and this table first.
+- **Terminal panels stay dark in both themes.** Use the `terminal-*` tokens; do not hardcode `#05080b` or `slate-*` colors in log, curl, or vector output.
 
 #### Contrast
 
@@ -179,9 +184,10 @@ Density: this is a desktop operations tool, not a marketing site. Prefer compact
 
 Elevation:
 
-- Card: 1px border + subtle inset highlight + soft ambient shadow (already in `Card`).
+- Card: 1px border + a faint vertical surface gradient + subtle inset highlight + soft ambient shadow (already in `Card`).
 - Dialog: strong shadow + blurred scrim.
 - Toast/popover: elevated background + strong shadow.
+- The page canvas may carry a very faint dot texture and ambient accent/info tint. Keep it low-contrast; it must never compete with content.
 - Do not add colored glows except the primary button, the brand mark, and the running-status dot.
 
 ### 2.5 Iconography
@@ -201,12 +207,11 @@ Lucide only. Sizes: 14 (`size-3.5`) inline, 16 (`size-4`) default, 18 (`size-4.5
 
 | Region | Rule |
 | --- | --- |
-| Sidebar | Fixed 240px (`w-60`), full height, elevated/translucent background |
-| Top bar | 56px (`h-14`), breadcrumb left, global status right |
+| Sidebar | Fixed 240px (`w-60`), full height, elevated/translucent background; app version in the brand row, global service status in the footer |
 | Main | Scrolls independently; content centered at `max-w-[1500px]`, `px-8 py-7` |
 | Page transition | Fade-up 320ms, once per route |
 
-The top bar is status, not navigation duplication. Do not repeat the current page title from the sidebar as a second navigation layer unless it adds a parent path.
+There is no top bar. The sidebar already owns navigation and identity; the page header owns the page title. A second breadcrumb layer would repeat both. Global service status lives once, in the sidebar footer.
 
 ### 3.2 Grid
 
@@ -236,12 +241,12 @@ Overview composition (reference implementation):
 
 ```
 PageHeader (Scan / Import)
-Metrics strip: models · library size · running instances · GPU
 Running services (full-width rows, one link per service)
 Hardware (3 columns: CPU · memory · GPU)
 Model library (4 recent models + View all)
 ```
 
+- No metrics strip. Counts belong in the title of the card that owns the data (`Running services (2)`, `Model library (12)`), not in a separate summary that repeats them.
 - No marketing hero on Overview. The product name and runtime live in the shell.
 - Runtime readiness has one home (Settings); Overview only shows a warning when it is unavailable.
 - Services use a full-width row layout so the card scales past three services.
@@ -331,11 +336,11 @@ Rules:
 
 ### 4.4 Card
 
-`Card` + `CardHeader` + `CardTitle` + `CardDescription` + `CardContent` + `CardFooter`.
+`Card` + `CardHeader` + `CardTitle` + `CardDescription` + `CardContent`.
 
 - Header: title left, action/badge right.
 - Content: 20px horizontal padding.
-- Footer: only for actions; divider on top.
+- Card actions live in the header (Edit) or a bordered row inside the content (Delete). Do not add a footer bar just to hold one action.
 - Cards in a row must align intentionally (see §3.2).
 
 ### 4.5 Dialog and confirmation
@@ -433,10 +438,11 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Live metrics use `tabular-nums`.
 - Metrics that share a name must state their scope. Instance memory is the service process (RSS); system memory is host used/total. Never pair one scope's usage with another scope's total in the same value/progress bar.
 - Each deployment metric row shows exactly one memory-pool tile: the pool the service loads into. On Apple Silicon that pool **is** host memory — the tile is labeled unified memory, shows host used/total, and hints "free · shared with CPU"; a separate system-memory tile or device GPU-memory tile for the same pool counts it twice. On dedicated-VRAM hosts the tile is VRAM and the instance-memory hint states the process share of system memory.
-- The deployment metrics grid stays at eight tiles so `xl` rows are even (4 + 4). Both platforms share CPU · instance memory · graphics · memory pool, then uptime · PID · last health check. The eighth slot is platform-specific: the context window on Apple Silicon (whose unified-memory tile already carries host memory), and the system-memory tile on dedicated-VRAM hosts. A ninth tile wraps into a lone row; fold a fact into a hint instead.
-- The context window (`-c` / `n_ctx`) has one home per platform: the metrics-row tile on Apple Silicon, the configuration row elsewhere. Never show both on one screen.
+- The deployment metrics grid stays at eight tiles on every platform so `xl` rows are even (4 + 4): CPU · instance memory · graphics · memory pool, then uptime · PID · last health check · context window. Do not add a separate system-memory tile; host-memory headroom belongs in the instance-memory hint. A ninth tile wraps into a lone row; fold a fact into a hint instead.
+- The context window (`-c` / `n_ctx`) has one home: the metrics-row tile. Do not repeat it as a configuration row.
 - Metric tiles stack label, value, and hint vertically. Let the hint wrap; do not truncate scope, device, or timestamp details.
 - Token counts use `formatTokenCount` (grouped digits; compact from 100k using the UI language's units) and throughput uses `formatTokenRate` (`tok/s`). Token usage is cumulative for the current service process and resets when the service restarts; always label the scope ("this run"). Embedding and rerank services only process prompt tokens, so they show input usage only — never render a zero output, total, or throughput for them.
+- Token usage is a compact inline row under the eight tiles, not a second grid of four tiles. Do not show a derived total; input and output are the facts.
 
 ### Internationalization
 
@@ -511,7 +517,6 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 | Need | Use |
 | --- | --- |
 | Page title + description + actions | `PageHeader` |
-| Section title inside a page | `SectionTitle` |
 | Bounded group | `Card` family |
 | Primary / secondary / danger action | `Button` variants |
 | Status | `DeploymentStatusBadge`, `ModelStatusBadge` |
@@ -523,7 +528,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 | Success / error feedback | `toast` + `Toaster` |
 | Percentage bar | `Progress` |
 | Byte / percent / duration / time | `src/utils/format.ts` |
-| Layout shell | `AppLayout` + `Sidebar` + `TopBar` |
+| Layout shell | `AppLayout` + `Sidebar` |
 
 ---
 

@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   AlertCircle,
   Boxes,
-  Gauge,
   ListFilter,
   Play,
   Sparkles,
@@ -16,7 +15,7 @@ import { startDeployment } from "@/services/deployments";
 import { testEmbeddings, testRerank } from "@/services/inference";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
-import { Input, Textarea } from "@/components/common/Input";
+import { Field, Input, Textarea } from "@/components/common/Input";
 import { Badge } from "@/components/common/Badge";
 import { CopyButton } from "@/components/common/CopyButton";
 import { formatBytes } from "@/utils/format";
@@ -100,16 +99,6 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
             {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          {isEmbedding && deployment.embeddingDimension ? (
-            <Badge variant="info">
-              {deployment.embeddingDimension} {t("deployments.dimensions")}
-            </Badge>
-          ) : null}
-          <Badge variant="accent">
-            {isEmbedding ? t("service.embedding") : t("service.rerank")}
-          </Badge>
-        </div>
       </div>
 
       {!running ? (
@@ -118,7 +107,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
             <AlertCircle className="size-5" />
           </div>
           <p className="text-sm text-muted-foreground">{t("chat.notRunning")}</p>
-          <Button variant="primary" onClick={start} loading={starting}>
+          <Button variant="secondary" onClick={start} loading={starting}>
             <Play className="size-4" />
             {t("chat.startFirst")}
           </Button>
@@ -137,15 +126,15 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
 
             {isEmbedding ? (
               <>
-                <label className="text-xs font-medium text-muted-foreground">
-                  {t("embedding.input")}
-                </label>
-                <Textarea
-                  value={embeddingInput}
-                  onChange={(event) => setEmbeddingInput(event.target.value)}
-                  placeholder={t("embedding.placeholder")}
-                  className="min-h-40"
-                />
+                <Field label={t("embedding.input")}>
+                  <Textarea
+                    value={embeddingInput}
+                    onChange={(event) => setEmbeddingInput(event.target.value)}
+                    placeholder={t("embedding.placeholder")}
+                    aria-label={t("embedding.input")}
+                    className="min-h-40"
+                  />
+                </Field>
                 <Button
                   variant="primary"
                   onClick={() => void runEmbedding()}
@@ -158,39 +147,34 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
               </>
             ) : (
               <>
-                <label className="text-xs font-medium text-muted-foreground">
-                  {t("rerank.query")}
-                </label>
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t("rerank.queryPlaceholder")}
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    {t("rerank.documents")}
-                  </label>
-                  <span className="text-[11px] text-subtle">{t("rerank.documentsHint")}</span>
-                </div>
-                <Textarea
-                  value={documents}
-                  onChange={(event) => setDocuments(event.target.value)}
-                  placeholder={t("rerank.documentsPlaceholder")}
-                  className="min-h-44"
-                />
+                <Field label={t("rerank.query")}>
+                  <Input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t("rerank.queryPlaceholder")}
+                    aria-label={t("rerank.query")}
+                  />
+                </Field>
+                <Field label={t("rerank.documents")} hint={t("rerank.documentsHint")}>
+                  <Textarea
+                    value={documents}
+                    onChange={(event) => setDocuments(event.target.value)}
+                    placeholder={t("rerank.documentsPlaceholder")}
+                    aria-label={t("rerank.documents")}
+                    className="min-h-44"
+                  />
+                </Field>
                 <div className="flex items-end gap-2">
-                  <div className="w-28">
-                    <label className="mb-1 block text-[11px] uppercase tracking-wide text-subtle">
-                      {t("rerank.topN")}
-                    </label>
+                  <Field label={t("rerank.topN")} className="w-28">
                     <Input
                       type="number"
                       min={0}
                       max={100}
                       value={topN}
                       onChange={(event) => setTopN(Number(event.target.value))}
+                      aria-label={t("rerank.topN")}
                     />
-                  </div>
+                  </Field>
                   <Button
                     variant="primary"
                     onClick={() => void runRerank()}
@@ -212,10 +196,6 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
               </h3>
               {isEmbedding && embeddingResult ? (
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="default">
-                    <Gauge className="size-3" />
-                    {t("embedding.dimension")} {embeddingResult.dimension}
-                  </Badge>
                   <Badge variant="info">
                     <Timer className="size-3" />
                     {embeddingResult.totalMs} ms
@@ -266,19 +246,21 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
                       <p className="mb-1.5 text-[11px] uppercase tracking-wide text-subtle">
                         {t("embedding.preview")}
                       </p>
-                      <div className="scrollbar max-h-52 overflow-auto rounded-lg border border-border bg-[#05080b] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
+                      <div className="scrollbar max-h-52 overflow-auto rounded-lg border border-border bg-terminal p-3 font-mono text-[11px] leading-relaxed text-terminal-foreground">
                         {(embeddingResult.data[0]?.embedding ?? [])
                           .slice(0, 16)
                           .map((value, index) => (
                             <div key={index} className="flex justify-between gap-4">
-                              <span className="text-slate-600">[{index}]</span>
+                              <span className="text-terminal-muted">[{index}]</span>
                               <span>{value.toFixed(6)}</span>
                             </div>
                           ))}
                       </div>
                     </div>
                     <p className="text-[11px] text-subtle">
-                      {formatBytes(embeddingResult.dimension * 4)} per vector (f32)
+                      {t("embedding.vectorSize", {
+                        size: formatBytes(embeddingResult.dimension * 4),
+                      })}
                     </p>
                   </div>
                 ) : (

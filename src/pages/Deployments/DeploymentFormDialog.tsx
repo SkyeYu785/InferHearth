@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Boxes,
+  ChevronDown,
   Cpu,
   Gauge,
   ListFilter,
@@ -22,7 +23,6 @@ import type {
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
-import { translateBackendText } from "@/i18n/backendText";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
 import {
@@ -38,6 +38,7 @@ import { Field, Input } from "@/components/common/Input";
 import { Select } from "@/components/common/Select";
 import { Switch } from "@/components/common/Switch";
 import { Badge } from "@/components/common/Badge";
+import { cn } from "@/utils/cn";
 
 const emptyForm: DeploymentInput = {
   name: "",
@@ -58,12 +59,10 @@ export function DeploymentFormDialog({
   open,
   onClose,
   deployment,
-  onSaved,
 }: {
   open: boolean;
   onClose: () => void;
   deployment?: DeploymentView | null;
-  onSaved?: (deployment: DeploymentView) => void;
 }) {
   const { t } = useI18n();
   const models = useAppStore((state) => state.models);
@@ -79,6 +78,7 @@ export function DeploymentFormDialog({
   const [findingPort, setFindingPort] = useState(false);
   const [nativeContext, setNativeContext] = useState<number | null>(null);
   const [nativeDimension, setNativeDimension] = useState<number | null>(null);
+  const [advanced, setAdvanced] = useState(false);
   const editing = Boolean(deployment);
 
   const availableModels = useMemo(
@@ -87,7 +87,6 @@ export function DeploymentFormDialog({
   );
   const gpuType = gpuRuntimeType(runtime);
   const gpuAvailable = gpuRuntimeAvailable(runtime, hardware);
-  const gpuHardware = hardware?.metal ?? hardware?.cuda ?? null;
   const gpuLabel = gpuType === "metal" ? "Metal" : "CUDA";
   const selectedModel = models.find((model) => model.id === form.modelId);
   const looksLikeReranker = /rerank/i.test(
@@ -98,6 +97,7 @@ export function DeploymentFormDialog({
     if (!open) return;
     setError(null);
     setRecommendation(null);
+    setAdvanced(Boolean(deployment));
     if (deployment) {
       setForm({
         name: deployment.name,
@@ -319,7 +319,6 @@ export function DeploymentFormDialog({
           t("deployments.apiKeyGeneratedHint"),
         );
       }
-      onSaved?.(saved);
       onClose();
     } catch (err) {
       setError(normalizeError(err).message);
@@ -333,7 +332,6 @@ export function DeploymentFormDialog({
       open={open}
       onClose={onClose}
       title={editing ? t("deployments.editTitle") : t("deployments.newTitle")}
-      description={t("deployments.subtitle")}
       size="lg"
       footer={
         <>
@@ -362,7 +360,8 @@ export function DeploymentFormDialog({
               <Input
                 value={form.name}
                 onChange={(event) => update("name", event.target.value)}
-                placeholder={selectedModel?.name ?? "My local server"}
+                placeholder={selectedModel?.name ?? t("deployments.namePlaceholder")}
+                aria-label={t("deployments.name")}
               />
             </Field>
 
@@ -480,16 +479,6 @@ export function DeploymentFormDialog({
                     : t("deployments.runtimeCudaUnavailable")}
                 </p>
               ) : null}
-              {gpuHardware?.warning ? (
-                <p className="mt-1 text-xs leading-relaxed text-warning">
-                  {translateBackendText(gpuHardware.warning)}
-                </p>
-              ) : null}
-              {!gpuAvailable && gpuHardware?.error ? (
-                <p className="mt-1 text-xs leading-relaxed text-warning">
-                  {translateBackendText(gpuHardware.error)}
-                </p>
-              ) : null}
             </Field>
 
             <Field label={t("deployments.port")} hint={t("deployments.portHint")}>
@@ -500,6 +489,7 @@ export function DeploymentFormDialog({
                   max={65535}
                   value={form.port}
                   onChange={(event) => update("port", Number(event.target.value))}
+                  aria-label={t("deployments.port")}
                 />
                 <Button
                   type="button"
@@ -508,18 +498,11 @@ export function DeploymentFormDialog({
                   onClick={() => void findPort()}
                   loading={findingPort}
                   title={t("deployments.findPort")}
+                  aria-label={t("deployments.findPort")}
                 >
                   {findingPort ? null : <RefreshCw className="size-4" />}
                 </Button>
               </div>
-            </Field>
-
-            <Field label={t("deployments.host")}>
-              <Input
-                value={form.host}
-                onChange={(event) => update("host", event.target.value)}
-                placeholder="127.0.0.1"
-              />
             </Field>
 
             <Field
@@ -537,6 +520,7 @@ export function DeploymentFormDialog({
                   max={1048576}
                   value={form.contextSize}
                   onChange={(event) => update("contextSize", Number(event.target.value))}
+                  aria-label={t("deployments.context")}
                 />
               ) : (
                 <div className="flex h-9.5 items-center justify-between rounded-lg border border-border bg-surface-2 px-3 text-sm">
@@ -586,6 +570,7 @@ export function DeploymentFormDialog({
                   disabled={form.runtimeType === "cpu" || !form.modelId || recommending}
                   onClick={() => void loadRecommendation()}
                   title={t("deployments.gpuRecommend")}
+                  aria-label={t("deployments.gpuRecommend")}
                 >
                   {recommending ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -596,39 +581,78 @@ export function DeploymentFormDialog({
               </div>
             </Field>
 
-            <Field label={t("deployments.threads")} hint={t("deployments.threadsHint")}>
-              <Input
-                type="number"
-                min={0}
-                max={256}
-                value={form.threads}
-                onChange={(event) => update("threads", Number(event.target.value))}
-              />
-            </Field>
+          </div>
 
-            <Field label={t("deployments.batch")}>
-              <Input
-                type="number"
-                min={1}
-                max={65536}
-                value={form.batchSize}
-                onChange={(event) => update("batchSize", Number(event.target.value))}
+          <div className="rounded-lg border border-border bg-surface-1/40">
+            <button
+              type="button"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced((value) => !value)}
+              className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left"
+            >
+              <span>
+                <span className="text-xs font-medium text-foreground">
+                  {t("deployments.advanced")}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-subtle">
+                  {t("deployments.advancedHint")}
+                </span>
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-4 shrink-0 text-subtle transition-transform",
+                  advanced && "rotate-180",
+                )}
               />
-            </Field>
-
-            <Field label={t("deployments.flashAttention")}>
-              <Select
-                aria-label={t("deployments.flashAttention")}
-                value={form.flashAttention}
-                onChange={(event) =>
-                  update("flashAttention", event.target.value as DeploymentInput["flashAttention"])
-                }
-              >
-                <option value="auto">{t("deployments.flashAuto")}</option>
-                <option value="on">{t("deployments.flashOn")}</option>
-                <option value="off">{t("deployments.flashOff")}</option>
-              </Select>
-            </Field>
+            </button>
+            {advanced ? (
+              <div className="grid gap-4 border-t border-border p-3.5 sm:grid-cols-2">
+                <Field label={t("deployments.host")}>
+                  <Input
+                    value={form.host}
+                    onChange={(event) => update("host", event.target.value)}
+                    placeholder="127.0.0.1"
+                    aria-label={t("deployments.host")}
+                  />
+                </Field>
+                <Field label={t("deployments.threads")} hint={t("deployments.threadsHint")}>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={256}
+                    value={form.threads}
+                    onChange={(event) => update("threads", Number(event.target.value))}
+                    aria-label={t("deployments.threads")}
+                  />
+                </Field>
+                <Field label={t("deployments.batch")}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={65536}
+                    value={form.batchSize}
+                    onChange={(event) => update("batchSize", Number(event.target.value))}
+                    aria-label={t("deployments.batch")}
+                  />
+                </Field>
+                <Field label={t("deployments.flashAttention")}>
+                  <Select
+                    aria-label={t("deployments.flashAttention")}
+                    value={form.flashAttention}
+                    onChange={(event) =>
+                      update(
+                        "flashAttention",
+                        event.target.value as DeploymentInput["flashAttention"],
+                      )
+                    }
+                  >
+                    <option value="auto">{t("deployments.flashAuto")}</option>
+                    <option value="on">{t("deployments.flashOn")}</option>
+                    <option value="off">{t("deployments.flashOff")}</option>
+                  </Select>
+                </Field>
+              </div>
+            ) : null}
           </div>
 
           {form.host === "0.0.0.0" ? (
@@ -689,6 +713,7 @@ export function DeploymentFormDialog({
               <Switch
                 checked={form.apiKeyEnabled}
                 onCheckedChange={(checked) => update("apiKeyEnabled", checked)}
+                label={t("deployments.apiKeyEnable")}
               />
             </div>
           </div>

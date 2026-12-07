@@ -6,12 +6,14 @@ export function Switch({
   disabled,
   className,
   id,
+  label,
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   className?: string;
   id?: string;
+  label?: string;
 }) {
   return (
     <button
@@ -19,6 +21,7 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
@@ -59,22 +62,11 @@ export function Progress({
     >
       <div
         className={cn(
-          "h-full rounded-full bg-accent transition-[width] duration-500",
+          "h-full rounded-full bg-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] transition-[width] duration-500",
           indicatorClassName,
         )}
         style={{ width: `${clamped}%` }}
       />
     </div>
-  );
-}
-
-export function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
-        className,
-      )}
-    />
   );
 }

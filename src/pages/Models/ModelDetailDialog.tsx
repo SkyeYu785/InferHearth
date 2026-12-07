@@ -21,7 +21,7 @@ import { Button } from "@/components/common/Button";
 import { Badge } from "@/components/common/Badge";
 import { CopyButton } from "@/components/common/CopyButton";
 import { ModelStatusBadge } from "@/components/common/StatusBadge";
-import { formatBytes, formatDateTime, truncateMiddle } from "@/utils/format";
+import { formatBytes, formatDateTime } from "@/utils/format";
 import { revealModel } from "@/services/models";
 import { toast } from "@/app/store/useToastStore";
 
@@ -84,7 +84,6 @@ export function ModelDetailDialog({
       open={Boolean(modelId)}
       onClose={onClose}
       title={detail?.model.name ?? t("models.detailTitle")}
-      description={detail ? truncateMiddle(detail.model.path, 82) : undefined}
       size="lg"
       footer={
         detail ? (
@@ -123,7 +122,6 @@ export function ModelDetailDialog({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
             <ModelStatusBadge status={detail.model.status} />
-            <Badge variant="default">{detail.model.format}</Badge>
             {detail.model.quantization ? (
               <Badge variant="accent">{detail.model.quantization}</Badge>
             ) : null}
@@ -138,9 +136,8 @@ export function ModelDetailDialog({
             {!detail.fileExists ? <Badge variant="danger">{t("status.invalid")}</Badge> : null}
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-2.5 sm:grid-cols-3">
             <InfoTile label={t("models.parameters")} value={detail.model.parameterSize ?? t("common.na")} />
-            <InfoTile label={t("models.file")} value={detail.model.path.split(/[\\/]/).pop() ?? ""} />
             <InfoTile label={t("models.totalSize")} value={formatBytes(detail.model.size)} />
             <InfoTile label={t("models.imported")} value={formatDateTime(detail.model.createdAt)} />
           </div>
@@ -170,7 +167,7 @@ export function ModelDetailDialog({
               <Info className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 <p className="text-xs font-semibold text-warning">{t("models.parseWarning")}</p>
-                <ul className="mt-1 space-y-1 text-xs leading-relaxed text-warning/105">
+                <ul className="mt-1 space-y-1 text-xs leading-relaxed text-warning">
                   {gguf.warnings.map((warning, index) => (
                     <li key={index}>{translateBackendText(warning)}</li>
                   ))}
@@ -206,10 +203,6 @@ export function ModelDetailDialog({
                       : t("common.na")
                   }
                 />
-                <InfoTile
-                  label={t("models.parameters")}
-                  value={gguf.parameterCount?.toLocaleString() ?? detail.model.parameterSize ?? t("common.na")}
-                />
               </div>
             </div>
           ) : null}
@@ -220,11 +213,6 @@ export function ModelDetailDialog({
                 <FileArchive className="size-3.5 text-accent" />
                 {t("models.shards")}
               </div>
-              <span className="text-[11px] text-subtle">
-                {detail.model.shardCount > 1
-                  ? t("models.shardCount", { count: detail.model.shardCount })
-                  : t("models.singleFile")}
-              </span>
             </div>
             <div className="scrollbar max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1/40 p-2">
               {detail.shards.map((shard) => (
@@ -250,7 +238,7 @@ export function ModelDetailDialog({
             {missingShards.length > 0 ? (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
                 <AlertTriangle className="size-3.5" />
-                {t("models.invalidHint")}
+                {t("models.missingShardsHint")}
               </p>
             ) : (
               <p className="mt-2 flex items-center gap-1.5 text-[11px] text-subtle">

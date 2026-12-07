@@ -95,12 +95,12 @@ export function CloseRequestDialog() {
               <p className="font-medium">
                 {t("close.servicesRunning", { count: running })}
               </p>
-              <p className="mt-1 text-xs opacity-90">
-                {quitMode ? t("close.descriptionQuit") : t("close.minimizeHint")}
-              </p>
+              {quitMode ? null : (
+                <p className="mt-1 text-xs opacity-90">{t("close.minimizeHint")}</p>
+              )}
             </div>
           </div>
-        ) : (
+        ) : quitMode ? null : (
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t("close.trayNote")}
           </p>
