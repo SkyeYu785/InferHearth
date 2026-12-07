@@ -7,7 +7,6 @@ import {
   ArrowDownToLine,
   ArrowLeft,
   ArrowUpFromLine,
-  ArrowUpRight,
   Boxes,
   Copy,
   Cpu,
@@ -488,7 +487,7 @@ export default function DeploymentDetailPage() {
 
       {tab === "overview" ? (
         <div className="grid items-start gap-5 xl:grid-cols-12">
-          <Card className="xl:col-span-8">
+          <Card className="xl:col-span-12">
             <CardHeader>
               <div>
                 <CardTitle className="flex items-center gap-2">
@@ -506,7 +505,7 @@ export default function DeploymentDetailPage() {
               <DeploymentStatusBadge status={deployment.status} />
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 <StatTile
                   icon={Cpu}
                   label="CPU"
@@ -554,7 +553,7 @@ export default function DeploymentDetailPage() {
                   tone="warning"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 <StatTile
                   icon={MemoryStick}
                   label={t("overview.memory")}
@@ -604,7 +603,7 @@ export default function DeploymentDetailPage() {
                 />
               </div>
               {hasTokenUsage ? (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                   <StatTile
                     icon={ArrowDownToLine}
                     label={t("deployments.tokenInput")}
@@ -680,18 +679,6 @@ export default function DeploymentDetailPage() {
                   />
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2 text-xs">
-                <span className="shrink-0 whitespace-nowrap text-muted-foreground">
-                  {t("deployments.serviceType")}
-                </span>
-                <Badge variant="accent">
-                  {deployment.serviceType === "embedding"
-                    ? t("service.embedding")
-                    : deployment.serviceType === "rerank"
-                      ? t("service.rerank")
-                      : t("service.chat")}
-                </Badge>
-              </div>
               <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2 text-xs">
                 <span className="shrink-0 whitespace-nowrap pt-0.5 text-muted-foreground">
                   {t("deployments.modelAlias")}
@@ -755,7 +742,7 @@ export default function DeploymentDetailPage() {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-7">
+          <Card className="xl:col-span-8">
             <CardHeader>
               <div>
                 <CardTitle className="flex items-center gap-2">
@@ -814,54 +801,6 @@ export default function DeploymentDetailPage() {
                 />
                 <ConfigRow label={t("deployments.apiKey")} value={deployment.apiKeyEnabled ? t("common.enabled") : t("common.disabled")} />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="xl:col-span-5">
-            <CardHeader>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Boxes className="size-4 text-accent" />
-                  {t("deployments.model")}
-                </CardTitle>
-                <CardDescription>{deployment.modelName}</CardDescription>
-              </div>
-              <Link to="/models">
-                <Button variant="ghost" size="sm">
-                  {t("common.details")}
-                  <ArrowUpRight className="size-3.5" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-2.5">
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-1/60 p-3">
-                <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-surface-2 text-accent">
-                  <Boxes className="size-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-foreground">{deployment.modelName}</p>
-                  <p className="truncate font-mono text-[11px] text-subtle">{deployment.modelPath}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg border border-border bg-surface-1/50 p-2.5">
-                  <p className="text-[11px] uppercase tracking-wide text-subtle">
-                    {t("deployments.runtime")}
-                  </p>
-                  <p className="mt-1 text-foreground">llama.cpp {deployment.runtimeVersion}</p>
-                </div>
-                <div className="rounded-lg border border-border bg-surface-1/50 p-2.5">
-                  <p className="text-[11px] uppercase tracking-wide text-subtle">
-                    {t("models.status")}
-                  </p>
-                  <p className="mt-1 text-foreground">
-                    {deployment.modelStatus ? t(`status.${deployment.modelStatus}`) : t("common.na")}
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs leading-relaxed text-subtle">
-                {t("models.shardHint")}
-              </p>
             </CardContent>
           </Card>
         </div>
