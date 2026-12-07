@@ -34,7 +34,8 @@ import { getModelDetail } from "@/services/models";
 import { getGpuLayerRecommendation } from "@/services/runtime";
 import { Dialog } from "@/components/common/Dialog";
 import { Button } from "@/components/common/Button";
-import { Field, Input, Select } from "@/components/common/Input";
+import { Field, Input } from "@/components/common/Input";
+import { Select } from "@/components/common/Select";
 import { Switch } from "@/components/common/Switch";
 import { Badge } from "@/components/common/Badge";
 
@@ -367,6 +368,7 @@ export function DeploymentFormDialog({
 
             <Field label={t("deployments.model")} className="sm:col-span-2">
               <Select
+                aria-label={t("deployments.model")}
                 value={form.modelId}
                 onChange={(event) => onModelChange(event.target.value)}
               >
@@ -616,6 +618,7 @@ export function DeploymentFormDialog({
 
             <Field label={t("deployments.flashAttention")}>
               <Select
+                aria-label={t("deployments.flashAttention")}
                 value={form.flashAttention}
                 onChange={(event) =>
                   update("flashAttention", event.target.value as DeploymentInput["flashAttention"])

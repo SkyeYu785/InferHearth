@@ -325,7 +325,7 @@ Rules:
 - Labels are always visible. A placeholder is not a label.
 - `Field` provides label + optional hint. Hints are 11px and never carry required information alone.
 - Read-only values must not use input chrome. Use a mono value with a copy button, or a label/value row.
-- Selects keep the native element for accessibility; do not replace with a div menu.
+- Selects use the shared `Select` listbox: a 38px trigger, a popup rendered in a portal so dialogs do not clip it, focus retained on the trigger, and Arrow / Home / End / Enter / Space / Esc / Tab support. Do not drop in an unstyled native `<select>` or a div menu without these semantics.
 - Validation errors appear inline next to the field, with the cause and the fix.
 
 ### 4.4 Card

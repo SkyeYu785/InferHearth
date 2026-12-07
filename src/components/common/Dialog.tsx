@@ -52,7 +52,7 @@ export function Dialog({
     const frame = window.requestAnimationFrame(() => {
       if (!panel || !isTop()) return;
       const firstField = panel.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="combobox"]:not([disabled])',
       );
       (firstField ?? panel).focus();
     });

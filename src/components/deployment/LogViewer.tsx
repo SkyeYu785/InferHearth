@@ -7,7 +7,7 @@ import { clearDeploymentLogs, getDeploymentLogs } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
 import { Switch } from "@/components/common/Switch";
-import { Select } from "@/components/common/Input";
+import { Select } from "@/components/common/Select";
 import { formatTime } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import type { DeploymentLog } from "@/types";
@@ -84,6 +84,7 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
           className="h-8 w-40 rounded-md border border-border bg-surface-1 px-2.5 text-xs outline-none focus:border-accent/60"
         />
         <Select
+          aria-label={t("deployments.logs")}
           value={stream}
           onChange={(event) => setStream(event.target.value as typeof stream)}
           className="h-8 w-28 text-xs"
