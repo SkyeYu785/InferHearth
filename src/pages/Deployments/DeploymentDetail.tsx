@@ -14,6 +14,7 @@ import {
   HardDrive,
   HeartPulse,
   KeyRound,
+  Layers,
   ListFilter,
   MemoryStick,
   MessageSquare,
@@ -306,23 +307,36 @@ export default function DeploymentDetailPage() {
   const running = deployment.status === "running";
   const cpu = metric?.cpuPercent;
   const instanceMemory = metric?.memoryBytes;
-  const systemMemoryUsed = metric?.systemMemoryUsed;
-  const systemMemoryTotal = metric?.systemMemoryTotal;
-  const systemMemoryPercent = percentOf(systemMemoryUsed, systemMemoryTotal);
-  const instanceMemoryShare = percentOf(instanceMemory, systemMemoryTotal);
+  // Apple Silicon has one memory pool shared by CPU and GPU: the Metal device's "unified
+  // memory" total is the host total, and the GPU in-use figure is a subset of host used
+  // memory. Rendering both would count the same pool twice, so Metal deployments replace
+  // the system-memory tile with one shared-pool tile, and move the context window out of
+  // the configuration rows into the slot that frees up.
+  const unifiedMemory = deployment.runtimeType === "metal";
+  const systemMemory =
+    metric?.systemMemoryUsed != null && metric?.systemMemoryTotal != null
+      ? { used: metric.systemMemoryUsed, total: metric.systemMemoryTotal }
+      : null;
+  const systemMemoryPercent = systemMemory
+    ? percentOf(systemMemory.used, systemMemory.total)
+    : null;
+  const systemMemoryFree = systemMemory
+    ? Math.max(0, systemMemory.total - systemMemory.used)
+    : null;
+  const instanceMemoryShare = systemMemory
+    ? percentOf(instanceMemory, systemMemory.total)
+    : null;
   const systemMemoryTone =
-    systemMemoryPercent >= 95 ? "danger" : systemMemoryPercent >= 80 ? "warning" : "accent";
+    (systemMemoryPercent ?? 0) >= 95
+      ? "danger"
+      : (systemMemoryPercent ?? 0) >= 80
+        ? "warning"
+        : "accent";
   const gpuUtil = metric?.gpuUtilization;
   const vramUsed = metric?.gpuMemoryUsed;
   const vramTotal = metric?.gpuMemoryTotal;
-  const unifiedMemory = deployment.runtimeType === "metal";
-  const vramLabel = unifiedMemory ? t("overview.unifiedMemory") : t("overview.vram");
   const vramScope =
-    metric?.gpuMemoryScope === "process"
-      ? t("overview.vramProcess")
-      : unifiedMemory
-        ? t("overview.unifiedMemory")
-        : t("overview.vramDevice");
+    metric?.gpuMemoryScope === "process" ? t("overview.vramProcess") : t("overview.vramDevice");
   const serverContext = deployment.serverContextSize ?? deployment.contextSize;
   const hasTokenUsage =
     running && (metric?.promptTokens != null || metric?.generatedTokens != null);
@@ -518,13 +532,13 @@ export default function DeploymentDetailPage() {
                   label={t("overview.instanceMemory")}
                   value={formatBytes(instanceMemory)}
                   hint={
-                    systemMemoryTotal
-                      ? t("overview.memoryShare", {
+                    systemMemory
+                      ? t(unifiedMemory ? "overview.memoryShareUnified" : "overview.memoryShare", {
                           percent: formatPercent(instanceMemoryShare),
                         })
                       : undefined
                   }
-                  progress={systemMemoryTotal ? instanceMemoryShare : undefined}
+                  progress={instanceMemoryShare ?? undefined}
                   tone="info"
                 />
                 <StatTile
@@ -534,48 +548,67 @@ export default function DeploymentDetailPage() {
                   hint={metric?.gpuName ?? t("common.na")}
                   progress={gpuUtil !== null && gpuUtil !== undefined ? gpuUtil : undefined}
                 />
-                <StatTile
-                  icon={HardDrive}
-                  label={vramLabel}
-                  value={
-                    vramTotal
-                      ? `${formatBytes(vramUsed)} / ${formatBytes(vramTotal)}`
-                      : t("common.na")
-                  }
-                  hint={
-                    vramTotal
-                      ? `${vramScope} · ${t("overview.vramFree", {
-                          free: formatBytes(Math.max(0, vramTotal - (vramUsed ?? 0))),
-                        })}`
-                      : undefined
-                  }
-                  progress={percentOf(vramUsed, vramTotal)}
-                  tone="warning"
-                />
+                {unifiedMemory ? (
+                  <StatTile
+                    icon={MemoryStick}
+                    label={t("overview.unifiedMemory")}
+                    value={
+                      systemMemory
+                        ? `${formatBytes(systemMemory.used)} / ${formatBytes(systemMemory.total)}`
+                        : t("common.na")
+                    }
+                    hint={
+                      systemMemory
+                        ? t("overview.unifiedMemoryFree", {
+                            free: formatBytes(systemMemoryFree),
+                          })
+                        : undefined
+                    }
+                    progress={systemMemoryPercent ?? undefined}
+                    tone={systemMemoryTone}
+                  />
+                ) : (
+                  <StatTile
+                    icon={HardDrive}
+                    label={t("overview.vram")}
+                    value={
+                      vramTotal
+                        ? `${formatBytes(vramUsed)} / ${formatBytes(vramTotal)}`
+                        : t("common.na")
+                    }
+                    hint={
+                      vramTotal
+                        ? `${vramScope} · ${t("overview.vramFree", {
+                            free: formatBytes(Math.max(0, vramTotal - (vramUsed ?? 0))),
+                          })}`
+                        : undefined
+                    }
+                    progress={percentOf(vramUsed, vramTotal)}
+                    tone="warning"
+                  />
+                )}
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                <StatTile
-                  icon={MemoryStick}
-                  label={t("overview.memory")}
-                  value={
-                    systemMemoryTotal && systemMemoryUsed != null
-                      ? `${formatBytes(systemMemoryUsed)} / ${formatBytes(systemMemoryTotal)}`
-                      : t("common.na")
-                  }
-                  hint={
-                    systemMemoryTotal && systemMemoryUsed != null
-                      ? t("overview.memoryFree", {
-                          free: formatBytes(Math.max(0, systemMemoryTotal - systemMemoryUsed)),
-                        })
-                      : undefined
-                  }
-                  progress={
-                    systemMemoryTotal && systemMemoryUsed != null
-                      ? systemMemoryPercent
-                      : undefined
-                  }
-                  tone={systemMemoryTone}
-                />
+                {unifiedMemory ? null : (
+                  <StatTile
+                    icon={MemoryStick}
+                    label={t("overview.memory")}
+                    value={
+                      systemMemory
+                        ? `${formatBytes(systemMemory.used)} / ${formatBytes(systemMemory.total)}`
+                        : t("common.na")
+                    }
+                    hint={
+                      systemMemory
+                        ? t("overview.memoryFree", {
+                            free: formatBytes(systemMemoryFree),
+                          })
+                        : undefined
+                    }
+                    progress={systemMemoryPercent ?? undefined}
+                    tone={systemMemoryTone}
+                  />
+                )}
                 <StatTile
                   icon={HeartPulse}
                   label={t("deployments.uptime")}
@@ -601,6 +634,16 @@ export default function DeploymentDetailPage() {
                         : t("status.stopped")
                   }
                 />
+                {unifiedMemory ? (
+                  <StatTile
+                    icon={Layers}
+                    label={t("deployments.contextWindow")}
+                    value={t("deployments.contextWindowValue", {
+                      tokens: formatTokenCount(serverContext),
+                    })}
+                    hint={t("deployments.contextWindowHint")}
+                  />
+                ) : null}
               </div>
               {hasTokenUsage ? (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -773,7 +816,12 @@ export default function DeploymentDetailPage() {
                 ) : null}
                 <ConfigRow label={t("deployments.host")} value={deployment.host} />
                 <ConfigRow label={t("deployments.port")} value={deployment.port} />
-                <ConfigRow label={t("deployments.context")} value={serverContext.toLocaleString()} />
+                {unifiedMemory ? null : (
+                  <ConfigRow
+                    label={t("deployments.context")}
+                    value={serverContext.toLocaleString()}
+                  />
+                )}
                 <ConfigRow label={t("deployments.batch")} value={deployment.batchSize} />
               </div>
               <div>
