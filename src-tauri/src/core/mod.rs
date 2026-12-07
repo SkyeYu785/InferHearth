@@ -5,6 +5,7 @@ pub mod hardware_manager;
 pub mod model_manager;
 pub mod monitor_manager;
 pub mod paths;
+pub mod process_guard;
 pub mod process_manager;
 pub mod runtime_manager;
 pub mod security;

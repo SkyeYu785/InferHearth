@@ -136,6 +136,13 @@ impl ProcessManager {
             )
         })?;
         let pid = child.id();
+        if let Err(err) = crate::core::process_guard::attach(pid) {
+            let _ = writeln!(
+                log_file,
+                "Warning: {err} The service is still stopped on a normal app exit, but it may survive an app crash."
+            );
+            let _ = log_file.flush();
+        }
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
 
@@ -237,7 +244,7 @@ impl ProcessManager {
             "stdout",
             "Stop requested. Terminating llama-server process…",
         );
-        {
+        if !terminate_process_tree(process.pid) {
             let mut child = process.child.lock().unwrap();
             let _ = child.kill();
         }
@@ -265,7 +272,9 @@ impl ProcessManager {
         for process in &processes {
             process.stop_requested.store(true, Ordering::SeqCst);
             process.set_status(DeploymentStatus::Stopping, None);
-            let _ = process.child.lock().unwrap().kill();
+            if !terminate_process_tree(process.pid) {
+                let _ = process.child.lock().unwrap().kill();
+            }
         }
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
@@ -398,6 +407,34 @@ impl ManagedProcess {
 
     pub fn sync_pid_cleared(&self) {
         let _ = self.db.set_deployment_pid(&self.deployment_id, None);
+    }
+}
+
+/// Terminate a service together with anything it spawned. `Child::kill` only signals the direct
+/// child; `taskkill /T` also covers helper processes and works even when our handle is stale.
+fn terminate_process_tree(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        let mut command = Command::new("taskkill");
+        command
+            .args(["/PID", &pid.to_string(), "/F", "/T"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        command
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new("/bin/kill")
+            .args(["-TERM", &pid.to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
     }
 }
 

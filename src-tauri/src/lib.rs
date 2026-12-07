@@ -406,6 +406,11 @@ pub fn run() {
                 .unwrap_or(true);
             if stop_services {
                 processes_for_exit.shutdown_all();
+            } else if let Err(err) = crate::core::process_guard::keep_services_on_exit() {
+                append_log(
+                    &paths_for_exit,
+                    &format!("Unable to keep services running after exit: {err}"),
+                );
             }
         }
     });

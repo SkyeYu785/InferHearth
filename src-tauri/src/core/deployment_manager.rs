@@ -16,6 +16,7 @@ use std::net::{IpAddr, TcpListener};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::{Arc, RwLock};
+use sysinfo::{Pid, ProcessesToUpdate, System};
 
 pub struct DeploymentManager {
     pub db: Arc<Database>,
@@ -541,60 +542,108 @@ pub fn find_available_port(host: &str, preferred: u16) -> AppResult<u16> {
     ))
 }
 
-/// Detect llama-server processes left behind by a previous InferHearth crash.
-/// Only processes whose command line contains our unique deployment alias are terminated.
+/// A llama-server process reported by the OS.
+struct ObservedProcess {
+    pid: u32,
+    parent_pid: Option<u32>,
+    command_line: Option<String>,
+}
+
+/// Detect llama-server processes left behind by a previous InferHearth instance.
+///
+/// Services are only terminated when their command line carries one of our unique
+/// `inferhearth-<deployment id>` aliases **and** the process that started them is gone. The
+/// parent check keeps a second app instance (or a dev reload) from killing services that are
+/// still supervised. Recorded PIDs are cleared only for services that are confirmed dead.
 pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
-    let pids = match db.last_pids() {
-        Ok(pids) if !pids.is_empty() => pids,
-        _ => return,
-    };
     let processes = match query_llama_processes() {
         Ok(processes) => processes,
         Err(err) => {
+            // Keep the recorded PIDs so a later launch can retry instead of losing track.
             append_app_log(
                 paths,
                 &format!("Orphan cleanup skipped: unable to query processes: {err}"),
             );
-            for (id, _) in pids {
-                let _ = db.set_deployment_pid(&id, None);
-            }
             return;
         }
     };
-    for (id, pid) in pids {
-        let alias = format!("inferhearth-{id}");
-        if let Some((_, command_line)) = processes.iter().find(|(process_id, _)| *process_id == pid)
+    let mut system = match System::new_all() {
+        Ok(system) => system,
+        Err(err) => {
+            append_app_log(paths, &format!("Orphan cleanup skipped: {err}"));
+            return;
+        }
+    };
+    system.refresh_processes(ProcessesToUpdate::All, true);
+    let self_pid = std::process::id();
+    let tracked = db.last_pids().unwrap_or_default();
+    let mut terminated = Vec::new();
+
+    for process in &processes {
+        let Some(command_line) = process.command_line.as_deref() else {
+            continue;
+        };
+        if !command_line
+            .to_ascii_lowercase()
+            .contains("--alias inferhearth-")
         {
-            if command_line
-                .as_deref()
-                .map(|line| {
-                    line.to_ascii_lowercase()
-                        .contains(&alias.to_ascii_lowercase())
-                })
-                .unwrap_or(false)
-            {
-                #[cfg(windows)]
-                let output = {
-                    let mut command = Command::new("taskkill");
-                    command
-                        .args(["/PID", &pid.to_string(), "/F", "/T"])
-                        .creation_flags(0x0800_0000);
-                    command.output()
-                };
-                #[cfg(not(windows))]
-                let output = Command::new("/bin/kill")
-                    .args(["-TERM", &pid.to_string()])
-                    .output();
-                append_app_log(
-                    paths,
-                    &format!(
-                        "Removed orphan llama-server PID {pid} for deployment {id}: {}",
-                        output.map(|out| out.status.success()).unwrap_or(false)
-                    ),
-                );
+            continue;
+        }
+        if let Some(parent_pid) = process.parent_pid {
+            // A parent equal to our own PID can only be PID reuse: we start no services before
+            // this sweep runs.
+            let supervised = parent_pid != self_pid
+                && system
+                    .process(Pid::from_u32(parent_pid))
+                    .map(|parent| {
+                        parent
+                            .name()
+                            .to_string_lossy()
+                            .to_ascii_lowercase()
+                            .contains("inferhearth")
+                    })
+                    .unwrap_or(false);
+            if supervised {
+                continue;
             }
         }
-        let _ = db.set_deployment_pid(&id, None);
+        let success = terminate_orphan(process.pid);
+        append_app_log(
+            paths,
+            &format!("Removed orphan llama-server PID {}: {success}", process.pid),
+        );
+        if success {
+            terminated.push(process.pid);
+        }
+    }
+
+    for (id, pid) in tracked {
+        let still_running = processes.iter().any(|process| process.pid == pid);
+        if !still_running || terminated.contains(&pid) {
+            let _ = db.set_deployment_pid(&id, None);
+        }
+    }
+}
+
+fn terminate_orphan(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        let mut command = Command::new("taskkill");
+        command
+            .args(["/PID", &pid.to_string(), "/F", "/T"])
+            .creation_flags(0x0800_0000);
+        command
+            .output()
+            .map(|out| out.status.success())
+            .unwrap_or(false)
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new("/bin/kill")
+            .args(["-TERM", &pid.to_string()])
+            .output()
+            .map(|out| out.status.success())
+            .unwrap_or(false)
     }
 }
 
@@ -604,27 +653,33 @@ pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
 struct Win32Process {
     #[serde(rename = "ProcessId")]
     process_id: u32,
+    #[serde(rename = "ParentProcessId")]
+    parent_process_id: u32,
     #[serde(rename = "CommandLine")]
     command_line: Option<String>,
 }
 
 #[cfg(windows)]
-fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
+fn query_llama_processes() -> Result<Vec<ObservedProcess>, String> {
     let connection = wmi::WMIConnection::new().map_err(|err| err.to_string())?;
     let rows: Vec<Win32Process> = connection
         .raw_query(
-            "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'llama-server.exe'",
+            "SELECT ProcessId, ParentProcessId, CommandLine FROM Win32_Process \
+             WHERE Name = 'llama-server.exe'",
         )
         .map_err(|err| err.to_string())?;
     Ok(rows
         .into_iter()
-        .map(|row| (row.process_id, row.command_line))
+        .map(|row| ObservedProcess {
+            pid: row.process_id,
+            parent_pid: Some(row.parent_process_id),
+            command_line: row.command_line,
+        })
         .collect())
 }
 
 #[cfg(target_os = "macos")]
-fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
-    use sysinfo::{ProcessesToUpdate, System};
+fn query_llama_processes() -> Result<Vec<ObservedProcess>, String> {
     let mut system = System::new_all().map_err(|err| err.to_string())?;
     system.refresh_processes(ProcessesToUpdate::All, true);
     Ok(system
@@ -644,13 +699,17 @@ fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
                 .map(|part| part.to_string_lossy())
                 .collect::<Vec<_>>()
                 .join(" ");
-            (pid.as_u32(), Some(command_line))
+            ObservedProcess {
+                pid: pid.as_u32(),
+                parent_pid: process.parent().map(|parent| parent.as_u32()),
+                command_line: Some(command_line),
+            }
         })
         .collect())
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn query_llama_processes() -> Result<Vec<(u32, Option<String>)>, String> {
+fn query_llama_processes() -> Result<Vec<ObservedProcess>, String> {
     Ok(Vec::new())
 }
 

@@ -53,7 +53,9 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   Enabling API-key auth generates a strong random key automatically; copy it from the
   deployment detail page without restarting the service.
 - **Real process management** — spawn, stop, restart, stdout/stderr capture, per-session
-  log files, PID tracking, crash handling and orphan cleanup.
+  log files, PID tracking, crash handling and orphan cleanup. On Windows every service is
+  assigned to a job object, so it is terminated by the OS even if the app crashes or is
+  force-killed.
 - **Health checks** — polls `GET /health`; a process is only marked **Running** after the
   server responds. `/props` is used to read the actual context size.
 - **Monitoring** — CPU/RAM from the host OS, device GPU utilization from `nvidia-smi`
