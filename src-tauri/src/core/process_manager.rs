@@ -56,6 +56,8 @@ pub struct ManagedProcess {
     pub service_type: ServiceType,
     pub alias: String,
     pub api_key_file: Option<PathBuf>,
+    /// Plaintext key, kept for authenticated local `/metrics` probes. Never serialized.
+    pub api_key: Option<String>,
     pub app: AppHandle,
     pub db: Arc<Database>,
     pub log_file: Mutex<File>,
@@ -164,6 +166,7 @@ impl ProcessManager {
             service_type: spec.service_type,
             alias: spec.alias.clone(),
             api_key_file: spec.api_key_file.clone(),
+            api_key: spec.api_key.clone(),
             app: app.clone(),
             db: self.db.clone(),
             log_file: Mutex::new(log_file),

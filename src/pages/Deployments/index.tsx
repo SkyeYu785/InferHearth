@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   AlertTriangle,
   ArrowUpRight,
   Boxes,
@@ -38,7 +39,7 @@ import {
   stopDeployment,
 } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
-import { formatDuration } from "@/utils/format";
+import { formatDuration, formatTokenCount, formatTokenRate } from "@/utils/format";
 import { DeploymentFormDialog } from "./DeploymentFormDialog";
 import { cn } from "@/utils/cn";
 
@@ -46,6 +47,7 @@ export default function DeploymentsPage() {
   const { t } = useI18n();
   const deployments = useAppStore((state) => state.deployments);
   const deploymentsLoaded = useAppStore((state) => state.deploymentsLoaded);
+  const metrics = useAppStore((state) => state.metrics);
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
   const removeDeployment = useAppStore((state) => state.removeDeployment);
   const [formOpen, setFormOpen] = useState(false);
@@ -203,6 +205,13 @@ export default function DeploymentsPage() {
                 : deployment.serviceType === "rerank"
                   ? "/rerank"
                   : "/v1/chat/completions";
+            const usage = metrics[deployment.id];
+            const tokenInput = usage?.promptTokens ?? null;
+            const tokenOutput = usage?.generatedTokens ?? null;
+            const showTokenUsage =
+              isRunning && (tokenInput !== null || tokenOutput !== null);
+            const tokenTotal = (tokenInput ?? 0) + (tokenOutput ?? 0);
+            const generatesTokens = deployment.serviceType === "chat";
             return (
               <Card
                 key={deployment.id}
@@ -302,6 +311,55 @@ export default function DeploymentsPage() {
                       <Badge variant="warning">{t("deployments.apiKey")}</Badge>
                     ) : null}
                   </div>
+
+                  {showTokenUsage ? (
+                    <div className="mt-3 rounded-lg border border-border bg-surface-1/50 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-subtle">
+                          <Activity className="size-3" />
+                          {t("deployments.tokenUsage")}
+                        </span>
+                        <span className="text-[11px] text-subtle">
+                          {t("deployments.tokenUsageScope")}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-xs">
+                        <span className="inline-flex items-baseline gap-1.5">
+                          <span className="text-[11px] uppercase tracking-wide text-subtle">
+                            {t("deployments.tokenInput")}
+                          </span>
+                          <span className="font-mono text-foreground tabular-nums">
+                            {formatTokenCount(tokenInput, { compact: true })}
+                          </span>
+                        </span>
+                        {generatesTokens ? (
+                          <>
+                            <span className="inline-flex items-baseline gap-1.5">
+                              <span className="text-[11px] uppercase tracking-wide text-subtle">
+                                {t("deployments.tokenOutput")}
+                              </span>
+                              <span className="font-mono text-foreground tabular-nums">
+                                {formatTokenCount(tokenOutput, { compact: true })}
+                              </span>
+                            </span>
+                            <span className="inline-flex items-baseline gap-1.5">
+                              <span className="text-[11px] uppercase tracking-wide text-subtle">
+                                {t("deployments.tokenTotal")}
+                              </span>
+                              <span className="font-mono text-foreground tabular-nums">
+                                {formatTokenCount(tokenTotal, { compact: true })}
+                              </span>
+                            </span>
+                            {usage?.tokensPerSecond != null ? (
+                              <span className="ml-auto font-mono text-[11px] text-muted-foreground tabular-nums">
+                                {formatTokenRate(usage.tokensPerSecond)}
+                              </span>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
 
                   {deployment.status === "failed" && deployment.error ? (
                     <div className="mt-3 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">

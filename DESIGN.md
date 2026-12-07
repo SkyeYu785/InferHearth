@@ -68,6 +68,7 @@ Every fact gets a single home:
 | Runtime build + readiness | Sidebar runtime block |
 | Running services | Top bar service chip (global) + Overview services card (detail) |
 | Hardware / VRAM | Overview hardware card and deployment metrics |
+| Token usage | Deployment card summary + deployment overview tiles (current run) |
 | Model inventory | Models page |
 
 Do not repeat the same fact in the top bar, sidebar, page header, hero, and a card on the same screen.
@@ -431,6 +432,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Live metrics use `tabular-nums`.
 - Metrics that share a name must state their scope. Instance memory is the service process (RSS); system memory is host used/total. Never pair one scope's usage with another scope's total in the same value/progress bar.
 - Metric tiles stack label, value, and hint vertically. Let the hint wrap; do not truncate scope, device, or timestamp details.
+- Token counts use `formatTokenCount` (grouped digits; compact from 100k using the UI language's units) and throughput uses `formatTokenRate` (`tok/s`). Token usage is cumulative for the current service process and resets when the service restarts; always label the scope ("this run"). Embedding and rerank services only process prompt tokens, so they show input usage only — never render a zero output, total, or throughput for them.
 
 ### Internationalization
 

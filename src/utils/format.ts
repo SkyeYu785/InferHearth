@@ -1,3 +1,5 @@
+import { currentLanguage } from "@/i18n";
+
 export function formatBytes(bytes?: number | null, decimals = 1): string {
   if (bytes === undefined || bytes === null || Number.isNaN(bytes)) return "N/A";
   if (bytes === 0) return "0 B";
@@ -13,6 +15,30 @@ export function formatBytes(bytes?: number | null, decimals = 1): string {
 export function formatPercent(value?: number | null, decimals = 1): string {
   if (value === undefined || value === null || Number.isNaN(value)) return "N/A";
   return `${value.toFixed(decimals)}%`;
+}
+
+/** Token counts use grouped digits; values from 100k use compact notation. */
+export function formatTokenCount(
+  value?: number | null,
+  options: { compact?: boolean } = {},
+): string {
+  if (value === undefined || value === null || Number.isNaN(value)) return "N/A";
+  const count = Math.max(0, Math.round(value));
+  if (options.compact && count >= 100_000) {
+    // Follow the UI language, not the OS locale: an English screen should not
+    // suddenly show 万/亿 units just because Windows is set to Chinese.
+    return new Intl.NumberFormat(currentLanguage() === "zh" ? "zh-CN" : "en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(count);
+  }
+  return count.toLocaleString();
+}
+
+/** Generation throughput, for example `42.5 tok/s`. */
+export function formatTokenRate(value?: number | null): string {
+  if (value === undefined || value === null || Number.isNaN(value)) return "N/A";
+  return `${value.toFixed(1)} tok/s`;
 }
 
 export function formatDuration(seconds?: number | null): string {

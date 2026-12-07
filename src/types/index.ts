@@ -160,6 +160,12 @@ export interface DeploymentMetrics {
   cpuPercent?: number | null;
   memoryBytes?: number | null;
   uptimeSeconds?: number | null;
+  /** Cumulative prompt tokens for the current server process. */
+  promptTokens?: number | null;
+  /** Cumulative generated tokens for the current server process. */
+  generatedTokens?: number | null;
+  /** Average generation throughput in tokens per second. */
+  tokensPerSecond?: number | null;
   gpuName?: string | null;
   gpuUtilization?: number | null;
   gpuMemoryUsed?: number | null;

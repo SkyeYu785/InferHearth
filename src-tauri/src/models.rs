@@ -312,6 +312,12 @@ pub struct DeploymentMetrics {
     pub cpu_percent: Option<f32>,
     pub memory_bytes: Option<u64>,
     pub uptime_seconds: Option<u64>,
+    /// Cumulative prompt tokens for the current server process, including cached tokens.
+    pub prompt_tokens: Option<u64>,
+    /// Cumulative generated tokens for the current server process.
+    pub generated_tokens: Option<u64>,
+    /// Average generation throughput in tokens per second.
+    pub tokens_per_second: Option<f64>,
     pub gpu_name: Option<String>,
     pub gpu_utilization: Option<f32>,
     pub gpu_memory_used: Option<u64>,

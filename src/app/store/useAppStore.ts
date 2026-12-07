@@ -270,7 +270,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       const deployments = [...state.deployments];
       deployments[index] = mergeRuntime(deployments[index], event);
-      return { deployments };
+      // Token counters belong to one server process. Drop the previous run's metrics as
+      // soon as a new run starts so "this run" can never show stale totals.
+      if (event.status !== "starting") {
+        return { deployments };
+      }
+      const metrics = { ...state.metrics };
+      delete metrics[event.deploymentId];
+      return { deployments, metrics };
     }),
 
   setMetrics: (metrics) =>

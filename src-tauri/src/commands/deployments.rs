@@ -2,6 +2,7 @@ use crate::core::deployment_manager::find_available_port;
 use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot};
 use crate::core::process_manager::{log_path_for, read_log_file};
 use crate::core::security::unprotect_secret;
+use crate::core::token_usage;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
@@ -191,8 +192,15 @@ pub async fn get_deployment_metrics(
     }
     let pid = process.pid;
     let started = process.started_at;
+    let host = process.host.clone();
+    let port = process.port;
+    let api_key = process.api_key.clone();
+    let usage_task = async {
+        let client = token_usage::client()?;
+        token_usage::fetch(&client, &host, port, api_key.as_deref()).await
+    };
     let deployment_id_for_task = deployment_id.clone();
-    let metrics = tokio::task::spawn_blocking(move || {
+    let metrics_task = tokio::task::spawn_blocking(move || {
         let sys_pid = Pid::from_u32(pid);
         let mut system = System::new_with_specifics(
             RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()),
@@ -225,8 +233,7 @@ pub async fn get_deployment_metrics(
             deployment_id: deployment_id_for_task,
             timestamp: now_rfc3339(),
             pid: Some(pid),
-            cpu_percent: process
-                .map(|process| (process.cpu_usage() / cpu_count).clamp(0.0, 100.0)),
+            cpu_percent: process.map(|process| (process.cpu_usage() / cpu_count).clamp(0.0, 100.0)),
             memory_bytes: process.map(|process| process.memory()),
             uptime_seconds: Some(
                 chrono::Utc::now()
@@ -234,6 +241,9 @@ pub async fn get_deployment_metrics(
                     .num_seconds()
                     .max(0) as u64,
             ),
+            prompt_tokens: None,
+            generated_tokens: None,
+            tokens_per_second: None,
             gpu_name: gpu.as_ref().map(|gpu| gpu.name.clone()),
             gpu_utilization: gpu.as_ref().and_then(|gpu| gpu.utilization),
             gpu_memory_used: process_vram.or(device_vram),
@@ -256,8 +266,13 @@ pub async fn get_deployment_metrics(
             }
             .into(),
         }
-    })
-    .await
-    .map_err(|err| AppError::new("metrics_failed", err.to_string()))?;
+    });
+    let (metrics, usage) = tokio::join!(metrics_task, usage_task);
+    let mut metrics = metrics.map_err(|err| AppError::new("metrics_failed", err.to_string()))?;
+    if let Some(usage) = usage {
+        metrics.prompt_tokens = usage.prompt_tokens;
+        metrics.generated_tokens = usage.generated_tokens;
+        metrics.tokens_per_second = usage.tokens_per_second;
+    }
     Ok(Some(metrics))
 }

@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
+  Activity,
   AlertTriangle,
+  ArrowDownToLine,
   ArrowLeft,
+  ArrowUpFromLine,
   ArrowUpRight,
   Boxes,
   Copy,
@@ -19,6 +22,7 @@ import {
   Play,
   RotateCw,
   Server,
+  Sigma,
   Square,
   Terminal,
   Trash2,
@@ -57,6 +61,8 @@ import {
   formatDuration,
   formatPercent,
   formatTime,
+  formatTokenCount,
+  formatTokenRate,
   percentOf,
   truncateMiddle,
 } from "@/utils/format";
@@ -319,6 +325,8 @@ export default function DeploymentDetailPage() {
         ? t("overview.unifiedMemory")
         : t("overview.vramDevice");
   const serverContext = deployment.serverContextSize ?? deployment.contextSize;
+  const hasTokenUsage =
+    running && (metric?.promptTokens != null || metric?.generatedTokens != null);
 
   return (
     <div>
@@ -595,6 +603,44 @@ export default function DeploymentDetailPage() {
                   }
                 />
               </div>
+              {hasTokenUsage ? (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+                  <StatTile
+                    icon={ArrowDownToLine}
+                    label={t("deployments.tokenInput")}
+                    value={formatTokenCount(metric?.promptTokens)}
+                    hint={
+                      isChatService
+                        ? t("deployments.tokenInputHint")
+                        : t("deployments.tokenInputScopeHint")
+                    }
+                  />
+                  {isChatService ? (
+                    <>
+                      <StatTile
+                        icon={ArrowUpFromLine}
+                        label={t("deployments.tokenOutput")}
+                        value={formatTokenCount(metric?.generatedTokens)}
+                        hint={t("deployments.tokenOutputHint")}
+                      />
+                      <StatTile
+                        icon={Sigma}
+                        label={t("deployments.tokenTotal")}
+                        value={formatTokenCount(
+                          (metric?.promptTokens ?? 0) + (metric?.generatedTokens ?? 0),
+                        )}
+                        hint={t("deployments.tokenUsageScope")}
+                      />
+                      <StatTile
+                        icon={Activity}
+                        label={t("deployments.tokenRate")}
+                        value={formatTokenRate(metric?.tokensPerSecond)}
+                        hint={t("deployments.tokenRateHint")}
+                      />
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
               {deployment.status === "starting" ? (
                 <div className="flex items-center gap-3 rounded-lg border border-warning/25 bg-warning/5 px-3 py-2.5 text-xs text-warning">
                   <span className="size-1.5 animate-pulse rounded-full bg-warning" />
