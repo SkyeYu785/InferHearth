@@ -24,7 +24,6 @@ import { Badge } from "@/components/common/Badge";
 import { Progress } from "@/components/common/Switch";
 import { EmptyState } from "@/components/common/EmptyState";
 import { DeploymentStatusBadge, ModelStatusBadge } from "@/components/common/StatusBadge";
-import { useModelImport } from "@/hooks/useModelImport";
 import { toast } from "@/app/store/useToastStore";
 import { normalizeError } from "@/utils/errors";
 import { activeRuntimeBuild } from "@/utils/runtime";
@@ -300,7 +299,6 @@ export default function OverviewPage() {
   const hardware = useAppStore((state) => state.hardware);
   const scanModels = useAppStore((state) => state.scanModels);
   const scanProgress = useAppStore((state) => state.scanProgress);
-  const { pickAndImport, busy } = useModelImport();
   const [scanning, setScanning] = useState(false);
 
   const running = deployments.filter(
@@ -340,16 +338,10 @@ export default function OverviewPage() {
         title={t("overview.title")}
         description={t("overview.subtitle")}
         actions={
-          <>
-            <Button variant="secondary" onClick={onScan} loading={scanning}>
-              <ScanLine className="size-4" />
-              {t("common.scan")}
-            </Button>
-            <Button variant="primary" onClick={pickAndImport} loading={busy}>
-              <Plus className="size-4" />
-              {t("overview.addModel")}
-            </Button>
-          </>
+          <Button variant="secondary" onClick={onScan} loading={scanning}>
+            <ScanLine className="size-4" />
+            {t("common.scan")}
+          </Button>
         }
       />
 

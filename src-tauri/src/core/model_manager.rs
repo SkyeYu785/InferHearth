@@ -2,13 +2,11 @@ use crate::core::gguf_parser::{
     format_parameter_count, infer_parameter_size_from_name, infer_quantization_from_name,
     is_gguf_file, parse_gguf,
 };
-use crate::core::paths::absolute_path;
 use crate::database::{now_rfc3339, Database};
 use crate::error::{AppError, AppResult};
-use crate::models::{ImportProgress, Model, ModelDetail, ModelShard, ModelStatus, ScanProgress};
+use crate::models::{Model, ModelDetail, ModelShard, ModelStatus, ScanProgress};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs::{self, File};
-use std::io::{BufReader, Read, Write};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use walkdir::WalkDir;
@@ -28,12 +26,10 @@ struct ShardEntry {
 #[derive(Debug, Clone)]
 struct Candidate {
     first_path: PathBuf,
-    paths: Vec<PathBuf>,
     shard_count: u32,
     complete: bool,
     size: u64,
     display_name: String,
-    problem: Option<String>,
 }
 
 pub fn scan_models(
@@ -284,162 +280,6 @@ pub fn delete_model_files(db: &Database, model_id: &str) -> AppResult<Vec<String
     Ok(deleted)
 }
 
-pub fn import_model(
-    db: &Database,
-    source: &Path,
-    target_dir: &Path,
-    progress: &dyn Fn(ImportProgress),
-) -> AppResult<Model> {
-    let source = absolute_path(source);
-    if !source.exists() {
-        return Err(AppError::new(
-            "model_import_missing",
-            format!("The selected file does not exist: {}", source.display()),
-        ));
-    }
-    if !is_gguf_file(&source) {
-        return Err(AppError::new(
-            "model_import_invalid_type",
-            "Only .gguf files can be imported.",
-        ));
-    }
-    let parent = source.parent().unwrap_or_else(|| Path::new("."));
-    let all_files: Vec<PathBuf> = fs::read_dir(parent)?
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && is_gguf_file(path))
-        .collect();
-    let candidate = build_candidates(&all_files)
-        .into_iter()
-        .find(|candidate| {
-            candidate
-                .paths
-                .iter()
-                .any(|path| paths_equal(path, &source))
-        })
-        .ok_or_else(|| {
-            AppError::new(
-                "model_import_invalid",
-                "The selected file could not be grouped into a GGUF model.",
-            )
-        })?;
-
-    if !candidate.complete {
-        return Err(AppError::new(
-            "model_import_incomplete_shards",
-            "The selected model is a multi-shard model with missing or inconsistent shard files.",
-        )
-        .with_details(
-            candidate
-                .problem
-                .clone()
-                .unwrap_or_else(|| "All shards must be present before importing.".into()),
-        ));
-    }
-
-    parse_gguf(&candidate.first_path).map_err(|err| {
-        AppError::new(
-            "model_import_invalid_gguf",
-            "The selected file does not have a valid GGUF header.",
-        )
-        .with_details(err.to_string())
-    })?;
-
-    fs::create_dir_all(target_dir)?;
-    let total_bytes: u64 = candidate
-        .paths
-        .iter()
-        .filter_map(|p| fs::metadata(p).ok())
-        .map(|m| m.len())
-        .sum();
-    let mut copied_before = 0u64;
-    let mut copied_files = Vec::new();
-
-    for path in &candidate.paths {
-        let file_name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .ok_or_else(|| AppError::new("model_import_invalid", "Invalid model file name."))?;
-        let target = target_dir.join(file_name);
-        if target.exists() {
-            for copied in &copied_files {
-                let _ = fs::remove_file(copied);
-            }
-            return Err(AppError::new(
-                "model_import_conflict",
-                format!("A model file named {file_name} already exists in the model directory."),
-            ));
-        }
-        let temp_target = target.with_extension("gguf.importing");
-        let source_size = fs::metadata(path)?.len();
-        let mut reader = BufReader::with_capacity(1024 * 1024, File::open(path)?);
-        let mut writer = File::create(&temp_target)?;
-        let mut buffer = vec![0u8; 1024 * 1024];
-        let mut file_copied = 0u64;
-        loop {
-            let read = reader.read(&mut buffer)?;
-            if read == 0 {
-                break;
-            }
-            writer.write_all(&buffer[..read])?;
-            file_copied += read as u64;
-            copied_before += read as u64;
-            progress(ImportProgress {
-                file_name: file_name.to_string(),
-                copied_bytes: copied_before,
-                total_bytes,
-                percent: if total_bytes == 0 {
-                    0.0
-                } else {
-                    (copied_before as f64 / total_bytes as f64 * 100.0).min(100.0)
-                },
-            });
-        }
-        writer.flush()?;
-        drop(writer);
-        if file_copied != source_size {
-            let _ = fs::remove_file(&temp_target);
-            return Err(AppError::new(
-                "model_import_copy_failed",
-                format!("The copied size of {file_name} did not match the source file."),
-            ));
-        }
-        fs::rename(&temp_target, &target).map_err(|err| {
-            let _ = fs::remove_file(&temp_target);
-            AppError::new(
-                "model_import_copy_failed",
-                format!("Unable to finalize {file_name}: {err}"),
-            )
-        })?;
-        copied_files.push(target);
-    }
-
-    if let Some(first) = candidate.first_path.file_name() {
-        let first_target = target_dir.join(first);
-        let _ = db.restore_ignored(&first_target.display().to_string());
-    }
-    let models = scan_models(db, target_dir, &|_| {})?;
-    let imported_path = target_dir
-        .join(
-            candidate
-                .first_path
-                .file_name()
-                .ok_or_else(|| AppError::new("model_import_invalid", "Invalid model file name."))?,
-        )
-        .display()
-        .to_string();
-    models
-        .into_iter()
-        .find(|model| model.path == imported_path)
-        .ok_or_else(|| {
-            AppError::new(
-                "model_import_not_detected",
-                "The model was copied but could not be detected by the scanner.",
-            )
-            .with_details(format!("Files copied: {}", copied_files.len()))
-        })
-}
-
 fn build_candidates(files: &[PathBuf]) -> Vec<Candidate> {
     struct Group {
         entries: BTreeMap<u32, ShardEntry>,
@@ -498,12 +338,10 @@ fn build_candidates(files: &[PathBuf]) -> Vec<Candidate> {
             .to_string();
         candidates.push(Candidate {
             first_path: path.clone(),
-            paths: vec![path],
             shard_count: 1,
             complete: true,
             size,
             display_name,
-            problem: None,
         });
     }
 
@@ -563,19 +401,12 @@ fn build_candidates(files: &[PathBuf]) -> Vec<Candidate> {
             .map(|meta| meta.len())
             .sum();
         let shard_count = declared_total.max(group.entries.len() as u32);
-        let paths = group
-            .entries
-            .values()
-            .map(|entry| entry.path.clone())
-            .collect();
         candidates.push(Candidate {
             first_path,
-            paths,
             shard_count,
             complete,
             size,
             display_name: prefix,
-            problem,
         });
     }
 
@@ -586,11 +417,6 @@ fn build_candidates(files: &[PathBuf]) -> Vec<Candidate> {
             .cmp(&b.first_path.to_string_lossy().to_ascii_lowercase())
     });
     candidates
-}
-
-fn paths_equal(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy()
-        .eq_ignore_ascii_case(&b.to_string_lossy())
 }
 
 pub fn validate_deployable(model: &Model) -> AppResult<()> {
@@ -649,7 +475,6 @@ mod tests {
         assert_eq!(candidates.len(), 1);
         assert!(candidates[0].complete);
         assert_eq!(candidates[0].shard_count, 3);
-        assert_eq!(candidates[0].paths.len(), 3);
     }
 
     #[test]
@@ -669,7 +494,7 @@ mod tests {
         let candidates = build_candidates(&files);
         assert_eq!(candidates.len(), 1);
         assert!(!candidates[0].complete);
-        assert!(candidates[0].problem.as_ref().unwrap().contains("Missing"));
+        assert_eq!(candidates[0].shard_count, 3);
     }
 
     #[test]

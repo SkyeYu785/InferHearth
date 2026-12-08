@@ -308,7 +308,6 @@ pub fn run() {
             commands::hardware::get_memory_info,
             commands::models::get_models,
             commands::models::scan_models,
-            commands::models::import_model,
             commands::models::get_model_detail,
             commands::models::get_model_directory,
             commands::models::set_model_directory,

@@ -7,7 +7,6 @@ import type {
   DeploymentMetrics,
   DeploymentStatusEvent,
   DeploymentView,
-  ImportProgress,
   Model,
   RuntimeInfo,
   ScanProgress,
@@ -54,9 +53,6 @@ export function useBackendEvents() {
       }),
       register<ScanProgress>("model-scan-progress", (progress) => {
         useAppStore.getState().setScanProgress(progress.phase === "done" ? null : progress);
-      }),
-      register<ImportProgress>("model-import-progress", (progress) => {
-        useAppStore.getState().setImportProgress(progress);
       }),
       register<SystemInfo>("hardware-info-updated", (hardware) => {
         useAppStore.setState({ hardware });

@@ -1,10 +1,9 @@
 use crate::core::model_manager::{
-    delete_model_files, import_model as import_model_impl, model_detail,
-    scan_models as scan_models_impl,
+    delete_model_files, model_detail, scan_models as scan_models_impl,
 };
 use crate::core::paths::absolute_path;
 use crate::error::{AppError, AppResult};
-use crate::models::{AppSettings, IgnoredModel, ImportProgress, Model, ModelDetail, ScanProgress};
+use crate::models::{AppSettings, IgnoredModel, Model, ModelDetail, ScanProgress};
 use crate::state::AppState;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -32,60 +31,6 @@ pub async fn execute_scan(app: &AppHandle, state: &AppState) -> AppResult<Vec<Mo
 #[tauri::command]
 pub async fn scan_models(app: AppHandle, state: State<'_, AppState>) -> AppResult<Vec<Model>> {
     execute_scan(&app, &state).await
-}
-
-#[tauri::command]
-pub async fn import_model(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    path: String,
-) -> AppResult<Model> {
-    let source = absolute_path(Path::new(&path));
-    let settings = state.db.settings(&state.paths.models_dir)?;
-    let target_dir = PathBuf::from(&settings.model_directory);
-    if let (Some(source_parent), Ok(target_canonical)) =
-        (source.parent(), std::fs::canonicalize(&target_dir))
-    {
-        if let Ok(source_canonical) = std::fs::canonicalize(source_parent) {
-            if source_canonical == target_canonical {
-                let models = execute_scan(&app, &state).await?;
-                return models
-                    .into_iter()
-                    .find(|model| {
-                        Path::new(&model.path)
-                            .to_string_lossy()
-                            .eq_ignore_ascii_case(&source.to_string_lossy())
-                    })
-                    .ok_or_else(|| {
-                        AppError::new(
-                            "model_import_not_detected",
-                            "The file is already in the model directory but was not detected as a model.",
-                        )
-                    });
-            }
-        }
-    }
-
-    let _guard = state.scan_lock.lock().await;
-    let db = state.db.clone();
-    let progress_app = app.clone();
-    let source_for_task = source.clone();
-    let target_for_task = target_dir.clone();
-    let model = tokio::task::spawn_blocking(move || {
-        import_model_impl(
-            &db,
-            &source_for_task,
-            &target_for_task,
-            &|progress: ImportProgress| {
-                let _ = progress_app.emit("model-import-progress", progress);
-            },
-        )
-    })
-    .await
-    .map_err(|err| AppError::new("model_import_failed", err.to_string()))??;
-    let models = state.db.models()?;
-    let _ = app.emit("models-changed", models);
-    Ok(model)
 }
 
 #[tauri::command]

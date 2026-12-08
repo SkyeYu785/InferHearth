@@ -6,7 +6,6 @@ import type {
   DeploymentMetrics,
   DeploymentStatusEvent,
   DeploymentView,
-  ImportProgress,
   Model,
   RuntimeInfo,
   ScanProgress,
@@ -37,7 +36,6 @@ interface AppStore {
   models: Model[];
   modelsLoaded: boolean;
   scanProgress: ScanProgress | null;
-  importProgress: ImportProgress | null;
   deployments: DeploymentView[];
   deploymentsLoaded: boolean;
   metrics: Record<string, DeploymentMetrics>;
@@ -45,7 +43,6 @@ interface AppStore {
   bootstrap: () => Promise<void>;
   refreshModels: () => Promise<void>;
   scanModels: () => Promise<void>;
-  importModel: (path: string) => Promise<Model>;
   refreshDeployments: () => Promise<void>;
   refreshHardware: () => Promise<void>;
   refreshRuntime: () => Promise<void>;
@@ -54,7 +51,6 @@ interface AppStore {
   setLanguage: (language: AppSettings["language"]) => Promise<void>;
   setTheme: (theme: Theme) => Promise<void>;
   setScanProgress: (progress: ScanProgress | null) => void;
-  setImportProgress: (progress: ImportProgress | null) => void;
   setModels: (models: Model[]) => void;
   upsertDeployment: (deployment: DeploymentView) => void;
   removeDeployment: (deploymentId: string) => void;
@@ -117,7 +113,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   models: [],
   modelsLoaded: false,
   scanProgress: null,
-  importProgress: null,
   deployments: [],
   deploymentsLoaded: false,
   metrics: {},
@@ -183,23 +178,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  importModel: async (path) => {
-    try {
-      const model = await modelsService.importModel(path);
-      set({ importProgress: null });
-      const models = await modelsService.getModels();
-      set({ models, modelsLoaded: true });
-      toast.success(
-        translate(get().lang, "toast.imported", { name: model.name }),
-        model.path,
-      );
-      return model;
-    } catch (error) {
-      set({ importProgress: null });
-      throw error;
-    }
-  },
-
   refreshDeployments: async () => {
     const deployments = await deploymentsService.getDeployments();
     set({ deployments, deploymentsLoaded: true });
@@ -241,7 +219,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   setScanProgress: (scanProgress) => set({ scanProgress }),
-  setImportProgress: (importProgress) => set({ importProgress }),
 
   setModels: (models) => set({ models, modelsLoaded: true }),
 

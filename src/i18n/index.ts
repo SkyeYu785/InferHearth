@@ -82,7 +82,6 @@ const en = {
 
   "overview.title": "Overview",
   "overview.subtitle": "Your local inference environment at a glance.",
-  "overview.addModel": "Import a model",
   "overview.createDeployment": "Create deployment",
   "overview.viewDeployments": "View deployments",
   "overview.hardware": "Hardware",
@@ -135,7 +134,6 @@ const en = {
 
   "models.title": "Models",
   "models.subtitle": "Your local GGUF library.",
-  "models.import": "Import model",
   "models.searchPlaceholder": "Search models…",
   "models.emptyTitle": "No local models yet",
   "models.emptyBody": "Download a GGUF model and place it in your model directory.",
@@ -146,7 +144,7 @@ const en = {
   "models.shards": "Shards",
   "models.totalSize": "Size",
   "models.shardCount": "{count} shards",
-  "models.imported": "Added",
+  "models.added": "Added",
   "models.ggufVersion": "GGUF version",
   "models.tensors": "Tensors",
   "models.metadata": "Metadata entries",
@@ -165,9 +163,6 @@ const en = {
   "models.deleteFileTitle": "Delete model from disk?",
   "models.deleteFileBody":
     "This permanently deletes {count} file(s) from disk. This cannot be undone.",
-  "models.importing": "Copying model…",
-  "models.importProgress": "{fileName} · {percent}%",
-  "models.importHint": "Large files are streamed to disk, not loaded into memory.",
   "models.ignored": "Hidden models",
   "models.ignoredBody": "Records you removed without deleting their files.",
   "models.restore": "Restore",
@@ -268,7 +263,8 @@ const en = {
   "deployments.noLogs": "No log output yet.",
   "deployments.autoScroll": "Auto-scroll",
   "deployments.clearLogs": "Clear logs",
-  "deployments.noModel": "No models are available. Import a GGUF model first.",
+  "deployments.noModel":
+    "No models are available. Place a GGUF model in the model directory and scan the library.",
   "deployments.modelRequired": "Select a model.",
   "deployments.apiBase": "API base URL",
   "deployments.modelAlias": "Model alias",
@@ -359,7 +355,6 @@ const en = {
 
   "errors.loadFailed": "Failed to load data",
   "errors.scanFailed": "Model scan failed",
-  "errors.importFailed": "Model import failed",
   "errors.actionFailed": "Action failed",
   "errors.startFailed": "Could not start deployment",
   "errors.stopFailed": "Could not stop deployment",
@@ -371,7 +366,6 @@ const en = {
 
   "toast.scanDone": "{count} models available",
   "toast.scanNoModels": "No GGUF models found",
-  "toast.imported": "Imported {name}",
   "toast.modelDeleted": "Model removed",
   "toast.modelFileDeleted": "Model files deleted",
   "toast.deploymentCreated": "Deployment created",
@@ -379,7 +373,6 @@ const en = {
   "toast.languageChanged": "Language updated",
   "toast.logsCleared": "Logs cleared",
   "toast.copyOk": "Copied to clipboard",
-  "toast.importStarted": "Importing model…",
 
   "confirm.deleteRecord": "Remove",
   "confirm.deleteFile": "Delete files",
@@ -487,7 +480,6 @@ const zh: Record<Keys, string> = {
 
   "overview.title": "总览",
   "overview.subtitle": "本地推理环境一目了然。",
-  "overview.addModel": "导入模型",
   "overview.createDeployment": "创建推理服务",
   "overview.viewDeployments": "查看推理服务",
   "overview.hardware": "硬件信息",
@@ -538,7 +530,6 @@ const zh: Record<Keys, string> = {
 
   "models.title": "模型管理",
   "models.subtitle": "本地 GGUF 模型库。",
-  "models.import": "导入模型",
   "models.searchPlaceholder": "搜索模型…",
   "models.emptyTitle": "还没有本地模型",
   "models.emptyBody": "下载 GGUF 模型并放入模型目录。",
@@ -549,7 +540,7 @@ const zh: Record<Keys, string> = {
   "models.shards": "分片",
   "models.totalSize": "大小",
   "models.shardCount": "{count} 个分片",
-  "models.imported": "导入时间",
+  "models.added": "添加时间",
   "models.ggufVersion": "GGUF 版本",
   "models.tensors": "张量数量",
   "models.metadata": "元数据条目",
@@ -567,9 +558,6 @@ const zh: Record<Keys, string> = {
   "models.deleteRecordBody": "模型将从模型库中隐藏，GGUF 文件仍保留在磁盘上。",
   "models.deleteFileTitle": "从磁盘删除模型？",
   "models.deleteFileBody": "将永久删除磁盘上的 {count} 个文件，此操作不可撤销。",
-  "models.importing": "正在复制模型…",
-  "models.importProgress": "{fileName} · {percent}%",
-  "models.importHint": "大文件采用流式复制，不会加载到内存。",
   "models.ignored": "已隐藏的模型",
   "models.ignoredBody": "仅删除记录、未删除文件的模型。",
   "models.restore": "恢复",
@@ -665,7 +653,7 @@ const zh: Record<Keys, string> = {
   "deployments.noLogs": "暂无日志输出。",
   "deployments.autoScroll": "自动滚动",
   "deployments.clearLogs": "清空日志",
-  "deployments.noModel": "没有可用模型，请先导入 GGUF 模型。",
+  "deployments.noModel": "没有可用模型，请将 GGUF 模型放入模型目录并扫描模型库。",
   "deployments.modelRequired": "请选择模型。",
   "deployments.apiBase": "API 基础地址",
   "deployments.modelAlias": "模型别名",
@@ -753,7 +741,6 @@ const zh: Record<Keys, string> = {
 
   "errors.loadFailed": "数据加载失败",
   "errors.scanFailed": "模型扫描失败",
-  "errors.importFailed": "模型导入失败",
   "errors.actionFailed": "操作失败",
   "errors.startFailed": "运行实例启动失败",
   "errors.stopFailed": "运行实例停止失败",
@@ -765,7 +752,6 @@ const zh: Record<Keys, string> = {
 
   "toast.scanDone": "发现 {count} 个模型",
   "toast.scanNoModels": "未发现 GGUF 模型",
-  "toast.imported": "已导入 {name}",
   "toast.modelDeleted": "模型记录已删除",
   "toast.modelFileDeleted": "模型文件已删除",
   "toast.deploymentCreated": "推理服务已创建",
@@ -773,7 +759,6 @@ const zh: Record<Keys, string> = {
   "toast.languageChanged": "界面语言已更新",
   "toast.logsCleared": "日志已清空",
   "toast.copyOk": "已复制到剪贴板",
-  "toast.importStarted": "正在导入模型…",
 
   "confirm.deleteRecord": "移除",
   "confirm.deleteFile": "删除文件",

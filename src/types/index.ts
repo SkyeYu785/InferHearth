@@ -72,13 +72,6 @@ export interface ScanProgress {
   message: string;
 }
 
-export interface ImportProgress {
-  fileName: string;
-  copiedBytes: number;
-  totalBytes: number;
-  percent: number;
-}
-
 export interface Deployment {
   id: string;
   name: string;

@@ -139,7 +139,7 @@ export function ModelDetailDialog({
           <div className="grid gap-2.5 sm:grid-cols-3">
             <InfoTile label={t("models.parameters")} value={detail.model.parameterSize ?? t("common.na")} />
             <InfoTile label={t("models.totalSize")} value={formatBytes(detail.model.size)} />
-            <InfoTile label={t("models.imported")} value={formatDateTime(detail.model.createdAt)} />
+            <InfoTile label={t("models.added")} value={formatDateTime(detail.model.createdAt)} />
           </div>
 
           <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-1/60 px-3 py-2.5">

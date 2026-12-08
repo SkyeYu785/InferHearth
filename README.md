@@ -86,7 +86,7 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 | Screen | Purpose |
 | --- | --- |
 | Overview | Hardware, model statistics, active services, quick actions |
-| Models | Search, filter, inspect, import, reveal and delete GGUF models |
+| Models | Search, filter, inspect, reveal and delete GGUF models |
 | Deployments | Create/start/stop/restart chat, embedding and rerank services |
 | Deployment detail | Live status, metrics, API endpoint, chat or API test panel, logs |
 | Settings | Model directory, runtime validation, service defaults, language/theme |
@@ -297,7 +297,6 @@ website/                     Official static website (landing + download)
   clipboard only.
 - All filesystem/process operations go through Rust commands; the frontend has no shell
   or raw filesystem access.
-- Large model imports use buffered streaming copies.
 - Only processes carrying InferHearth's unique `--alias inferhearth-<id>` marker are
   considered for orphan cleanup.
 

@@ -44,7 +44,6 @@ Supporting terms:
 | Model library | 模型库 | The collection of discovered models and the directory that holds them. Not a page name. |
 | Runtime | 运行时 | The bundled llama.cpp builds (CPU, CUDA, Metal) pinned to a version. |
 | Inference API | 推理接口 | The OpenAI-compatible HTTP endpoint exposed by a running service. |
-| Import | 导入 | Copy a model file into the model library. |
 | Scan | 扫描 | Discover model files that already exist in the library directory. |
 | Validate | 校验 | Verify that runtime files and dependencies are present and usable. |
 | Refresh | 刷新 | Re-read live state (runtime, hardware, metrics). |
@@ -56,7 +55,7 @@ Rules:
 - **English / Chinese mapping.** English "Deployments" ↔ 中文「推理服务」; English "Service" / "Inference service" ↔ 中文「运行实例」. Keep this mapping stable in both dictionaries.
 - **Compact counters** may shorten 运行实例 to 实例 when the noun is unambiguous ("2 个实例"), but never to 推理服务.
 - **Model ≠ Model library.** "Models" is the page; "model library" is the collection.
-- **One verb per action.** Scan discovers files, Import copies files, Validate checks runtime files, Refresh re-reads state. Do not use them as synonyms.
+- **One verb per action.** Scan discovers files, Validate checks runtime files, Refresh re-reads state. Do not use them as synonyms.
 - **Do not invent English synonyms** such as "engine", "backend", "instance", "endpoint server", or "node". The localized 运行实例 is the Chinese display for Service, not a new English term.
 
 ### One fact, one place
@@ -240,7 +239,7 @@ Content grid
 Overview composition (reference implementation):
 
 ```
-PageHeader (Scan / Import)
+PageHeader (Scan)
 Running services (full-width rows, one link per service)
 Hardware (3 columns: CPU · memory · GPU)
 Model library (4 recent models + View all)
@@ -424,7 +423,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 ### Labels and actions
 
 - Sentence case.
-- CTA = verb + object: "Import model", "Scan library", "Create deployment", "Open chat", "Stop service", "Copy API key".
+- CTA = verb + object: "Scan library", "Create deployment", "Open chat", "Stop service", "Copy API key".
 - Ban generic "Submit", "OK", "Yes" as the only label in a destructive flow.
 - A link that navigates should say where it goes ("View deployments"), not pretend to perform an action.
 
@@ -459,7 +458,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - **Destructive actions** require confirmation, use danger styling, and must not sit directly next to Edit as an unlabeled icon. Prefer an overflow menu.
 - **Disabled actions** explain why in visible text ("Stop the service to edit").
 - **No dead controls.** If it looks like a button, it must do something. Decorative elements must not use button chrome.
-- **No duplicate CTAs.** If the page header has "Import model", the hero/card does not repeat it.
+- **No duplicate CTAs.** If the page header has "Scan library", the hero/card does not repeat it.
 - **Copy actions** use `CopyButton` and confirm success.
 - **Motion**: 150ms for hover/color, 220ms for dialogs/toasts, 320ms for page entrance, 500ms for progress. `prefers-reduced-motion` collapses all animation and transition durations to near-zero.
 - **Keyboard**: every action reachable by Tab; Enter/Space activate; Esc closes overlays.
@@ -500,7 +499,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 
 - Hardcode hex colors, shadows, or radii.
 - Invent a second design system or import a component library wholesale.
-- Repeat "Import / Scan" in both the header and a hero.
+- Repeat "Scan" in both the header and a hero.
 - Stretch a card to match a taller neighbor and leave dead space.
 - Style read-only values as inputs.
 - Use accent for health or success for decoration.

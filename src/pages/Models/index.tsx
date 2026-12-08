@@ -6,7 +6,6 @@ import {
   FolderOpen,
   HardDrive,
   Layers,
-  Plus,
   RefreshCw,
   RotateCcw,
   ScanLine,
@@ -28,7 +27,6 @@ import { Progress } from "@/components/common/Switch";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ConfirmDialog } from "@/components/common/Dialog";
 import { ModelStatusBadge } from "@/components/common/StatusBadge";
-import { useModelImport } from "@/hooks/useModelImport";
 import { ModelDetailDialog } from "./ModelDetailDialog";
 import {
   deleteModelFile,
@@ -130,10 +128,8 @@ export default function ModelsPage() {
   const models = useAppStore((state) => state.models);
   const modelsLoaded = useAppStore((state) => state.modelsLoaded);
   const scanProgress = useAppStore((state) => state.scanProgress);
-  const importProgress = useAppStore((state) => state.importProgress);
   const scanModels = useAppStore((state) => state.scanModels);
   const refreshModels = useAppStore((state) => state.refreshModels);
-  const { pickAndImport, busy } = useModelImport();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "valid" | "incomplete" | "invalid">("all");
   const [sort, setSort] = useState<"name" | "size" | "recent">("name");
@@ -245,7 +241,7 @@ export default function ModelsPage() {
         description={t("models.subtitle")}
         actions={
           <>
-            <Button variant="secondary" onClick={onScan} loading={scanning}>
+            <Button variant="primary" onClick={onScan} loading={scanning}>
               <ScanLine className="size-4" />
               {t("common.scan")}
             </Button>
@@ -257,10 +253,6 @@ export default function ModelsPage() {
               aria-label={t("common.openFolder")}
             >
               <FolderOpen className="size-4" />
-            </Button>
-            <Button variant="primary" onClick={pickAndImport} loading={busy}>
-              <Plus className="size-4" />
-              {t("models.import")}
             </Button>
           </>
         }
@@ -286,22 +278,6 @@ export default function ModelsPage() {
           <p className="mt-1.5 truncate text-[11px] text-muted-foreground">
             {scanProgressLabel(scanProgress)}
           </p>
-        </div>
-      ) : null}
-
-      {importProgress ? (
-        <div className="mb-5 rounded-xl border border-info/25 bg-info/5 px-4 py-3">
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="font-medium text-foreground">{t("models.importing")}</span>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {t("models.importProgress", {
-                fileName: importProgress.fileName,
-                percent: importProgress.percent.toFixed(0),
-              })}
-            </span>
-          </div>
-          <Progress className="mt-2" value={importProgress.percent} indicatorClassName="bg-info" />
-          <p className="mt-1.5 text-[11px] text-subtle">{t("models.importHint")}</p>
         </div>
       ) : null}
 

@@ -208,15 +208,6 @@ pub struct ScanProgress {
     pub message: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportProgress {
-    pub file_name: String,
-    pub copied_bytes: u64,
-    pub total_bytes: u64,
-    pub percent: f64,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Deployment {

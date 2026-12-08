@@ -8,7 +8,6 @@ import type {
 
 export const getModels = () => call<Model[]>("get_models");
 export const scanModels = () => call<Model[]>("scan_models");
-export const importModel = (path: string) => call<Model>("import_model", { path });
 export const getModelDetail = (modelId: string) =>
   call<ModelDetail>("get_model_detail", { modelId });
 export const getModelDirectory = () => call<string>("get_model_directory");
