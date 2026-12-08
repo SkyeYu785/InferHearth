@@ -1,3 +1,4 @@
+use crate::core::deployment_manager::model_alias;
 use crate::core::process_manager::connect_host;
 use crate::core::security::unprotect_secret;
 use crate::error::{AppError, AppResult};
@@ -88,7 +89,13 @@ pub async fn test_embeddings(
         ));
     }
     let deployment = require_running_deployment(&state, &deployment_id, ServiceType::Embedding)?;
-    let alias = format!("inferhearth-{}", deployment.id);
+    let alias = match state.processes.runtime(&deployment.id).model_alias {
+        Some(alias) => alias,
+        None => {
+            let model = state.db.model(&deployment.model_id)?;
+            model_alias(&deployment, model.as_ref())
+        }
+    };
     let key = api_key(&state, &deployment_id)?;
     let url = format!("{}/v1/embeddings", base_url(&deployment));
     let payload = serde_json::json!({

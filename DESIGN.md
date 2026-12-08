@@ -455,6 +455,16 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Chinese and English must use the canonical vocabulary in §1.
 - Do not concatenate translated fragments to build a sentence; use placeholders.
 
+### Endpoints and aliases
+
+- The model alias is derived from the model name: `inferhearth-<slug>` (lowercase,
+  hyphen-separated, 40 characters max), falling back to the deployment name and then the
+  deployment id. Never display `inferhearth-<uuid>`; the alias appears in URLs, curl, and
+  client configuration, so it must read as the model.
+- Chat and embedding services serve the OpenAI-compatible API under `<base>/v1`; the API card
+  shows that URL as its own copyable row next to the base URL. Rerank has no `/v1` alias, so
+  it shows only the base URL.
+
 ---
 
 ## 7. Interaction

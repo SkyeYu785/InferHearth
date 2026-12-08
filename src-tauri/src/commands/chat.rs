@@ -1,3 +1,4 @@
+use crate::core::deployment_manager::model_alias;
 use crate::core::process_manager::connect_host;
 use crate::error::{AppError, AppResult};
 use crate::models::{ChatEvent, ChatRequest, DeploymentStatus};
@@ -90,7 +91,13 @@ pub async fn chat_completion(
         Some(blob) => Some(crate::core::security::unprotect_secret(&blob)?),
         None => None,
     };
-    let alias = format!("inferhearth-{}", deployment.id);
+    let alias = match state.processes.runtime(&deployment.id).model_alias {
+        Some(alias) => alias,
+        None => {
+            let model = state.db.model(&deployment.model_id)?;
+            model_alias(&deployment, model.as_ref())
+        }
+    };
     let url = format!(
         "http://{}:{}/v1/chat/completions",
         connect_host(&deployment.host),

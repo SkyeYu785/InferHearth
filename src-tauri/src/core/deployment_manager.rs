@@ -8,8 +8,8 @@ use crate::core::security::{protect_secret, unprotect_secret};
 use crate::database::Database;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, RuntimeType, ServiceType,
-    SystemInfo,
+    Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, Model, RuntimeType,
+    ServiceType, SystemInfo,
 };
 use std::net::{IpAddr, TcpListener};
 #[cfg(windows)]
@@ -211,7 +211,7 @@ impl DeploymentManager {
             None
         };
 
-        let alias = format!("inferhearth-{}", deployment.id);
+        let alias = model_alias(&deployment, Some(&model));
         let api_key_file = if let Some(key) = api_key.as_deref() {
             let directory = self.paths.cache_dir.join("api-keys");
             std::fs::create_dir_all(&directory)?;
@@ -263,11 +263,12 @@ impl DeploymentManager {
             .db
             .deployment(id)?
             .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
+        let model = self.db.model(&deployment.model_id)?;
         Ok(DeploymentApiInfo {
             deployment_id: deployment.id.clone(),
             base_url: api_base_url(&deployment.host, deployment.port),
             api_key_enabled: deployment.api_key_enabled,
-            model_alias: format!("inferhearth-{}", deployment.id),
+            model_alias: model_alias(&deployment, model.as_ref()),
             service_type: deployment.service_type,
             status: self.processes.status(id),
         })
@@ -289,7 +290,7 @@ impl DeploymentManager {
         let mut runtime = self.processes.runtime(&deployment.id);
         runtime.api_base_url = Some(api_base_url(&deployment.host, deployment.port));
         if runtime.model_alias.is_none() {
-            runtime.model_alias = Some(format!("inferhearth-{}", deployment.id));
+            runtime.model_alias = Some(model_alias(&deployment, model.as_ref()));
         }
         if runtime.started_at.is_none() {
             runtime.server_context_size = Some(deployment.context_size as u64);
@@ -415,6 +416,36 @@ fn generate_api_key() -> String {
         uuid::Uuid::new_v4().simple(),
         uuid::Uuid::new_v4().simple()
     )
+}
+
+/// The `--alias` exposed to OpenAI clients.
+///
+/// Derived from the model name (then the deployment name) so logs, curl snippets, and client
+/// configuration read as the model instead of a raw UUID. The `inferhearth-` prefix is
+/// required by [`cleanup_orphans`], which identifies orphaned `llama-server` processes by it.
+pub fn model_alias(deployment: &Deployment, model: Option<&Model>) -> String {
+    let slug = model
+        .map(|model| slugify(&model.name))
+        .filter(|slug| !slug.is_empty())
+        .or_else(|| {
+            let slug = slugify(&deployment.name);
+            (!slug.is_empty()).then_some(slug)
+        })
+        .unwrap_or_else(|| deployment.id.chars().take(8).collect());
+    format!("inferhearth-{slug}")
+}
+
+fn slugify(value: &str) -> String {
+    let mut slug = String::new();
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+        } else if !slug.is_empty() && !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    let trimmed: String = slug.trim_matches('-').chars().take(40).collect();
+    trimmed.trim_end_matches('-').to_string()
 }
 
 pub fn build_server_args(
@@ -552,7 +583,7 @@ struct ObservedProcess {
 /// Detect llama-server processes left behind by a previous InferHearth instance.
 ///
 /// Services are only terminated when their command line carries one of our unique
-/// `inferhearth-<deployment id>` aliases **and** the process that started them is gone. The
+/// `inferhearth-` model aliases **and** the process that started them is gone. The
 /// parent check keeps a second app instance (or a dev reload) from killing services that are
 /// still supervised. Recorded PIDs are cleared only for services that are confirmed dead.
 pub fn cleanup_orphans(paths: &AppPaths, db: &Database) {
@@ -728,7 +759,7 @@ fn append_app_log(paths: &AppPaths, message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{Deployment, FlashAttention, ServiceType};
+    use crate::models::{Deployment, FlashAttention, Model, ModelStatus, ServiceType};
 
     fn deployment() -> Deployment {
         Deployment {
@@ -768,6 +799,43 @@ mod tests {
             .any(|pair| pair == ["--api-key-file", "C:\\Temp\\key.txt"]));
         assert!(args.windows(2).any(|pair| pair == ["-c", "8192"]));
         assert!(!args.iter().any(|arg| arg.contains("llama-server.exe -m")));
+    }
+
+    #[test]
+    fn slugifies_model_names_for_aliases() {
+        assert_eq!(slugify("Qwen2.5 7B Instruct"), "qwen2-5-7b-instruct");
+        assert_eq!(slugify("  --  "), "");
+        assert_eq!(model_alias(&deployment(), None), "inferhearth-test");
+    }
+
+    fn model(name: &str) -> Model {
+        Model {
+            id: "model".into(),
+            name: name.into(),
+            path: "C:\\Models\\a.gguf".into(),
+            format: "GGUF".into(),
+            size: 0,
+            architecture: None,
+            parameter_size: None,
+            quantization: None,
+            shard_count: 1,
+            status: ModelStatus::Valid,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn aliases_read_as_the_model() {
+        assert_eq!(
+            model_alias(&deployment(), Some(&model("Qwen2.5 7B Instruct"))),
+            "inferhearth-qwen2-5-7b-instruct"
+        );
+        // Names without ASCII characters fall back to the deployment name, never a raw id.
+        assert_eq!(
+            model_alias(&deployment(), Some(&model("本地模型"))),
+            "inferhearth-test"
+        );
     }
 
     #[test]

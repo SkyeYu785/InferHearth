@@ -14,6 +14,7 @@ import {
   KeyRound,
   Layers,
   ListFilter,
+  Lock,
   MemoryStick,
   MessageSquare,
   Pencil,
@@ -36,7 +37,7 @@ import { Badge } from "@/components/common/Badge";
 import { Progress } from "@/components/common/Switch";
 import { ConfirmDialog } from "@/components/common/Dialog";
 import { CopyButton } from "@/components/common/CopyButton";
-import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
+import { DeploymentStatusBadge, ModelStatusBadge } from "@/components/common/StatusBadge";
 import { ChatPanel } from "@/components/deployment/ChatPanel";
 import { InferenceTestPanel } from "@/components/deployment/InferenceTestPanel";
 import { LogViewer } from "@/components/deployment/LogViewer";
@@ -61,7 +62,6 @@ import {
   formatTokenCount,
   formatTokenRate,
   percentOf,
-  truncateMiddle,
 } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
@@ -118,12 +118,30 @@ function StatTile({
   );
 }
 
-function ConfigRow({ label, value }: { label: string; value: ReactNode }) {
+function ConfigRow({
+  label,
+  value,
+  mono = true,
+  copy,
+  title,
+}: {
+  label: string;
+  value: ReactNode;
+  mono?: boolean;
+  copy?: string;
+  title?: string;
+}) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border py-2.5 last:border-0">
+    <div className="flex items-center justify-between gap-3 border-b border-border py-1.5 last:border-0">
       <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate text-right font-mono text-xs text-foreground">
-        {value}
+      <span className="flex min-w-0 items-center gap-1">
+        <span
+          title={title}
+          className={cn("min-w-0 truncate text-right text-xs text-foreground", mono && "font-mono")}
+        >
+          {value}
+        </span>
+        {copy ? <CopyButton value={copy} /> : null}
       </span>
     </div>
   );
@@ -220,7 +238,7 @@ export default function DeploymentDetailPage() {
   const curl = useMemo(() => {
     if (!deployment) return "";
     const base = deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`;
-    const alias = deployment.modelAlias ?? `inferhearth-${deployment.id}`;
+    const alias = deployment.modelAlias ?? `inferhearth-${deployment.id.slice(0, 8)}`;
     const auth = deployment.apiKeyEnabled ? ' \\\n  -H "Authorization: Bearer <API_KEY>"' : "";
     if (deployment.serviceType === "embedding") {
       return `curl ${base}/v1/embeddings \\
@@ -328,11 +346,17 @@ export default function DeploymentDetailPage() {
   // the system-memory tile with one shared-pool tile, and move the context window out of
   // the configuration rows into the slot that frees up.
   const unifiedMemory = deployment.runtimeType === "metal";
-  const configHint = active
-    ? t("deployments.configLocked")
-    : deployment.modelPath
-      ? truncateMiddle(deployment.modelPath, 72)
-      : null;
+  const baseUrl = deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`;
+  const modelAliasValue = deployment.modelAlias ?? `inferhearth-${deployment.id.slice(0, 8)}`;
+  const endpointPath =
+    deployment.serviceType === "embedding"
+      ? "/v1/embeddings"
+      : deployment.serviceType === "rerank"
+        ? "/rerank"
+        : "/v1/chat/completions";
+  const openAiBaseUrl =
+    deployment.serviceType === "rerank" ? null : `${baseUrl.replace(/\/+$/, "")}/v1`;
+  const modelFileName = deployment.modelPath?.split(/[\\/]/).pop() ?? null;
   const systemMemory =
     metric?.systemMemoryUsed != null && metric?.systemMemoryTotal != null
       ? { used: metric.systemMemoryUsed, total: metric.systemMemoryTotal }
@@ -503,7 +527,7 @@ export default function DeploymentDetailPage() {
       ) : null}
 
       {tab === "overview" ? (
-        <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="grid gap-5 xl:grid-cols-12">
           <Card className="xl:col-span-12">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -658,71 +682,68 @@ export default function DeploymentDetailPage() {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-4">
+          <Card className="xl:col-span-8">
             <CardHeader>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <KeyRound className="size-4 text-accent" />
                   {t("deployments.api")}
                 </CardTitle>
-                <CardDescription>
-                  {deployment.serviceType === "embedding"
-                    ? t("deployments.endpointEmbeddings")
-                    : deployment.serviceType === "rerank"
-                      ? t("deployments.endpointRerank")
-                      : t("deployments.endpointChat")}
+                <CardDescription className="font-mono text-[11px]">
+                  POST {endpointPath}
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="mb-1.5 text-[11px] uppercase tracking-wide text-subtle">
-                  {t("deployments.apiBase")}
-                </p>
-                <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-1/60 px-3 py-2">
-                  <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-accent">
-                    {deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`}
-                  </code>
-                  <CopyButton
-                    value={deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`}
+                <ConfigRow
+                  label={t("deployments.apiBase")}
+                  value={baseUrl}
+                  title={baseUrl}
+                  copy={baseUrl}
+                />
+                {openAiBaseUrl ? (
+                  <ConfigRow
+                    label={t("deployments.openaiBase")}
+                    value={openAiBaseUrl}
+                    title={openAiBaseUrl}
+                    copy={openAiBaseUrl}
                   />
+                ) : null}
+                <ConfigRow
+                  label={t("deployments.modelAlias")}
+                  value={modelAliasValue}
+                  title={modelAliasValue}
+                  copy={modelAliasValue}
+                />
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
+                    {t("deployments.apiKey")}
+                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <Badge variant={deployment.apiKeyEnabled ? "accent" : "muted"}>
+                      {deployment.apiKeyEnabled ? t("common.enabled") : t("common.disabled")}
+                    </Badge>
+                    {deployment.apiKeyEnabled && deployment.apiKeySet ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void copyApiKey()}
+                        loading={copyingKey}
+                        title={t("deployments.copyApiKey")}
+                      >
+                        {copyingKey ? null : <Copy className="size-3.5" />}
+                        {t("deployments.copyApiKey")}
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
-              <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2 text-xs">
-                <span className="shrink-0 whitespace-nowrap pt-0.5 text-muted-foreground">
-                  {t("deployments.modelAlias")}
-                </span>
-                <span className="min-w-0 break-all text-right font-mono text-[11px] leading-relaxed text-foreground">
-                  {deployment.modelAlias ?? `inferhearth-${deployment.id}`}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-1/60 px-3 py-2 text-xs">
-                <span className="shrink-0 whitespace-nowrap text-muted-foreground">
-                  {t("deployments.apiKey")}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Badge variant={deployment.apiKeyEnabled ? "warning" : "muted"}>
-                    {deployment.apiKeyEnabled ? t("common.enabled") : t("common.disabled")}
-                  </Badge>
-                  {deployment.apiKeyEnabled && deployment.apiKeySet ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void copyApiKey()}
-                      loading={copyingKey}
-                      title={t("deployments.copyApiKey")}
-                    >
-                      {copyingKey ? null : <Copy className="size-3.5" />}
-                      {t("deployments.copyApiKey")}
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-              {deployment.apiKeyEnabled ? (
-                <p className="text-xs leading-relaxed text-subtle">
-                  {t("deployments.apiKeyChangeHint")}
-                </p>
-              ) : null}
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                {deployment.apiKeyEnabled
+                  ? t("deployments.apiKeyChangeHint")
+                  : t("deployments.apiKeyDisabledHint")}
+              </p>
               <div className="rounded-lg border border-border bg-terminal p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[11px] uppercase tracking-wide text-terminal-muted">
@@ -730,78 +751,110 @@ export default function DeploymentDetailPage() {
                   </span>
                   <CopyButton value={curl} />
                 </div>
-                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-terminal-foreground">
+                <pre className="scrollbar max-h-40 overflow-auto whitespace-pre font-mono text-[11px] leading-relaxed text-terminal-foreground">
                   {curl}
                 </pre>
+                {deployment.apiKeyEnabled ? (
+                  <p className="mt-2 border-t border-terminal-muted/25 pt-2 text-[11px] leading-relaxed text-terminal-muted">
+                    {t("deployments.curlApiKeyHint")}
+                  </p>
+                ) : null}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-8">
+          <Card className="flex flex-col xl:col-span-4">
             <CardHeader>
               <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <Boxes className="size-4 text-accent" />
                   {t("deployments.config")}
                 </CardTitle>
-                {configHint ? (
-                  <CardDescription className="truncate">{configHint}</CardDescription>
-                ) : null}
               </div>
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={active}
                 onClick={() => setEditOpen(true)}
+                title={active ? t("deployments.configLocked") : undefined}
               >
                 <Pencil className="size-3.5" />
                 {t("common.edit")}
               </Button>
             </CardHeader>
-            <CardContent>
-              <div className="grid gap-x-8 sm:grid-cols-2">
-                <div>
-                  <ConfigRow
-                    label={t("deployments.gpuLayers")}
-                    value={deployment.gpuLayers < 0 ? t("common.auto") : deployment.gpuLayers}
-                  />
-                  <ConfigRow
-                    label={t("deployments.threads")}
-                    value={deployment.threads === 0 ? t("common.auto") : deployment.threads}
-                  />
-                  <ConfigRow label={t("deployments.batch")} value={deployment.batchSize} />
+            <CardContent className="flex flex-1 flex-col">
+              {active ? (
+                <div className="mb-2 flex items-start gap-2 rounded-lg border border-warning/25 bg-warning/5 px-3 py-2 text-[11px] leading-relaxed text-warning">
+                  <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {t("deployments.configLocked")}
                 </div>
-                <div>
+              ) : null}
+              <div>
+                {modelFileName ? (
                   <ConfigRow
-                    label={t("deployments.flashAttention")}
-                    value={
-                      deployment.flashAttention === "auto"
-                        ? t("deployments.flashAuto")
-                        : deployment.flashAttention === "on"
-                          ? t("deployments.flashOn")
-                          : t("deployments.flashOff")
-                    }
+                    label={t("deployments.modelFile")}
+                    value={modelFileName}
+                    title={deployment.modelPath ?? undefined}
+                    copy={deployment.modelPath ?? undefined}
                   />
-                  <ConfigRow
-                    label={t("deployments.modelStatus")}
-                    value={
-                      deployment.modelStatus
-                        ? t(`status.${deployment.modelStatus}`)
-                        : t("common.na")
-                    }
-                  />
-                </div>
+                ) : null}
+                <ConfigRow
+                  label={t("deployments.gpuLayers")}
+                  value={deployment.gpuLayers < 0 ? t("common.auto") : deployment.gpuLayers}
+                  mono={deployment.gpuLayers >= 0}
+                />
+                <ConfigRow
+                  label={t("deployments.threads")}
+                  value={deployment.threads === 0 ? t("common.auto") : deployment.threads}
+                  mono={deployment.threads !== 0}
+                />
+                <ConfigRow label={t("deployments.batch")} value={deployment.batchSize} />
+                <ConfigRow
+                  label={t("deployments.flashAttention")}
+                  value={
+                    deployment.flashAttention === "auto"
+                      ? t("deployments.flashAuto")
+                      : deployment.flashAttention === "on"
+                        ? t("deployments.flashOn")
+                        : t("deployments.flashOff")
+                  }
+                  mono={false}
+                />
+                <ConfigRow
+                  label={t("deployments.modelStatus")}
+                  value={
+                    deployment.modelStatus ? (
+                      <ModelStatusBadge status={deployment.modelStatus} />
+                    ) : (
+                      t("common.na")
+                    )
+                  }
+                  mono={false}
+                />
+                <ConfigRow
+                  label={t("deployments.createdAt")}
+                  value={formatDateTime(deployment.createdAt)}
+                  mono={false}
+                />
+                <ConfigRow
+                  label={t("deployments.updatedAt")}
+                  value={formatDateTime(deployment.updatedAt)}
+                  mono={false}
+                />
               </div>
-              <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  disabled={active}
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 className="size-3.5" />
-                  {t("common.delete")}
-                </Button>
+              <div className="mt-auto">
+                <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={active}
+                    onClick={() => setDeleteOpen(true)}
+                    title={active ? t("deployments.configLocked") : undefined}
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t("common.delete")}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
