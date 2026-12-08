@@ -30,6 +30,13 @@ import { activeRuntimeBuild } from "@/utils/runtime";
 import { formatBytes, formatDuration, formatPercent, formatTime, percentOf } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
+/** Progress color encodes pressure, not domain (DESIGN §4.9). */
+function pressureTone(percent: number) {
+  if (percent >= 95) return "bg-danger";
+  if (percent >= 80) return "bg-warning";
+  return undefined;
+}
+
 function HardwareCard() {
   const { t } = useI18n();
   const hardware = useAppStore((state) => state.hardware);
@@ -58,6 +65,8 @@ function HardwareCard() {
   const appleGpu = gpu?.vendor === "Apple";
   const gpuCores = metal?.gpuCores;
   const memoryUsed = hardware ? hardware.memoryTotal - hardware.memoryAvailable : 0;
+  const memoryPercent = percentOf(memoryUsed, hardware?.memoryTotal);
+  const vramPercent = percentOf(gpu?.vramUsed, gpu?.vramTotal);
   const deviceLabel =
     hardware?.deviceType === "laptop"
       ? t("overview.deviceLaptop")
@@ -83,16 +92,23 @@ function HardwareCard() {
           </CardTitle>
           <CardDescription>{t("overview.hardwareSubtitle")}</CardDescription>
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={refresh}
-          disabled={refreshing}
-          title={t("common.refresh")}
-          aria-label={t("common.refresh")}
-        >
-          <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
-        </Button>
+        <div className="flex shrink-0 items-center gap-3">
+          {hardware ? (
+            <span className="text-[11px] tabular-nums text-subtle">
+              {t("overview.detected", { time: formatTime(hardware.detectedAt) })}
+            </span>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={refresh}
+            disabled={refreshing}
+            title={t("common.refresh")}
+            aria-label={t("common.refresh")}
+          >
+            <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {!hardware ? (
@@ -109,12 +125,15 @@ function HardwareCard() {
           </div>
         ) : (
           <>
-            <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-12">
+              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5 xl:col-span-6">
                 <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
                   <Cpu className="size-3.5" /> {t("overview.cpu")}
                 </div>
-                <p className="truncate text-sm font-medium text-foreground" title={hardware.cpuBrand}>
+                <p
+                  className="truncate text-sm font-medium text-foreground"
+                  title={hardware.cpuBrand}
+                >
                   {hardware.cpuBrand}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -133,21 +152,27 @@ function HardwareCard() {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5">
+              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5 xl:col-span-6">
                 <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
                   <MemoryStick className="size-3.5" /> {t("overview.memory")}
                 </div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-sm font-medium text-foreground tabular-nums">
                   {formatBytes(memoryUsed)} / {formatBytes(hardware.memoryTotal)}
                 </p>
                 <Progress
                   className="mt-2.5"
-                  value={percentOf(memoryUsed, hardware.memoryTotal)}
+                  value={memoryPercent}
+                  indicatorClassName={pressureTone(memoryPercent)}
                 />
+                <p className="mt-2 text-xs text-subtle">
+                  {t("overview.memoryFree", {
+                    free: formatBytes(hardware.memoryAvailable),
+                  })}
+                </p>
               </div>
 
-              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5 sm:col-span-2 xl:col-span-1">
-                <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border bg-surface-1/60 p-3.5 sm:col-span-2 xl:col-span-12">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
                     <Gauge className="size-3.5" /> {t("overview.gpu")}
                   </div>
@@ -169,64 +194,76 @@ function HardwareCard() {
                 </div>
                 {gpu ? (
                   <>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-medium text-foreground">{gpu.name}</p>
-                      <p className="text-[11px] text-subtle">
-                        {gpu.vendor}
-                        {gpu.adapterType ? ` · ${adapterLabel(gpu.adapterType)}` : ""}
-                        {appleGpu ? (
-                          <>
-                            {gpuCores ? ` · ${t("overview.gpuCores", { count: gpuCores })}` : ""}
-                          </>
-                        ) : (
-                          <>
-                            {" · "}
-                            {t("overview.driver")} {gpu.driverVersion ?? t("common.na")}
-                            {gpu.computeCapability
-                              ? ` · ${t("overview.computeCapability", {
-                                  capability: gpu.computeCapability,
-                                })}`
-                              : ""}
-                          </>
+                    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                      <div className="min-w-0 sm:col-span-2 xl:col-span-1">
+                        <p className="text-sm font-medium text-foreground">{gpu.name}</p>
+                        <p className="mt-1 text-[11px] text-subtle">
+                          {gpu.vendor}
+                          {gpu.adapterType ? ` · ${adapterLabel(gpu.adapterType)}` : ""}
+                          {appleGpu ? (
+                            <>
+                              {gpuCores ? ` · ${t("overview.gpuCores", { count: gpuCores })}` : ""}
+                            </>
+                          ) : (
+                            <>
+                              {" · "}
+                              {t("overview.driver")} {gpu.driverVersion ?? t("common.na")}
+                              {gpu.computeCapability
+                                ? ` · ${t("overview.computeCapability", {
+                                    capability: gpu.computeCapability,
+                                  })}`
+                                : ""}
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <div className="min-w-0 xl:pt-0.5">
+                        <div className="flex items-baseline justify-between gap-3 text-xs">
+                          <span className="text-muted-foreground">
+                            {appleGpu ? t("overview.unifiedMemory") : t("overview.vram")}
+                          </span>
+                          <span className="shrink-0 tabular-nums text-foreground">
+                            {appleGpu
+                              ? formatBytes(gpu.vramTotal)
+                              : gpu.vramTotal
+                                ? t("overview.vramUsed", {
+                                    used: formatBytes(gpu.vramUsed),
+                                    total: formatBytes(gpu.vramTotal),
+                                  })
+                                : t("common.na")}
+                          </span>
+                        </div>
+                        {appleGpu ? null : (
+                          <Progress
+                            className="mt-1.5"
+                            value={vramPercent}
+                            indicatorClassName={pressureTone(vramPercent)}
+                          />
                         )}
-                      </p>
+                        {gpu.vramTotal ? (
+                          <p className="mt-2 text-xs text-subtle">
+                            {appleGpu
+                              ? t("overview.unifiedMemoryHint")
+                              : t("overview.vramFree", {
+                                  free: formatBytes(
+                                    Math.max(0, gpu.vramTotal - (gpu.vramUsed ?? 0)),
+                                  ),
+                                })}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="min-w-0 xl:pt-0.5">
+                        <div className="flex items-baseline justify-between gap-3 text-xs">
+                          <span className="text-muted-foreground">
+                            {t("overview.gpuUtilization")}
+                          </span>
+                          <span className="shrink-0 tabular-nums text-foreground">
+                            {formatPercent(gpu.utilization)}
+                          </span>
+                        </div>
+                        <Progress className="mt-1.5" value={gpu.utilization ?? 0} />
+                      </div>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>{appleGpu ? t("overview.unifiedMemory") : t("overview.vram")}</span>
-                      <span>
-                        {appleGpu
-                          ? formatBytes(gpu.vramTotal)
-                          : gpu.vramTotal
-                            ? t("overview.vramUsed", {
-                                used: formatBytes(gpu.vramUsed),
-                                total: formatBytes(gpu.vramTotal),
-                              })
-                            : t("common.na")}
-                      </span>
-                    </div>
-                    {appleGpu ? null : (
-                      <Progress
-                        className="mt-1.5"
-                        value={percentOf(gpu.vramUsed, gpu.vramTotal)}
-                        indicatorClassName="bg-info"
-                      />
-                    )}
-                    {gpu.vramTotal ? (
-                      <p className="mt-2 text-[11px] text-subtle">
-                        {appleGpu
-                          ? t("overview.unifiedMemoryHint")
-                          : t("overview.vramFree", {
-                              free: formatBytes(
-                                Math.max(0, gpu.vramTotal - (gpu.vramUsed ?? 0)),
-                              ),
-                            })}
-                      </p>
-                    ) : null}
-                    <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>{t("overview.gpuUtilization")}</span>
-                      <span>{formatPercent(gpu.utilization)}</span>
-                    </div>
-                    <Progress className="mt-1.5" value={gpu.utilization ?? 0} />
                     {otherGpus.length ? (
                       <div className="mt-3 space-y-1.5 border-t border-border/60 pt-2.5">
                         <p className="text-[11px] uppercase tracking-wide text-subtle">
@@ -237,10 +274,10 @@ function HardwareCard() {
                             key={`${item.name}-${index}`}
                             className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-surface-1/40 px-2.5 py-1.5"
                           >
-                            <span className="min-w-0 truncate text-[11px] text-foreground">
+                            <span className="min-w-0 truncate text-xs text-foreground">
                               {item.name}
                             </span>
-                            <span className="text-[11px] text-subtle">
+                            <span className="text-xs text-subtle">
                               {item.vendor}
                               {item.adapterType ? ` · ${adapterLabel(item.adapterType)}` : ""}
                               {item.vramTotal ? ` · ${formatBytes(item.vramTotal)}` : ""}
@@ -280,10 +317,6 @@ function HardwareCard() {
                 {translateBackendText(gpuHardware.error)}
               </div>
             ) : null}
-
-            <p className="text-right text-[11px] text-subtle">
-              {t("overview.detected", { time: formatTime(hardware.detectedAt) })}
-            </p>
           </>
         )}
       </CardContent>

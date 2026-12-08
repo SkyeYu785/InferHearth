@@ -241,7 +241,7 @@ Overview composition (reference implementation):
 ```
 PageHeader (Scan)
 Running services (full-width rows, one link per service)
-Hardware (3 columns: CPU · memory · GPU)
+Hardware (CPU + memory side by side, GPU full-width row below)
 Model library (4 recent models + View all)
 ```
 
