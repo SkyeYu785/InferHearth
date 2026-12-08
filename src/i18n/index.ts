@@ -1,6 +1,6 @@
 const en = {
   "app.name": "InferHearth",
-  "app.tagline": "Local LLM deployment platform",
+  "app.tagline": "Local LLM platform",
 
   "nav.overview": "Overview",
   "nav.models": "Models",
