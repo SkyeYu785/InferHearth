@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity,
   AlertTriangle,
   ArrowUpRight,
   Boxes,
@@ -29,7 +28,7 @@ import { CopyButton } from "@/components/common/CopyButton";
 import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
 import { getDeployments, startDeployment, stopDeployment } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
-import { formatDuration, formatTokenCount, formatTokenRate } from "@/utils/format";
+import { formatDuration } from "@/utils/format";
 import { DeploymentFormDialog } from "./DeploymentFormDialog";
 import { cn } from "@/utils/cn";
 
@@ -37,7 +36,6 @@ export default function DeploymentsPage() {
   const { t } = useI18n();
   const deployments = useAppStore((state) => state.deployments);
   const deploymentsLoaded = useAppStore((state) => state.deploymentsLoaded);
-  const metrics = useAppStore((state) => state.metrics);
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -132,12 +130,6 @@ export default function DeploymentsPage() {
                 : deployment.serviceType === "rerank"
                   ? "/rerank"
                   : "/v1/chat/completions";
-            const usage = metrics[deployment.id];
-            const tokenInput = usage?.promptTokens ?? null;
-            const tokenOutput = usage?.generatedTokens ?? null;
-            const showTokenUsage =
-              isRunning && (tokenInput !== null || tokenOutput !== null);
-            const generatesTokens = deployment.serviceType === "chat";
             const contextValue =
               deployment.serviceType !== "chat" && deployment.serverContextSize
                 ? deployment.serverContextSize
@@ -233,46 +225,11 @@ export default function DeploymentsPage() {
                     ) : null}
                   </div>
 
-                  {showTokenUsage ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-subtle">
-                      <span className="flex items-center gap-1.5">
-                        <Activity className="size-3" />
-                        {t("deployments.tokenUsage")}
-                      </span>
-                      <span>
-                        {t("deployments.tokenInput")}{" "}
-                        <span className="font-mono text-foreground tabular-nums">
-                          {formatTokenCount(tokenInput, { compact: true })}
-                        </span>
-                      </span>
-                      {generatesTokens ? (
-                        <span>
-                          {t("deployments.tokenOutput")}{" "}
-                          <span className="font-mono text-foreground tabular-nums">
-                            {formatTokenCount(tokenOutput, { compact: true })}
-                          </span>
-                        </span>
-                      ) : null}
-                      {usage?.tokensPerSecond != null ? (
-                        <span className="ml-auto font-mono text-muted-foreground tabular-nums">
-                          {formatTokenRate(usage.tokensPerSecond)}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-
                   {deployment.status === "failed" && deployment.error ? (
                     <div className="mt-3 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                       <span className="line-clamp-2">{translateBackendText(deployment.error)}</span>
                     </div>
-                  ) : null}
-
-                  {deployment.status === "starting" ? (
-                    <p className="mt-3 flex items-center gap-2 text-[11px] text-warning">
-                      <span className="size-1.5 animate-pulse rounded-full bg-warning" />
-                      {t("deployments.startingHint")}
-                    </p>
                   ) : null}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">

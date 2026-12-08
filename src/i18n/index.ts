@@ -292,7 +292,7 @@ const en = {
   "deployments.runtimeCudaUnavailable": "The bundled CUDA Runtime is not available.",
   "deployments.runtimeMetalUnavailable": "The bundled Metal Runtime is not available.",
   "deployments.recommendFailed": "Could not compute a recommendation",
-  "deployments.startingHint": "Loading model weights and waiting for /health…",
+  "deployments.startingHint": "Loading model weights and waiting for the health check…",
   "deployments.notFound": "Deployment not found.",
 
   "chat.placeholder": "Send a message to {model}…",
@@ -686,7 +686,7 @@ const zh: Record<Keys, string> = {
   "deployments.runtimeCudaUnavailable": "内置 CUDA 运行时不可用。",
   "deployments.runtimeMetalUnavailable": "内置 Metal 运行时不可用。",
   "deployments.recommendFailed": "无法计算 GPU 层数建议",
-  "deployments.startingHint": "正在加载模型权重并等待 /health…",
+  "deployments.startingHint": "正在加载模型权重，等待服务通过健康检查…",
   "deployments.notFound": "推理服务不存在。",
 
   "chat.placeholder": "向 {model} 发送消息…",

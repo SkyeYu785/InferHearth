@@ -67,7 +67,7 @@ Every fact gets a single home:
 | Runtime build + readiness | Settings → llama.cpp Runtime card |
 | Running services | Sidebar status (global) + Overview services card (detail) |
 | Hardware / VRAM | Overview hardware card and deployment metrics |
-| Token usage | Deployment card summary + deployment detail compact row (current run) |
+| Token usage | Deployment detail compact row (current run) |
 | Model inventory | Models page |
 | App version | Sidebar brand row |
 
@@ -259,6 +259,8 @@ Use a card when content is a bounded, independently actionable group.
 - Every card needs a reason to have a border: grouping, action scope, or elevation.
 - Read-only data uses borderless rows with dividers. Input-like chrome is reserved for editable controls.
 - A card title is 14/600; a card description is 12/muted and optional. Do not use an uppercase 11px label as the only title.
+- A deployment card summarizes identity, status, configuration, endpoint, and actions. Live metrics (token usage, throughput) belong to the deployment detail; do not add metric rows that appear only while the service runs, because they desynchronize card heights.
+- While a service is starting, the pulsing status badge is the only progress indicator on the card; the "what is happening" hint belongs to the deployment detail.
 
 ### 3.5 Responsive
 
