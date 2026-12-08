@@ -215,6 +215,28 @@ export default function DeploymentDetailPage() {
     return () => window.clearInterval(timer);
   }, [id, deployment?.status]);
 
+  // Status transitions depend on a push event from the backend. Reconcile against the
+  // source of truth while a service is starting or stopping so a missed event can never
+  // leave the page showing a stale transitional state.
+  useEffect(() => {
+    if (!id || (deployment?.status !== "starting" && deployment?.status !== "stopping")) {
+      return;
+    }
+    let cancelled = false;
+    const reconcile = () => {
+      void getDeployment(id)
+        .then((item) => {
+          if (!cancelled) upsertDeployment(item);
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(reconcile, 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [id, deployment?.status, upsertDeployment]);
+
   const setTab = (next: Tab) => {
     setSearchParams(next === "overview" ? {} : { tab: next });
   };
