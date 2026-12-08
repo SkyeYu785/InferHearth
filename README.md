@@ -124,7 +124,8 @@ On Windows, InferHearth enumerates every adapter via `nvidia-smi` and Windows WM
 each as integrated/discrete/unknown where possible, and classifies the host as a laptop,
 desktop or mini PC. The CUDA option is only enabled for a supported NVIDIA GPU; Intel,
 AMD and integrated graphics show a clear message and use the CPU runtime.
-On macOS, InferHearth reports the Apple GPU, its Metal family and unified memory. The
+On macOS, InferHearth reports the Apple GPU, its Metal family, device-wide GPU utilization
+and unified memory, so the hardware panel shows a real load figure instead of **N/A**. The
 Metal option is selected by default when the Metal runtime is available.
 
 ### NVIDIA GPU support

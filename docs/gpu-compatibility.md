@@ -24,9 +24,10 @@ work.
 - `-ngl 0` runs the same universal build on the CPU. `-ngl auto` (or a number) uses
   Metal.
 - GPU utilization and in-use unified memory are read device-wide from the AGX
-  accelerator's `PerformanceStatistics` via `ioreg`. Per-process GPU memory is not
-  exposed by public macOS APIs, so the app shows the device-wide value and labels it
-  accordingly.
+  accelerator's `PerformanceStatistics` via `ioreg`. Hardware detection reads the same
+  source, so the hardware panel reports a real utilization value (refreshed with the
+  panel) instead of **N/A**. Per-process GPU memory is not exposed by public macOS APIs,
+  so the app shows the device-wide value and labels it accordingly.
 - The AGX driver's utilization counter is instantaneous and can report 0 between
   frames while the GPU is busy. InferHearth holds the last non-zero reading for three
   monitor samples (about 6 seconds) before reporting idle, so the UI does not flash

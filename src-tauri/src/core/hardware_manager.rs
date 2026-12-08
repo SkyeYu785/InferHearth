@@ -156,6 +156,7 @@ fn detect_windows_acceleration(_memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, O
 fn detect_macos_acceleration(memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, Option<MetalInfo>) {
     let (mut gpus, gpu_cores, metal_family) = detect_apple_gpu_details(memory_total);
     deduplicate_gpus(&mut gpus);
+    apply_apple_gpu_snapshot(&mut gpus);
     let gpu = gpus.first();
     let device_name = gpu.map(|gpu| gpu.name.clone());
     let available = cfg!(target_arch = "aarch64") && gpu.is_some();
@@ -679,6 +680,22 @@ fn detect_apple_gpu_details(memory_total: u64) -> (Vec<GpuInfo>, Option<u32>, Op
     (gpus, gpu_cores, metal_family)
 }
 
+/// `system_profiler` describes the adapter but carries no load information, so a
+/// fresh detection would otherwise report N/A for GPU utilization. Read the AGX
+/// driver statistics once here; the monitor refreshes them while a service runs.
+#[cfg(target_os = "macos")]
+fn apply_apple_gpu_snapshot(gpus: &mut [GpuInfo]) {
+    let Some(gpu) = gpus
+        .iter_mut()
+        .find(|gpu| gpu.vendor.eq_ignore_ascii_case("Apple"))
+    else {
+        return;
+    };
+    if let Some(utilization) = gpu_snapshot().and_then(|snapshot| snapshot.utilization) {
+        gpu.utilization = Some(utilization);
+    }
+}
+
 fn deduplicate_gpus(gpus: &mut Vec<GpuInfo>) {
     let mut seen = std::collections::HashSet::new();
     gpus.retain(|gpu| {
@@ -1041,5 +1058,23 @@ mod tests {
         }
         assert!(!info.cuda.available);
         assert!(!info.gpus.is_empty());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn reports_apple_gpu_utilization_after_detection() {
+        if !cfg!(target_arch = "aarch64") {
+            return;
+        }
+        let info = detect_system_info().expect("hardware detection");
+        let gpu = info
+            .gpus
+            .iter()
+            .find(|gpu| gpu.vendor.eq_ignore_ascii_case("Apple"))
+            .expect("Apple Silicon detection must report an Apple GPU");
+        let utilization = gpu
+            .utilization
+            .expect("hardware detection must read AGX GPU utilization");
+        assert!((0.0..=100.0).contains(&utilization));
     }
 }

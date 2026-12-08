@@ -74,7 +74,7 @@ Environment: macOS 15.8, Apple M1 Pro, arm64. Runtime installed with
 | `llama-server --list-devices` | `MTL0: Apple M1 Pro (10922 MiB, 10922 MiB free)` + `BLAS: Accelerate` |
 | `otool -L` dependencies | All `@rpath` libraries resolve from the runtime directory |
 | Metal backend present | `libggml-metal.dylib` loaded; Metal 3 reported by `system_profiler` |
-| GPU metrics on macOS | `ioreg -r -c AGXAccelerator` reports `Device Utilization %` and `In use system memory`; monitor fills the GPU/unified-memory tiles |
+| GPU metrics on macOS | `ioreg -r -c AGXAccelerator` reports `Device Utilization %` and `In use system memory`; monitor fills the GPU/unified-memory tiles and hardware detection fills GPU utilization |
 | Utilization smoothing | A single 0% sample after a non-zero reading is held for three polls before showing idle |
 | `RuntimeManager` bundled-runtime test | Metal and CPU builds both available; version parsed from `--version` |
 | Keychain encryption | `security` round-trip stores/reads the AES key; AES-GCM round-trip test passes |
