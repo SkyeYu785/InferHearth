@@ -276,6 +276,11 @@ export interface RuntimeInfo {
   recommended: RuntimeType;
 }
 
+export interface GpuLayerNote {
+  code: string;
+  value?: number | null;
+}
+
 export interface GpuLayerRecommendation {
   recommendedLayers: number;
   totalLayers?: number | null;
@@ -285,7 +290,7 @@ export interface GpuLayerRecommendation {
   estimatedKvCacheBytes: number;
   perLayerBytes?: number | null;
   estimated: boolean;
-  notes: string[];
+  notes: GpuLayerNote[];
 }
 
 export interface ChatMessage {

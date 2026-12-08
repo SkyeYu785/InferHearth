@@ -467,6 +467,15 @@ pub struct RuntimeInfo {
     pub recommended: RuntimeType,
 }
 
+/// A machine-readable note about a GPU layer recommendation. The UI maps `code`
+/// to a localized string; `value` carries optional context such as MiB in use.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuLayerNote {
+    pub code: String,
+    pub value: Option<u64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GpuLayerRecommendation {
@@ -478,7 +487,7 @@ pub struct GpuLayerRecommendation {
     pub estimated_kv_cache_bytes: u64,
     pub per_layer_bytes: Option<u64>,
     pub estimated: bool,
-    pub notes: Vec<String>,
+    pub notes: Vec<GpuLayerNote>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -240,6 +240,17 @@ const en = {
   "deployments.totalLayers": "{count} total layers",
   "deployments.vramBudget": "VRAM budget {size}",
   "deployments.estimate": "Estimate",
+  "deployments.noteNoGpu": "No GPU with a detectable VRAM size was found.",
+  "deployments.noteNoLayerCount":
+    "Layer count is unavailable from GGUF metadata; use Auto (-1) to let llama.cpp decide.",
+  "deployments.noteUnifiedMemory":
+    "Apple Silicon uses unified memory. The recommended budget is two thirds of system RAM with a 512 MiB working buffer; macOS may swap when the model is larger.",
+  "deployments.noteEstimateBasis":
+    "Recommendation is an estimate based on weights, f16 KV cache, 768 MiB VRAM reserve and a 512 MiB working buffer.",
+  "deployments.noteMayNotFit":
+    "The whole model may not fit in VRAM. Reduce context size or GPU layers if startup runs out of memory.",
+  "deployments.noteVramInUse":
+    "{size} MiB of VRAM was already in use when this estimate was made.",
   "deployments.startSuccess": "Deployment started",
   "deployments.stopSuccess": "Deployment stopped",
   "deployments.restartSuccess": "Deployment restarted",
@@ -641,6 +652,16 @@ const zh: Record<Keys, string> = {
   "deployments.totalLayers": "共 {count} 层",
   "deployments.vramBudget": "显存预算 {size}",
   "deployments.estimate": "估算结果",
+  "deployments.noteNoGpu": "未检测到可识别显存大小的 GPU。",
+  "deployments.noteNoLayerCount":
+    "无法从 GGUF 元数据获取层数；请使用自动（-1）交由 llama.cpp 决定。",
+  "deployments.noteUnifiedMemory":
+    "Apple Silicon 使用统一内存。推荐预算为系统内存的三分之二，并预留 512 MiB 工作缓冲；模型较大时 macOS 可能会使用交换内存。",
+  "deployments.noteEstimateBasis":
+    "该推荐基于模型权重、f16 KV 缓存、768 MiB 显存预留和 512 MiB 工作缓冲估算得出。",
+  "deployments.noteMayNotFit":
+    "整个模型可能无法完全放入显存。若启动时显存不足，请减小上下文长度或 GPU 层数。",
+  "deployments.noteVramInUse": "生成该估算时已有 {size} MiB 显存被占用。",
   "deployments.startSuccess": "运行实例已启动",
   "deployments.stopSuccess": "运行实例已停止",
   "deployments.restartSuccess": "运行实例已重启",

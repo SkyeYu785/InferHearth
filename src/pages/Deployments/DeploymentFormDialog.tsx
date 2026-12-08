@@ -23,6 +23,7 @@ import type {
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
+import type { TranslationKey } from "@/i18n";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
 import {
@@ -53,6 +54,15 @@ const emptyForm: DeploymentInput = {
   batchSize: 512,
   flashAttention: "auto",
   apiKeyEnabled: false,
+};
+
+const GPU_NOTE_KEYS: Record<string, TranslationKey> = {
+  no_gpu: "deployments.noteNoGpu",
+  no_layer_count: "deployments.noteNoLayerCount",
+  unified_memory: "deployments.noteUnifiedMemory",
+  estimate_basis: "deployments.noteEstimateBasis",
+  may_not_fit: "deployments.noteMayNotFit",
+  vram_in_use: "deployments.noteVramInUse",
 };
 
 export function DeploymentFormDialog({
@@ -326,6 +336,13 @@ export function DeploymentFormDialog({
       setSaving(false);
     }
   };
+
+  const gpuNotes = recommendation
+    ? recommendation.notes.flatMap((note) => {
+        const key = GPU_NOTE_KEYS[note.code];
+        return key ? [t(key, { size: note.value ?? 0 })] : [];
+      })
+    : [];
 
   return (
     <Dialog
@@ -685,9 +702,9 @@ export function DeploymentFormDialog({
                   <Badge variant="muted">{t("deployments.estimate")}</Badge>
                 ) : null}
               </div>
-              {recommendation.notes.length ? (
+              {gpuNotes.length ? (
                 <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
-                  {recommendation.notes.map((note, index) => (
+                  {gpuNotes.map((note, index) => (
                     <li key={index}>· {note}</li>
                   ))}
                 </ul>

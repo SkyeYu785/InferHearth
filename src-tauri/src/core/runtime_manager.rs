@@ -3,7 +3,8 @@ use crate::core::paths::path_to_string;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo,
+    GpuLayerNote, GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo, RuntimeType,
+    SystemInfo,
 };
 use serde::Deserialize;
 #[cfg(windows)]
@@ -470,6 +471,10 @@ pub fn recommend_gpu_layers(
     system: &SystemInfo,
     context_size: u32,
 ) -> GpuLayerRecommendation {
+    let note = |code: &str| GpuLayerNote {
+        code: code.into(),
+        value: None,
+    };
     let gpu = system
         .gpus
         .iter()
@@ -485,7 +490,7 @@ pub fn recommend_gpu_layers(
             estimated_kv_cache_bytes: 0,
             per_layer_bytes: None,
             estimated: false,
-            notes: vec!["No GPU with a detectable VRAM size was found.".into()],
+            notes: vec![note("no_gpu")],
         };
     };
     let total = gpu.vram_total.unwrap_or(0);
@@ -511,10 +516,7 @@ pub fn recommend_gpu_layers(
             estimated_kv_cache_bytes: 0,
             per_layer_bytes: None,
             estimated: false,
-            notes: vec![
-                "Layer count is unavailable from GGUF metadata; use Auto (-1) to let llama.cpp decide."
-                    .into(),
-            ],
+            notes: vec![note("no_layer_count")],
         };
     };
 
@@ -553,27 +555,18 @@ pub fn recommend_gpu_layers(
 
     let mut notes = Vec::new();
     if unified_memory {
-        notes.push(
-            "Apple Silicon uses unified memory. The recommended budget is two thirds of system RAM with a 512 MiB working buffer; macOS may swap when the model is larger."
-                .into(),
-        );
+        notes.push(note("unified_memory"));
     } else {
-        notes.push(
-            "Recommendation is an estimate based on weights, f16 KV cache, 768 MiB VRAM reserve and a 512 MiB working buffer."
-                .into(),
-        );
+        notes.push(note("estimate_basis"));
     }
     if recommended < block_count as i32 {
-        notes.push(
-            "The whole model may not fit in VRAM. Reduce context size or GPU layers if startup runs out of memory."
-                .into(),
-        );
+        notes.push(note("may_not_fit"));
     }
     if used > 0 {
-        notes.push(format!(
-            "{} MiB of VRAM was already in use when this estimate was made.",
-            used / MIB
-        ));
+        notes.push(GpuLayerNote {
+            code: "vram_in_use".into(),
+            value: Some(used / MIB),
+        });
     }
 
     GpuLayerRecommendation {
