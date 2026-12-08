@@ -258,9 +258,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       const deployments = [...state.deployments];
       deployments[index] = mergeRuntime(deployments[index], event);
-      // Token counters belong to one server process. Drop the previous run's metrics as
-      // soon as a new run starts so "this run" can never show stale totals.
-      if (event.status !== "starting") {
+      // Metrics belong to one server process. Drop the previous run's samples when a new run
+      // starts, and drop the final samples when it stops or fails so a stopped deployment
+      // never keeps rendering frozen live values.
+      if (
+        event.status !== "starting" &&
+        event.status !== "stopped" &&
+        event.status !== "failed"
+      ) {
         return { deployments };
       }
       const metrics = { ...state.metrics };
@@ -269,18 +274,28 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }),
 
   setMetrics: (metrics) =>
-    set((state) => ({
-      metrics: { ...state.metrics, [metrics.deploymentId]: metrics },
-      deployments: state.deployments.map((deployment) =>
-        deployment.id === metrics.deploymentId
-          ? {
-              ...deployment,
-              uptimeSeconds: metrics.uptimeSeconds ?? deployment.uptimeSeconds,
-              pid: metrics.pid ?? deployment.pid,
-            }
-          : deployment,
-      ),
-    })),
+    set((state) => {
+      const deployment = state.deployments.find(
+        (item) => item.id === metrics.deploymentId,
+      );
+      // A poll or a queued event can resolve after the stop notification. Never let a late
+      // sample resurrect metrics, uptime, or a PID for a process that has already stopped.
+      if (deployment?.status === "stopped" || deployment?.status === "failed") {
+        return state;
+      }
+      return {
+        metrics: { ...state.metrics, [metrics.deploymentId]: metrics },
+        deployments: state.deployments.map((item) =>
+          item.id === metrics.deploymentId
+            ? {
+                ...item,
+                uptimeSeconds: metrics.uptimeSeconds ?? item.uptimeSeconds,
+                pid: metrics.pid ?? item.pid,
+              }
+            : item,
+        ),
+      };
+    }),
 
   appendLog: (log) =>
     set((state) => {

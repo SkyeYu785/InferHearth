@@ -203,16 +203,20 @@ export default function DeploymentDetailPage() {
 
   useEffect(() => {
     if (!id || deployment?.status !== "running") return;
+    let cancelled = false;
     const refreshMetrics = () => {
       void getDeploymentMetrics(id)
         .then((value) => {
-          if (value) useAppStore.getState().setMetrics(value);
+          if (!cancelled && value) useAppStore.getState().setMetrics(value);
         })
         .catch(() => undefined);
     };
     refreshMetrics();
     const timer = window.setInterval(refreshMetrics, 5000);
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [id, deployment?.status]);
 
   // Status transitions depend on a push event from the backend. Reconcile against the
@@ -562,14 +566,22 @@ export default function DeploymentDetailPage() {
                 <StatTile
                   icon={Cpu}
                   label="CPU"
-                  value={formatPercent(cpu)}
+                  value={
+                    cpu !== null && cpu !== undefined
+                      ? formatPercent(cpu)
+                      : t("common.na")
+                  }
                   hint={cpu !== null && cpu !== undefined ? t("overview.cpuTotalShare") : undefined}
                   progress={cpu !== null && cpu !== undefined ? Math.min(100, cpu) : undefined}
                 />
                 <StatTile
                   icon={MemoryStick}
                   label={t("overview.instanceMemory")}
-                  value={formatBytes(instanceMemory)}
+                  value={
+                    instanceMemory !== null && instanceMemory !== undefined
+                      ? formatBytes(instanceMemory)
+                      : t("common.na")
+                  }
                   hint={
                     systemMemory
                       ? unifiedMemory
@@ -589,8 +601,12 @@ export default function DeploymentDetailPage() {
                 <StatTile
                   icon={Gauge}
                   label={t("overview.gpu")}
-                  value={formatPercent(gpuUtil)}
-                  hint={metric?.gpuName ?? t("common.na")}
+                  value={
+                    gpuUtil !== null && gpuUtil !== undefined
+                      ? formatPercent(gpuUtil)
+                      : t("common.na")
+                  }
+                  hint={metric ? (metric.gpuName ?? t("common.na")) : undefined}
                   progress={gpuUtil !== null && gpuUtil !== undefined ? gpuUtil : undefined}
                 />
                 {unifiedMemory ? (
