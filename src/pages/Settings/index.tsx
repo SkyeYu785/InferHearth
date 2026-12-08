@@ -189,8 +189,8 @@ export default function SettingsPage() {
       <PageHeader title={t("settings.title")} description={t("settings.subtitle")} />
 
       <Card>
-        <CardContent className="grid gap-6 p-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-8">
-          <section className="min-w-0">
+        <CardContent className="grid gap-6 p-5 xl:grid-cols-2 xl:gap-0">
+          <section className="min-w-0 xl:pr-8">
             <div className="flex items-center gap-2">
               <FolderCog className="size-4 text-accent" />
               <h3 className="text-sm font-semibold tracking-tight text-foreground">

@@ -215,7 +215,7 @@ There is no top bar. The sidebar already owns navigation and identity; the page 
 ### 3.2 Grid
 
 - 12 columns at `xl` (≥1280px), single column below.
-- Standard splits: **8/4** (primary + inspector), **7/5** (two related panels), **12** (full-width table or library).
+- Standard splits: **8/4** (primary + inspector), **7/5** (two related panels), **6/6** (two peer panels, e.g. Settings model library + app behavior), **12** (full-width table or library).
 - Use `gap-5` between major cards, `gap-2.5`–`gap-4` inside cards.
 - CSS grid items stretch by default. If a row's cards have different content heights, either:
   - set `items-start`, or
