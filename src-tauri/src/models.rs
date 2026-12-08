@@ -431,7 +431,6 @@ pub struct MetalInfo {
     pub unified_memory: bool,
     /// The portion of unified memory InferHearth treats as the GPU budget.
     pub recommended_memory_bytes: Option<u64>,
-    pub warning: Option<String>,
     pub error: Option<String>,
 }
 

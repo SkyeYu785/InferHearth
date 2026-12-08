@@ -224,7 +224,6 @@ export interface MetalInfo {
   metalFamily?: string | null;
   unifiedMemory: boolean;
   recommendedMemoryBytes?: number | null;
-  warning?: string | null;
   error?: string | null;
 }
 

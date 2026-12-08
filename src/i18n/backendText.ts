@@ -20,8 +20,6 @@ const exact: Record<string, string> = {
     "macOS 版炉边仅支持 Apple Silicon（arm64），当前 Mac 使用的是 Intel 处理器。",
   "No Metal-capable GPU was detected. Metal requires Apple Silicon.":
     "未检测到支持 Metal 的显卡。Metal 需要 Apple Silicon。",
-  "Apple Silicon uses unified memory shared by the CPU and GPU. The Metal budget is an estimate; macOS may swap if the model exceeds available memory.":
-    "Apple Silicon 使用 CPU 与 GPU 共享的统一内存。Metal 可用显存为估算值；如果模型超出可用内存，macOS 可能会使用交换空间。",
   "CUDA is not available on macOS. InferHearth uses llama.cpp's Metal backend for GPU acceleration on Apple Silicon.":
     "macOS 不支持 CUDA。炉边在 Apple Silicon 上通过 llama.cpp 的 Metal 后端进行 GPU 加速。",
   "Unsupported platform.": "不支持的平台。",

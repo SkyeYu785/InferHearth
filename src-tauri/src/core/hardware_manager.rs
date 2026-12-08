@@ -178,10 +178,6 @@ fn detect_macos_acceleration(memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, Opti
     } else {
         None
     };
-    let warning = Some(
-        "Apple Silicon uses unified memory shared by the CPU and GPU. The Metal budget is an estimate; macOS may swap if the model exceeds available memory."
-            .into(),
-    );
     let metal = MetalInfo {
         available,
         device_name,
@@ -189,7 +185,6 @@ fn detect_macos_acceleration(memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, Opti
         metal_family,
         unified_memory: true,
         recommended_memory_bytes,
-        warning,
         error,
     };
     (

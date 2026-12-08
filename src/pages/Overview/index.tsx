@@ -62,6 +62,7 @@ function HardwareCard() {
   const otherGpus = hardware?.gpus.filter((item) => item !== gpu) ?? [];
   const metal = hardware?.metal ?? null;
   const gpuHardware = metal ?? hardware?.cuda ?? null;
+  const gpuWarning = metal ? null : hardware?.cuda?.warning ?? null;
   const appleGpu = gpu?.vendor === "Apple";
   const gpuCores = metal?.gpuCores;
   const memoryUsed = hardware ? hardware.memoryTotal - hardware.memoryAvailable : 0;
@@ -295,16 +296,9 @@ function HardwareCard() {
               </div>
             </div>
 
-            {gpuHardware?.warning ? (
-              <div
-                className={cn(
-                  "rounded-lg border p-3 text-[11px] leading-relaxed",
-                  metal
-                    ? "border-border bg-surface-1/60 text-muted-foreground"
-                    : "border-warning/20 bg-warning/5 text-warning",
-                )}
-              >
-                {translateBackendText(gpuHardware.warning)}
+            {gpuWarning ? (
+              <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 text-[11px] leading-relaxed text-warning">
+                {translateBackendText(gpuWarning)}
               </div>
             ) : null}
             {!gpuHardware?.available && gpuHardware?.error ? (

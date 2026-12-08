@@ -64,7 +64,6 @@ fn fallback_system_info() -> SystemInfo {
             metal_family: None,
             unified_memory: true,
             recommended_memory_bytes: None,
-            warning: None,
             error: Some("Hardware detection did not complete.".into()),
         }),
         #[cfg(not(target_os = "macos"))]
