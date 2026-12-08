@@ -26,6 +26,8 @@ const exact: Record<string, string> = {
     "macOS 不支持 CUDA。炉边在 Apple Silicon 上通过 llama.cpp 的 Metal 后端进行 GPU 加速。",
   "Unsupported platform.": "不支持的平台。",
   "Hardware detection did not complete.": "硬件检测未完成。",
+  "Unknown CPU": "未知 CPU",
+  "Apple GPU": "Apple 显卡",
 
   // llama.cpp runtime
   "CUDA Runtime dependencies are missing. Install the full pinned CUDA runtime package before starting CUDA deployments.":
@@ -41,6 +43,19 @@ const exact: Record<string, string> = {
   "The server stopped responding to health checks.": "运行实例已无法响应健康检查。",
   "llama-server returned an error while generating.":
     "llama-server 在生成回复时返回错误。",
+
+  // Deployment not running (chat and API test panels)
+  "The model is still loading. Wait for the health check to pass.":
+    "模型仍在加载，请等待健康检查通过。",
+  "The deployment failed. Check its logs before chatting.":
+    "运行实例已启动失败，请先查看日志再开始对话。",
+  "The deployment failed. Check its logs before testing the API.":
+    "运行实例已启动失败，请先查看日志再测试 API。",
+  "The deployment is stopping.": "运行实例正在停止。",
+  "Start the deployment before sending a message.":
+    "请先启动运行实例再发送消息。",
+  "Start the deployment before testing the API.":
+    "请先启动运行实例再测试 API。",
 
   // GGUF parsing
   "File is smaller than a GGUF header": "文件小于 GGUF 文件头。",
@@ -89,6 +104,7 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
     /^Unable to create API probe client: ([\s\S]*)$/,
     "无法创建 API 探测客户端：$1",
   ],
+  [/no endpoint responded/, "无接口响应"],
 
   [
     /^llama-server returned no rerank results from (.*)\.$/,
@@ -118,6 +134,10 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
     "无法准备 API Key 文件：$1",
   ],
   [/^Port (\d+) is not available on (.*)\.$/, "端口 $1 在 $2 上不可用。"],
+  [
+    /^No free port was found near (\d+) on (.*)\.$/,
+    "在 $2 上未找到 $1 附近的可用端口。",
+  ],
   [
     /^A model file named (.*) already exists in the model directory\.$/,
     "模型目录中已存在名为 $1 的文件。",

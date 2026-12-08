@@ -132,9 +132,9 @@ function HardwareCard() {
                 </div>
                 <p
                   className="truncate text-sm font-medium text-foreground"
-                  title={hardware.cpuBrand}
+                  title={translateBackendText(hardware.cpuBrand)}
                 >
-                  {hardware.cpuBrand}
+                  {translateBackendText(hardware.cpuBrand)}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("overview.cores", {
@@ -196,7 +196,9 @@ function HardwareCard() {
                   <>
                     <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                       <div className="min-w-0 sm:col-span-2 xl:col-span-1">
-                        <p className="text-sm font-medium text-foreground">{gpu.name}</p>
+                        <p className="text-sm font-medium text-foreground">
+                          {translateBackendText(gpu.name)}
+                        </p>
                         <p className="mt-1 text-[11px] text-subtle">
                           {gpu.vendor}
                           {gpu.adapterType ? ` · ${adapterLabel(gpu.adapterType)}` : ""}
