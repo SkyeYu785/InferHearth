@@ -99,7 +99,7 @@ export interface DeploymentView extends Deployment {
   exitCode?: number | null;
   error?: string | null;
   apiBaseUrl?: string | null;
-  modelAlias?: string | null;
+  modelAlias: string;
   uptimeSeconds?: number | null;
   serverContextSize?: number | null;
   modelName?: string | null;

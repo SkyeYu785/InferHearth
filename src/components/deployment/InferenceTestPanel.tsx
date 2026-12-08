@@ -95,8 +95,7 @@ export function InferenceTestPanel({ deployment }: { deployment: DeploymentView 
             {deployment.modelName ?? deployment.name}
           </p>
           <p className="text-[11px] text-subtle">
-            {isEmbedding ? "/v1/embeddings" : "/rerank"} ·{" "}
-            {deployment.modelAlias ?? `inferhearth-${deployment.id.slice(0, 8)}`}
+            {isEmbedding ? "/v1/embeddings" : "/rerank"} · {deployment.modelAlias}
           </p>
         </div>
       </div>

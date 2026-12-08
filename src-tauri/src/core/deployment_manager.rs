@@ -264,13 +264,18 @@ impl DeploymentManager {
             .deployment(id)?
             .ok_or_else(|| AppError::new("deployment_not_found", "Deployment not found."))?;
         let model = self.db.model(&deployment.model_id)?;
+        let runtime = self.processes.runtime(id);
+        let alias = match runtime.model_alias {
+            Some(alias) if runtime.status.is_active() => alias,
+            _ => model_alias(&deployment, model.as_ref()),
+        };
         Ok(DeploymentApiInfo {
             deployment_id: deployment.id.clone(),
             base_url: api_base_url(&deployment.host, deployment.port),
             api_key_enabled: deployment.api_key_enabled,
-            model_alias: model_alias(&deployment, model.as_ref()),
+            model_alias: alias,
             service_type: deployment.service_type,
-            status: self.processes.status(id),
+            status: runtime.status,
         })
     }
 
@@ -289,7 +294,10 @@ impl DeploymentManager {
         };
         let mut runtime = self.processes.runtime(&deployment.id);
         runtime.api_base_url = Some(api_base_url(&deployment.host, deployment.port));
-        if runtime.model_alias.is_none() {
+        // A stopped service keeps its last process entry, so only trust the recorded alias
+        // while that process is what clients actually talk to. Otherwise show what the next
+        // start will use, which may have changed when the deployment was edited.
+        if !runtime.status.is_active() {
             runtime.model_alias = Some(model_alias(&deployment, model.as_ref()));
         }
         if runtime.started_at.is_none() {

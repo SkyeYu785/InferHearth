@@ -238,7 +238,7 @@ export default function DeploymentDetailPage() {
   const curl = useMemo(() => {
     if (!deployment) return "";
     const base = deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`;
-    const alias = deployment.modelAlias ?? `inferhearth-${deployment.id.slice(0, 8)}`;
+    const alias = deployment.modelAlias;
     const auth = deployment.apiKeyEnabled ? ' \\\n  -H "Authorization: Bearer <API_KEY>"' : "";
     if (deployment.serviceType === "embedding") {
       return `curl ${base}/v1/embeddings \\
@@ -347,7 +347,7 @@ export default function DeploymentDetailPage() {
   // the configuration rows into the slot that frees up.
   const unifiedMemory = deployment.runtimeType === "metal";
   const baseUrl = deployment.apiBaseUrl ?? `http://${deployment.host}:${deployment.port}`;
-  const modelAliasValue = deployment.modelAlias ?? `inferhearth-${deployment.id.slice(0, 8)}`;
+  const modelAliasValue = deployment.modelAlias;
   const endpointPath =
     deployment.serviceType === "embedding"
       ? "/v1/embeddings"
