@@ -348,6 +348,9 @@ Rules:
 - Title 18/600, description 14/muted, footer right-aligned.
 - Esc closes; scrim click closes; focus is trapped inside the dialog and restored to the trigger on close.
 - Destructive actions use `ConfirmDialog` with a `danger` confirm button and a specific label ("Delete deployment", not "OK").
+- Confirm actions that interrupt in-flight requests, not every action. Restart is only
+  offered while the service is running and always confirms; restarting a stopped
+  deployment is Start, so do not show both actions.
 
 ### 4.6 Empty state
 

@@ -250,6 +250,9 @@ const en = {
   "deployments.stopTitle": "Stop deployment?",
   "deployments.stopBody":
     "The service will go offline and in-flight requests will be interrupted.",
+  "deployments.restartTitle": "Restart deployment?",
+  "deployments.restartBody":
+    "The service will restart and in-flight requests will be interrupted. Configuration is kept.",
   "deployments.failedHint": "The service failed. Check the logs for llama-server output.",
   "deployments.configLocked": "Stop the deployment before editing or deleting it.",
   "deployments.uptime": "Uptime",
@@ -358,6 +361,7 @@ const en = {
   "errors.actionFailed": "Action failed",
   "errors.startFailed": "Could not start deployment",
   "errors.stopFailed": "Could not stop deployment",
+  "errors.restartFailed": "Could not restart deployment",
   "errors.saveFailed": "Could not save",
   "errors.deleteFailed": "Could not delete",
   "errors.copyFailed": "Could not copy to clipboard",
@@ -378,6 +382,7 @@ const en = {
   "confirm.deleteFile": "Delete files",
   "confirm.deleteDeployment": "Delete deployment",
   "confirm.stopDeployment": "Stop deployment",
+  "confirm.restartDeployment": "Restart deployment",
 
   "close.title": "Close InferHearth?",
   "close.description":
@@ -640,6 +645,9 @@ const zh: Record<Keys, string> = {
   "deployments.deleteBody": "将删除推理服务配置与日志，不会删除模型文件。",
   "deployments.stopTitle": "停止运行实例？",
   "deployments.stopBody": "运行实例将停止运行，正在处理的请求会被中断。",
+  "deployments.restartTitle": "重启运行实例？",
+  "deployments.restartBody":
+    "运行实例将重新启动，正在处理的请求会被中断，配置会保留。",
   "deployments.failedHint": "运行实例启动失败，请查看 llama-server 日志。",
   "deployments.configLocked": "请先停止运行实例再修改或删除配置。",
   "deployments.uptime": "运行时长",
@@ -744,6 +752,7 @@ const zh: Record<Keys, string> = {
   "errors.actionFailed": "操作失败",
   "errors.startFailed": "运行实例启动失败",
   "errors.stopFailed": "运行实例停止失败",
+  "errors.restartFailed": "运行实例重启失败",
   "errors.saveFailed": "保存失败",
   "errors.deleteFailed": "删除失败",
   "errors.copyFailed": "复制到剪贴板失败",
@@ -764,6 +773,7 @@ const zh: Record<Keys, string> = {
   "confirm.deleteFile": "删除文件",
   "confirm.deleteDeployment": "删除推理服务",
   "confirm.stopDeployment": "停止运行实例",
+  "confirm.restartDeployment": "重启运行实例",
 
   "close.title": "关闭炉边？",
   "close.description": "可以最小化到系统托盘继续运行实例，或退出并停止所有实例。",

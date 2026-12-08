@@ -144,6 +144,7 @@ export default function DeploymentDetailPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
+  const [restartOpen, setRestartOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copyingKey, setCopyingKey] = useState(false);
@@ -258,7 +259,11 @@ export default function DeploymentDetailPage() {
       return true;
     } catch (error) {
       toast.error(
-        action === "stop" ? t("errors.stopFailed") : t("errors.startFailed"),
+        action === "stop"
+          ? t("errors.stopFailed")
+          : action === "restart"
+            ? t("errors.restartFailed")
+            : t("errors.startFailed"),
         normalizeError(error).message,
       );
       return false;
@@ -270,6 +275,11 @@ export default function DeploymentDetailPage() {
   const onStop = async () => {
     const ok = await run("stop");
     if (ok) setStopOpen(false);
+  };
+
+  const onRestart = async () => {
+    const ok = await run("restart");
+    if (ok) setRestartOpen(false);
   };
 
   const onDelete = async () => {
@@ -432,15 +442,16 @@ export default function DeploymentDetailPage() {
                 {t("deployments.start")}
               </Button>
             )}
-            <Button
-              variant="secondary"
-              onClick={() => void run("restart")}
-              loading={busy === "restart"}
-              disabled={deployment.status === "stopping"}
-            >
-              <RotateCw className="size-4" />
-              {t("deployments.restart")}
-            </Button>
+            {running ? (
+              <Button
+                variant="secondary"
+                onClick={() => setRestartOpen(true)}
+                loading={busy === "restart"}
+              >
+                <RotateCw className="size-4" />
+                {t("deployments.restart")}
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -817,6 +828,18 @@ export default function DeploymentDetailPage() {
         title={t("deployments.stopTitle")}
         description={t("deployments.stopBody")}
         confirmLabel={t("confirm.stopDeployment")}
+        cancelLabel={t("common.cancel")}
+      />
+
+      <ConfirmDialog
+        open={restartOpen}
+        onClose={() => setRestartOpen(false)}
+        onConfirm={() => void onRestart()}
+        loading={busy === "restart"}
+        danger={false}
+        title={t("deployments.restartTitle")}
+        description={t("deployments.restartBody")}
+        confirmLabel={t("confirm.restartDeployment")}
         cancelLabel={t("common.cancel")}
       />
 
