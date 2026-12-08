@@ -111,7 +111,7 @@ Usage rules:
 - **Accent = action or brand**, never health. A green accent badge means "category", not "OK".
 - **Success / warning / danger = state only.** Never use them for decoration.
 - **One accent-filled primary action per view.** Everything else is secondary, ghost, or a link.
-- **Inset data blocks** use `bg-surface-1/50` or `/60` plus `border-border`. Do not use `bg-surface-2` for large reading surfaces.
+- **Inset data blocks** use `bg-surface-1/50` or `/60` plus `border-border`. Do not use `bg-surface-2` for large reading surfaces. The chat reasoning transcript is the one deliberate exception: a borderless `surface-2/60` block (§4.11).
 - **Hover** may move border to `border-bright` and background to `surface-2`. **Selected** uses a soft accent wash plus the accent left bar (navigation).
 - **No new hues.** If a new semantic role is needed, add a token to `src/index.css` and this table first.
 - **Terminal panels stay dark in both themes.** Use the `terminal-*` tokens; do not hardcode `#05080b` or `slate-*` colors in log, curl, or vector output.
@@ -396,10 +396,12 @@ No shared table component yet. When adding one:
 
 - The composer footer holds the output limit (`Output limit` / 输出上限) on the left and Stop / Send on the right. The keyboard hint and the token usage share one meta row under the composer: hint left, usage right.
 - The output limit is a **per-request** cap on the reply, not the context window. Offer only presets that fit inside the context window, and never label the control with the context size.
-- When a reply ends at a limit (`finish_reason = length`), the assistant bubble carries an inline warning note: the output-limit case names the token cap, context exhaustion says the window is full. Never truncate a reply silently.
-- Reasoning streams in a collapsible panel above the reply body. It stays open while that reply is generating and still has no body text, and collapses as soon as body text starts or the stream ends without any, so the body renders directly under the panel header; the header row (label + chevron, `aria-expanded`) reopens it for review.
+- When a reply ends at a limit (`finish_reason = length`), the assistant reply carries an inline warning note: the output-limit case names the token cap, context exhaustion says the window is full. Never truncate a reply silently.
+- Only user messages get a bubble (accent tint, right-aligned, `max-w-[85%]`). Assistant replies are borderless and sit directly on the transcript canvas, filling the message column at a fixed width, so expanding or collapsing the reasoning panel never resizes the reply or re-wraps the answer. Do not reintroduce a bordered or filled assistant bubble.
+- Reasoning streams in a collapsible panel above the reply body. It stays open while that reply is generating and still has no body text, and collapses as soon as body text starts or the stream ends without any, so the body renders directly under the toggle; the toggle (label + chevron, `aria-expanded`) reopens it for review.
 - The live thinking state belongs to the reply in flight only. A turn that ends without body text shows `chat.noReply` with its panel collapsed, and earlier turns keep that finished state instead of re-entering the thinking placeholder.
-- The reasoning panel is an inset `surface-2/60` block nested in the `surface-1` assistant bubble. Never pin a full reasoning transcript above the answer, and never hide the fact that reasoning exists.
+- While a live reply has no body text, its pending hint appears only after a 400ms grace period, so a fast first token never flashes one. The `chat.thinking` label requires reasoning text; a reply without reasoning shows the pulsing dot alone. Never label a non-reasoning model as thinking.
+- The reasoning panel is a borderless disclosure: a compact toggle (the label with the chevron directly after it) followed by the transcript in a rounded `surface-2/60` block — two sibling blocks, never one framed container, with no border, divider, or outer frame. Keep it above the reply body inside the assistant message column. Never pin a full reasoning transcript above the answer, and never hide the fact that reasoning exists.
 
 ---
 

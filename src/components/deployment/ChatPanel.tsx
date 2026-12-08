@@ -40,6 +40,12 @@ interface UiMessage {
 
 const MAX_TOKEN_CHOICES = [1024, 2048, 4096, 8192];
 const MIN_OUTPUT_TOKENS = 256;
+/**
+ * Grace period before a reply with no body text shows a pending indicator.
+ * Fast first tokens must never flash a hint, and a model without reasoning
+ * must never claim to be thinking, so the label is tied to reasoning text.
+ */
+const PENDING_HINT_DELAY_MS = 400;
 
 /**
  * Output caps that still leave room for the prompt inside the context window.
@@ -91,31 +97,31 @@ function ReasoningPanel({
   const panelId = `chat-reasoning-${id}`;
 
   return (
-    <div className="mb-2 overflow-hidden rounded-md border border-border bg-surface-2/60">
+    <>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => onToggle(id, open)}
-        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-surface-3/50 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-inset"
+        className="group mb-2 inline-flex items-center gap-1 py-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-subtle">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-subtle transition-colors group-hover:text-muted-foreground">
           {t("chat.reasoning")}
         </span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-3.5 shrink-0 text-subtle transition-transform duration-150",
+            "size-3.5 shrink-0 text-subtle transition-transform duration-150 group-hover:text-muted-foreground",
             open && "rotate-180",
           )}
         />
       </button>
-      <div id={panelId} hidden={!open} className="border-t border-border/70 px-2.5 py-2">
+      <div id={panelId} hidden={!open} className="mb-2 rounded-md bg-surface-2/60 px-3 py-2.5">
         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
           {text}
         </p>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -134,6 +140,8 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const [activeAssistantId, setActiveAssistantId] = useState<string | null>(null);
   /** Explicit reasoning-panel toggles per message; absent means follow the stream. */
   const [reasoningOpen, setReasoningOpen] = useState<Record<string, boolean>>({});
+  /** Delayed pending hint for the live reply; fast first tokens never show it. */
+  const [pendingHint, setPendingHint] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamingRef = useRef(false);
@@ -161,6 +169,18 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     const element = scrollRef.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [messages, streaming]);
+
+  // Hold the pending hint back so a quick first token never flashes it, and
+  // clear it the moment the turn is no longer live.
+  useEffect(() => {
+    if (!activeAssistantId) {
+      setPendingHint(false);
+      return;
+    }
+    setPendingHint(false);
+    const timer = window.setTimeout(() => setPendingHint(true), PENDING_HINT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeAssistantId]);
 
   useEffect(() => {
     return () => {
@@ -418,10 +438,12 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                 </div>
                 <div
                   className={cn(
-                    "min-w-0 max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
+                    "min-w-0 text-sm leading-relaxed text-foreground",
                     message.role === "user"
-                      ? "border border-accent/20 bg-accent/10 text-foreground"
-                      : "border border-border bg-surface-1 text-foreground",
+                      ? "max-w-[85%] rounded-xl border border-accent/20 bg-accent/10 px-3.5 py-2.5"
+                      : // The reply column is a fixed full-width track: expanding the
+                        // reasoning panel must never resize the answer or re-wrap it.
+                        "flex-1 py-1",
                   )}
                 >
                   {message.role === "assistant" && message.reasoning ? (
@@ -436,10 +458,12 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                   {message.content ? (
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>
                   ) : message.id === activeAssistantId ? (
-                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                      <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-                      {t("chat.thinking")}
-                    </span>
+                    pendingHint ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+                        {message.reasoning ? t("chat.thinking") : null}
+                      </span>
+                    ) : null
                   ) : (
                     <span className="text-xs text-subtle">{t("chat.noReply")}</span>
                   )}
