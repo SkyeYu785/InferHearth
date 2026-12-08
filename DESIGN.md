@@ -397,6 +397,9 @@ No shared table component yet. When adding one:
 - The composer footer holds the output limit (`Output limit` / 输出上限) on the left and Stop / Send on the right. The keyboard hint and the token usage share one meta row under the composer: hint left, usage right.
 - The output limit is a **per-request** cap on the reply, not the context window. Offer only presets that fit inside the context window, and never label the control with the context size.
 - When a reply ends at a limit (`finish_reason = length`), the assistant bubble carries an inline warning note: the output-limit case names the token cap, context exhaustion says the window is full. Never truncate a reply silently.
+- Reasoning streams in a collapsible panel above the reply body. It stays open while that reply is generating and still has no body text, and collapses as soon as body text starts or the stream ends without any, so the body renders directly under the panel header; the header row (label + chevron, `aria-expanded`) reopens it for review.
+- The live thinking state belongs to the reply in flight only. A turn that ends without body text shows `chat.noReply` with its panel collapsed, and earlier turns keep that finished state instead of re-entering the thinking placeholder.
+- The reasoning panel is an inset `surface-2/60` block nested in the `surface-1` assistant bubble. Never pin a full reasoning transcript above the answer, and never hide the fact that reasoning exists.
 
 ---
 

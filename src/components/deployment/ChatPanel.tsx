@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Bot,
+  ChevronDown,
   CircleStop,
   Eraser,
   Gauge,
@@ -66,6 +67,58 @@ interface ChatStats {
   totalMs?: number;
 }
 
+/**
+ * Chain-of-thought disclosure. It stays open while the model is thinking and
+ * collapses once body text starts (or the stream ends without any), because a
+ * full reasoning transcript above the answer buries the reply. The header row
+ * toggles it for later reading.
+ */
+function ReasoningPanel({
+  id,
+  text,
+  override,
+  defaultOpen,
+  onToggle,
+}: {
+  id: string;
+  text: string;
+  override: boolean | undefined;
+  defaultOpen: boolean;
+  onToggle: (id: string, open: boolean) => void;
+}) {
+  const { t } = useI18n();
+  const open = override ?? defaultOpen;
+  const panelId = `chat-reasoning-${id}`;
+
+  return (
+    <div className="mb-2 overflow-hidden rounded-md border border-border bg-surface-2/60">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => onToggle(id, open)}
+        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-surface-3/50 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-inset"
+      >
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-subtle">
+          {t("chat.reasoning")}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 shrink-0 text-subtle transition-transform duration-150",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      <div id={panelId} hidden={!open} className="border-t border-border/70 px-2.5 py-2">
+        <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
+          {text}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const { t } = useI18n();
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
@@ -77,6 +130,10 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<ChatStats | null>(null);
   const [starting, setStarting] = useState(false);
+  /** The assistant message being generated; null when no turn is live. */
+  const [activeAssistantId, setActiveAssistantId] = useState<string | null>(null);
+  /** Explicit reasoning-panel toggles per message; absent means follow the stream. */
+  const [reasoningOpen, setReasoningOpen] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamingRef = useRef(false);
@@ -93,6 +150,8 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
       setMessages([]);
       setStats(null);
       setError(null);
+      setReasoningOpen({});
+      setActiveAssistantId(null);
       setStreaming(false);
       streamingRef.current = false;
     }
@@ -123,6 +182,12 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     setMessages([]);
     setStats(null);
     setError(null);
+    setReasoningOpen({});
+    setActiveAssistantId(null);
+  };
+
+  const toggleReasoning = (id: string, open: boolean) => {
+    setReasoningOpen((current) => ({ ...current, [id]: !open }));
   };
 
   const send = async () => {
@@ -148,6 +213,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     setInput("");
     setError(null);
     setStats(null);
+    setActiveAssistantId(assistantId);
     setStream(true);
 
     try {
@@ -198,11 +264,14 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               );
             }
             setStream(false);
+            setActiveAssistantId(null);
           } else if (event.type === "stopped") {
             setStream(false);
+            setActiveAssistantId(null);
           } else if (event.type === "error") {
             setError(translateBackendText(event.message));
             setStream(false);
+            setActiveAssistantId(null);
           }
         },
       );
@@ -212,7 +281,13 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
       setStream(false);
     } finally {
       setStream(false);
-      textareaRef.current?.focus();
+      setActiveAssistantId(null);
+      // Keep focus where the reader put it; only restore the composer when
+      // focus is not inside the transcript (e.g. on a reasoning toggle).
+      const focused = document.activeElement;
+      const focusInMessages =
+        focused instanceof HTMLElement && scrollRef.current?.contains(focused);
+      if (!focusInMessages) textareaRef.current?.focus();
     }
   };
 
@@ -350,23 +425,24 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                   )}
                 >
                   {message.role === "assistant" && message.reasoning ? (
-                    <div className="mb-2 rounded-md border border-border bg-surface-2/60 px-2.5 py-1.5">
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-subtle">
-                        {t("chat.reasoning")}
-                      </p>
-                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                        {message.reasoning}
-                      </p>
-                    </div>
+                    <ReasoningPanel
+                      id={message.id}
+                      text={message.reasoning}
+                      override={reasoningOpen[message.id]}
+                      defaultOpen={message.id === activeAssistantId && !message.content}
+                      onToggle={toggleReasoning}
+                    />
                   ) : null}
-                  <p className="whitespace-pre-wrap break-words">
-                    {message.content || (
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-                        {t("chat.thinking")}
-                      </span>
-                    )}
-                  </p>
+                  {message.content ? (
+                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  ) : message.id === activeAssistantId ? (
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+                      {t("chat.thinking")}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-subtle">{t("chat.noReply")}</span>
+                  )}
                   {message.truncated ? (
                     <div className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-warning">
                       <TriangleAlert className="mt-px size-3 shrink-0" aria-hidden="true" />
