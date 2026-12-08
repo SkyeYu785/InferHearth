@@ -40,6 +40,8 @@ interface AppStore {
   deploymentsLoaded: boolean;
   metrics: Record<string, DeploymentMetrics>;
   logs: Record<string, DeploymentLog[]>;
+  /** Output cap sent with every chat request. A per-request limit, not the context window. */
+  chatMaxTokens: number;
   bootstrap: () => Promise<void>;
   refreshModels: () => Promise<void>;
   scanModels: () => Promise<void>;
@@ -59,6 +61,7 @@ interface AppStore {
   appendLog: (log: DeploymentLog) => void;
   setLogs: (deploymentId: string, logs: DeploymentLog[]) => void;
   clearLogsLocal: (deploymentId: string) => void;
+  setChatMaxTokens: (tokens: number) => void;
 }
 
 function resolveLanguage(settings: AppSettings): Language {
@@ -117,6 +120,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   deploymentsLoaded: false,
   metrics: {},
   logs: {},
+  chatMaxTokens: 4096,
 
   bootstrap: async () => {
     if (get().bootstrapping) return;
@@ -291,6 +295,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   clearLogsLocal: (deploymentId) =>
     set((state) => ({ logs: { ...state.logs, [deploymentId]: [] } })),
+
+  setChatMaxTokens: (tokens) => set({ chatMaxTokens: tokens }),
 }));
 
 applyAppearance(useAppStore.getState().lang, useAppStore.getState().theme);

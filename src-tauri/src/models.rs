@@ -542,6 +542,10 @@ pub enum ChatEvent {
         first_token_ms: Option<u64>,
         tokens_per_second: Option<f64>,
         total_ms: u64,
+        /// `stop` when the model finished on its own, `length` when the output
+        /// limit or the context window ended generation early.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        finish_reason: Option<String>,
     },
     Stopped {
         total_ms: u64,

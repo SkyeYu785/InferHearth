@@ -191,6 +191,7 @@ async fn run_chat(
     let mut prompt_tokens: Option<u64> = None;
     let mut timing_tps: Option<f64> = None;
     let mut timing_predicted: Option<u64> = None;
+    let mut finish_reason: Option<String> = None;
 
     'stream: loop {
         if cancelled.load(Ordering::SeqCst) {
@@ -263,6 +264,14 @@ async fn run_chat(
             else {
                 continue;
             };
+            // llama.cpp reports why generation ended on the last choice chunk:
+            // `stop` for a natural finish, `length` when the output limit or the
+            // context window cut it short.
+            if let Some(reason) = choice.get("finish_reason").and_then(|value| value.as_str()) {
+                if !reason.is_empty() {
+                    finish_reason = Some(reason.to_string());
+                }
+            }
             let delta = choice.get("delta");
             let content = delta
                 .and_then(|delta| delta.get("content"))
@@ -328,6 +337,7 @@ async fn run_chat(
         first_token_ms,
         tokens_per_second,
         total_ms,
+        finish_reason,
     });
     Ok(())
 }

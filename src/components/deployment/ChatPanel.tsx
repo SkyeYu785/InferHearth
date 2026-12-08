@@ -9,6 +9,7 @@ import {
   Send,
   Sparkles,
   Timer,
+  TriangleAlert,
   User,
 } from "lucide-react";
 import type { ChatMessage, DeploymentView } from "@/types";
@@ -21,6 +22,8 @@ import { startDeployment } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
 import { Textarea } from "@/components/common/Input";
+import { Select } from "@/components/common/Select";
+import { formatTokenCount } from "@/utils/format";
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/utils/cn";
 
@@ -29,6 +32,30 @@ interface UiMessage {
   role: "user" | "assistant";
   content: string;
   reasoning?: string;
+  /** Why the reply stopped short, when the server ended it early. */
+  truncated?: "output" | "context";
+  truncatedLimit?: number;
+}
+
+const MAX_TOKEN_CHOICES = [1024, 2048, 4096, 8192];
+const MIN_OUTPUT_TOKENS = 256;
+
+/**
+ * Output caps that still leave room for the prompt inside the context window.
+ * Small windows (the deployment form allows 256) fall back to the remaining
+ * headroom so the control never offers a cap larger than the window itself.
+ */
+function outputLimitChoices(contextSize: number): number[] {
+  const ceiling = Math.max(MIN_OUTPUT_TOKENS, contextSize - 512);
+  const choices = MAX_TOKEN_CHOICES.filter((value) => value <= ceiling);
+  return choices.length ? choices : [ceiling];
+}
+
+function resolveOutputLimit(preferred: number, contextSize: number): number {
+  const choices = outputLimitChoices(contextSize);
+  if (choices.includes(preferred)) return preferred;
+  const lower = [...choices].reverse().find((value) => value <= preferred);
+  return lower ?? choices[0];
 }
 
 interface ChatStats {
@@ -42,6 +69,8 @@ interface ChatStats {
 export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const { t } = useI18n();
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
+  const chatMaxTokens = useAppStore((state) => state.chatMaxTokens);
+  const setChatMaxTokens = useAppStore((state) => state.setChatMaxTokens);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -54,6 +83,9 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const deploymentIdRef = useRef(deployment.id);
 
   const running = deployment.status === "running";
+  const contextSize = deployment.serverContextSize ?? deployment.contextSize;
+  const outputLimit = resolveOutputLimit(chatMaxTokens, contextSize);
+  const outputLimitOptions = useMemo(() => outputLimitChoices(contextSize), [contextSize]);
 
   useEffect(() => {
     if (deploymentIdRef.current !== deployment.id) {
@@ -95,6 +127,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
 
   const send = async () => {
     if (!canSend) return;
+    const requestMaxTokens = outputLimit;
     const content = input.trim();
     const userMessage: UiMessage = {
       id: crypto.randomUUID(),
@@ -123,7 +156,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           deploymentId: deployment.id,
           messages: history,
           temperature: 0.7,
-          maxTokens: 1024,
+          maxTokens: requestMaxTokens,
           topP: 0.95,
         },
         (event) => {
@@ -149,6 +182,21 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               promptTokens: event.promptTokens ?? undefined,
               totalMs: event.totalMs,
             });
+            if (event.finishReason === "length") {
+              const hitOutputLimit =
+                event.completionTokens == null || event.completionTokens >= requestMaxTokens;
+              setMessages((current) =>
+                current.map((message) =>
+                  message.id === assistantId
+                    ? {
+                        ...message,
+                        truncated: hitOutputLimit ? "output" : "context",
+                        truncatedLimit: hitOutputLimit ? requestMaxTokens : undefined,
+                      }
+                    : message,
+                ),
+              );
+            }
             setStream(false);
           } else if (event.type === "stopped") {
             setStream(false);
@@ -193,6 +241,16 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     const size = deployment.serverContextSize ?? deployment.contextSize;
     return t("chat.context", { size: size.toLocaleString() });
   }, [deployment.serverContextSize, deployment.contextSize, t]);
+
+  const usageLabel = useMemo(() => {
+    if (!stats || (stats.completionTokens == null && stats.promptTokens == null)) return null;
+    const usage = t("chat.usage", {
+      completion:
+        stats.completionTokens != null ? formatTokenCount(stats.completionTokens) : "—",
+      prompt: stats.promptTokens != null ? formatTokenCount(stats.promptTokens) : "—",
+    });
+    return stats.totalMs ? `${usage} · ${(stats.totalMs / 1000).toFixed(2)}s` : usage;
+  }, [stats, t]);
 
   return (
     <div className="flex h-[640px] flex-col overflow-hidden rounded-xl border border-border bg-background-elevated/60">
@@ -309,6 +367,18 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                       </span>
                     )}
                   </p>
+                  {message.truncated ? (
+                    <div className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-warning">
+                      <TriangleAlert className="mt-px size-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {message.truncated === "context"
+                          ? t("chat.truncatedContext")
+                          : t("chat.truncatedOutput", {
+                              tokens: formatTokenCount(message.truncatedLimit),
+                            })}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -344,7 +414,26 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
           />
           <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-            <span className="text-[11px] text-subtle">{t("chat.sendHint")}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                {t("chat.outputLimit")}
+              </span>
+              <Select
+                value={String(outputLimit)}
+                onChange={(event) => setChatMaxTokens(Number(event.target.value))}
+                disabled={!running || streaming}
+                name="maxTokens"
+                aria-label={t("chat.outputLimit")}
+                title={t("chat.outputLimitHint", { context: contextSize.toLocaleString() })}
+                className="h-8 w-[104px] text-xs"
+              >
+                {outputLimitOptions.map((value) => (
+                  <option key={value} value={value}>
+                    {formatTokenCount(value)}
+                  </option>
+                ))}
+              </Select>
+            </div>
             <div className="flex items-center gap-2">
               {streaming ? (
                 <Button variant="danger" size="sm" onClick={stop}>
@@ -359,15 +448,12 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
             </div>
           </div>
         </div>
-        {stats?.completionTokens || stats?.promptTokens ? (
-          <p className="mt-2 text-right text-[11px] text-subtle">
-            {t("chat.usage", {
-              completion: stats.completionTokens ?? "—",
-              prompt: stats.promptTokens ?? "—",
-            })}
-            {stats.totalMs ? ` · ${(stats.totalMs / 1000).toFixed(2)}s` : ""}
-          </p>
-        ) : null}
+        <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-subtle">
+          <span className="truncate">{t("chat.sendHint")}</span>
+          {usageLabel ? (
+            <span className="shrink-0 tabular-nums">{usageLabel}</span>
+          ) : null}
+        </div>
       </div>
     </div>
   );

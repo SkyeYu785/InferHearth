@@ -392,6 +392,12 @@ No shared table component yet. When adding one:
 - Sort and filter state must be visible and resettable.
 - Model cards append the quantization to the title and show the parent folder when names collide; the library sorts by name, size, or recently added.
 
+### 4.11 Chat composer
+
+- The composer footer holds the output limit (`Output limit` / 输出上限) on the left and Stop / Send on the right. The keyboard hint and the token usage share one meta row under the composer: hint left, usage right.
+- The output limit is a **per-request** cap on the reply, not the context window. Offer only presets that fit inside the context window, and never label the control with the context size.
+- When a reply ends at a limit (`finish_reason = length`), the assistant bubble carries an inline warning note: the output-limit case names the token cap, context exhaustion says the window is full. Never truncate a reply silently.
+
 ---
 
 ## 5. States

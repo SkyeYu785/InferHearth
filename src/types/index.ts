@@ -316,6 +316,8 @@ export type ChatEvent =
       firstTokenMs?: number;
       tokensPerSecond?: number;
       totalMs: number;
+      /** `stop` for a natural finish, `length` when a token or context limit cut it short. */
+      finishReason?: string;
     }
   | { type: "stopped"; totalMs: number }
   | { type: "error"; message: string };
