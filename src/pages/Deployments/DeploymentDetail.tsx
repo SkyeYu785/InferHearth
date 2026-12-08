@@ -143,6 +143,7 @@ export default function DeploymentDetailPage() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copyingKey, setCopyingKey] = useState(false);
@@ -254,14 +255,21 @@ export default function DeploymentDetailPage() {
             : t("deployments.restartSuccess"),
         result.name,
       );
+      return true;
     } catch (error) {
       toast.error(
         action === "stop" ? t("errors.stopFailed") : t("errors.startFailed"),
         normalizeError(error).message,
       );
+      return false;
     } finally {
       setBusy(null);
     }
+  };
+
+  const onStop = async () => {
+    const ok = await run("stop");
+    if (ok) setStopOpen(false);
   };
 
   const onDelete = async () => {
@@ -406,7 +414,7 @@ export default function DeploymentDetailPage() {
             {running || deployment.status === "starting" ? (
               <Button
                 variant="danger"
-                onClick={() => void run("stop")}
+                onClick={() => setStopOpen(true)}
                 loading={busy === "stop"}
                 disabled={deployment.status === "stopping"}
               >
@@ -799,6 +807,17 @@ export default function DeploymentDetailPage() {
         open={editOpen}
         onClose={() => setEditOpen(false)}
         deployment={deployment}
+      />
+
+      <ConfirmDialog
+        open={stopOpen}
+        onClose={() => setStopOpen(false)}
+        onConfirm={() => void onStop()}
+        loading={busy === "stop"}
+        title={t("deployments.stopTitle")}
+        description={t("deployments.stopBody")}
+        confirmLabel={t("confirm.stopDeployment")}
+        cancelLabel={t("common.cancel")}
       />
 
       <ConfirmDialog

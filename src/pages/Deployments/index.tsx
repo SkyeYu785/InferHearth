@@ -23,6 +23,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
 import { Badge } from "@/components/common/Badge";
+import { ConfirmDialog } from "@/components/common/Dialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CopyButton } from "@/components/common/CopyButton";
 import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
@@ -40,6 +41,7 @@ export default function DeploymentsPage() {
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [stopId, setStopId] = useState<string | null>(null);
 
   useEffect(() => {
     getDeployments()
@@ -57,14 +59,22 @@ export default function DeploymentsPage() {
         action === "start" ? t("deployments.startSuccess") : t("deployments.stopSuccess"),
         result.name,
       );
+      return true;
     } catch (error) {
       toast.error(
         action === "stop" ? t("errors.stopFailed") : t("errors.startFailed"),
         normalizeError(error).message,
       );
+      return false;
     } finally {
       setBusy(null);
     }
+  };
+
+  const confirmStop = async () => {
+    if (!stopId) return;
+    const ok = await run(stopId, "stop");
+    if (ok) setStopId(null);
   };
 
   return (
@@ -270,7 +280,7 @@ export default function DeploymentsPage() {
                       <Button
                         variant="danger"
                         size="sm"
-                        onClick={() => void run(deployment.id, "stop")}
+                        onClick={() => setStopId(deployment.id)}
                         loading={stopBusy}
                         disabled={deployment.status === "stopping"}
                       >
@@ -324,6 +334,17 @@ export default function DeploymentsPage() {
       )}
 
       <DeploymentFormDialog open={formOpen} onClose={() => setFormOpen(false)} />
+
+      <ConfirmDialog
+        open={stopId !== null}
+        onClose={() => setStopId(null)}
+        onConfirm={() => void confirmStop()}
+        loading={stopId !== null && busy === `stop:${stopId}`}
+        title={t("deployments.stopTitle")}
+        description={t("deployments.stopBody")}
+        confirmLabel={t("confirm.stopDeployment")}
+        cancelLabel={t("common.cancel")}
+      />
     </div>
   );
 }

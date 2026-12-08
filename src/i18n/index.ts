@@ -252,6 +252,9 @@ const en = {
   "deployments.deleteTitle": "Delete deployment?",
   "deployments.deleteBody":
     "The deployment configuration and its logs will be deleted. Model files are not touched.",
+  "deployments.stopTitle": "Stop deployment?",
+  "deployments.stopBody":
+    "The service will go offline and in-flight requests will be interrupted.",
   "deployments.failedHint": "The service failed. Check the logs for llama-server output.",
   "deployments.configLocked": "Stop the deployment before editing or deleting it.",
   "deployments.uptime": "Uptime",
@@ -381,6 +384,7 @@ const en = {
   "confirm.deleteRecord": "Remove",
   "confirm.deleteFile": "Delete files",
   "confirm.deleteDeployment": "Delete deployment",
+  "confirm.stopDeployment": "Stop deployment",
 
   "close.title": "Close InferHearth?",
   "close.description":
@@ -646,6 +650,8 @@ const zh: Record<Keys, string> = {
   "deployments.updated": "推理服务配置已更新",
   "deployments.deleteTitle": "删除推理服务？",
   "deployments.deleteBody": "将删除推理服务配置与日志，不会删除模型文件。",
+  "deployments.stopTitle": "停止运行实例？",
+  "deployments.stopBody": "运行实例将停止运行，正在处理的请求会被中断。",
   "deployments.failedHint": "运行实例启动失败，请查看 llama-server 日志。",
   "deployments.configLocked": "请先停止运行实例再修改或删除配置。",
   "deployments.uptime": "运行时长",
@@ -772,6 +778,7 @@ const zh: Record<Keys, string> = {
   "confirm.deleteRecord": "移除",
   "confirm.deleteFile": "删除文件",
   "confirm.deleteDeployment": "删除推理服务",
+  "confirm.stopDeployment": "停止运行实例",
 
   "close.title": "关闭炉边？",
   "close.description": "可以最小化到系统托盘继续运行实例，或退出并停止所有实例。",
