@@ -64,6 +64,7 @@ website/
   assets/
     logo.svg          品牌 Logo / favicon
     og.svg            社交分享图
+    screenshots/      应用真实截图（首页预览使用）
   README.md
 ```
 
@@ -74,12 +75,11 @@ website/
 - 深色底 + 暖琥珀色，呼应“炉边”的品牌意象。
 - 首页包含 Hero、Why local、Features、界面预览、Quick start、Roadmap、FAQ、CTA。
 - 下载页包含平台卡片、系统要求、校验说明和源码构建说明。
-- 所有界面预览均为 HTML/CSS 绘制的 mockup，后续可替换为真实截图。
+- 「界面预览」使用 `assets/screenshots/` 下的真实应用截图，点击可查看原图。
 - 移动端适配、键盘焦点、`prefers-reduced-motion` 均已处理。
 
 ## 后续可加
 
 - 中文下载页（目前中文首页的下载按钮直达 GitHub Releases，导航里的下载页仍是英文）。
-- 真实应用截图或录屏。
 - 版本更新日志页（从 GitHub Releases API 自动生成）。
 - 隐私友好的访问统计（Plausible / Umami）。

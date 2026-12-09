@@ -91,6 +91,17 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 | Deployment detail | Live status, metrics, API endpoint, chat or API test panel, logs |
 | Settings | Model directory, runtime validation, service defaults, language/theme |
 
+![Overview — hardware, running services and the model library](docs/screenshots/01-overview.png)
+
+| | |
+| --- | --- |
+| ![Models](docs/screenshots/02-models.png) | ![Deployments](docs/screenshots/03-deployments.png) |
+| ![New deployment](docs/screenshots/05-deployment-new.png) | ![Deployment detail](docs/screenshots/04-deployment-detail.png) |
+| ![Chat](docs/screenshots/06-deployment-chat.png) | ![Embedding test](docs/screenshots/07-embedding-test.png) |
+| ![Logs](docs/screenshots/09-deployment-logs.png) | ![Settings](docs/screenshots/10-settings.png) |
+
+More in [`docs/screenshots/`](docs/screenshots) (model metadata).
+
 ## Requirements
 
 Windows:

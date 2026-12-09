@@ -398,96 +398,81 @@
           </p>
         </div>
         <div class="screens-grid">
-          <div class="screen reveal" aria-label="Models screen preview">
-            <div class="screen-bar"><i></i><i></i><i></i></div>
-            <div class="screen-body">
-              <div class="screen-title">Models · 12 found</div>
-              <div class="model-row">
-                <span class="model-icon">Q</span>
-                <span>
-                  <span class="model-name">Qwen2.5-7B-Instruct-Q4_K_M</span>
-                  <span class="model-meta">7B · Q4_K_M · 4.7 GB</span>
-                </span>
-              </div>
-              <div class="model-row">
-                <span class="model-icon">N</span>
-                <span>
-                  <span class="model-name">nomic-embed-text-v1.5</span>
-                  <span class="model-meta">embedding · F16 · 274 MB</span>
-                </span>
-              </div>
-              <div class="model-row">
-                <span class="model-icon">B</span>
-                <span>
-                  <span class="model-name">bge-reranker-v2-m3</span>
-                  <span class="model-meta">rerank · Q8_0 · 606 MB</span>
-                </span>
-              </div>
-              <div class="model-row">
-                <span class="model-icon">L</span>
-                <span>
-                  <span class="model-name">Llama-3.2-3B-Instruct</span>
-                  <span class="model-meta">3B · Q5_K_M · 2.3 GB</span>
-                </span>
-              </div>
-            </div>
-          </div>
+          <a
+            class="screen shot wide reveal"
+            href="assets/screenshots/01-overview.png"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open the Overview screen at full size"
+          >
+            <img
+              src="assets/screenshots/01-overview.png"
+              alt="Overview: hardware, running services and the model library"
+              width="2524"
+              height="1629"
+              loading="lazy"
+            />
+            <span class="screen-caption"
+              ><span>Overview</span><span>hardware · services · models</span></span
+            >
+          </a>
 
-          <div class="screen reveal" aria-label="Deployments screen preview">
-            <div class="screen-bar"><i></i><i></i><i></i></div>
-            <div class="screen-body">
-              <div class="screen-title">Deployments · 2 running</div>
-              <div class="deploy-card" style="margin-bottom: 8px">
-                <div class="deploy-head">
-                  <span class="deploy-name">Qwen 2.5 7B — chat</span>
-                  <span class="status">Running</span>
-                </div>
-                <div class="deploy-meta">127.0.0.1:8080 · CUDA · ctx 8192</div>
-                <div class="spark" style="height: 26px">
-                  <i style="height: 30%"></i><i style="height: 52%"></i><i style="height: 44%"></i>
-                  <i style="height: 70%"></i><i style="height: 58%"></i><i style="height: 82%"></i>
-                  <i style="height: 66%"></i><i style="height: 90%"></i><i style="height: 74%"></i>
-                  <i style="height: 86%"></i><i style="height: 62%"></i><i style="height: 78%"></i>
-                </div>
-              </div>
-              <div class="deploy-card" style="margin-bottom: 8px">
-                <div class="deploy-head">
-                  <span class="deploy-name">nomic-embed — embedding</span>
-                  <span class="status">Running</span>
-                </div>
-                <div class="deploy-meta">127.0.0.1:8081 · CPU · ctx 2048</div>
-              </div>
-              <div class="deploy-card">
-                <div class="deploy-head">
-                  <span class="deploy-name">bge-reranker — rerank</span>
-                  <span class="status stopped">Stopped</span>
-                </div>
-                <div class="deploy-meta">127.0.0.1:8082 · CPU</div>
-              </div>
-            </div>
-          </div>
+          <a
+            class="screen shot reveal"
+            href="assets/screenshots/02-models.png"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open the Models screen at full size"
+          >
+            <img
+              src="assets/screenshots/02-models.png"
+              alt="Models: search, filter and inspect local GGUF models"
+              width="2524"
+              height="1629"
+              loading="lazy"
+            />
+            <span class="screen-caption"
+              ><span>Models</span><span>search · filter · inspect</span></span
+            >
+          </a>
 
-          <div class="screen reveal" aria-label="Chat screen preview">
-            <div class="screen-bar"><i></i><i></i><i></i></div>
-            <div class="screen-body">
-              <div class="screen-title">Chat · Qwen 2.5 7B</div>
-              <div class="chat">
-                <div class="bubble user">Summarize this contract in three bullets.</div>
-                <div class="bubble assistant">
-                  • Term ends 31 Dec 2026.<br />
-                  • Renewal is automatic unless cancelled 30 days prior.<br />
-                  • Data stays on the customer's machine.
-                </div>
-                <div class="bubble user">What about the SLA?</div>
-                <div class="bubble assistant">
-                  <span class="typing"><i></i><i></i><i></i></span>
-                </div>
-              </div>
-              <div class="deploy-meta" style="margin-top: 12px">
-                18.4 tok/s · first token 312 ms · 127.0.0.1:8080
-              </div>
-            </div>
-          </div>
+          <a
+            class="screen shot reveal"
+            href="assets/screenshots/03-deployments.png"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open the Deployments screen at full size"
+          >
+            <img
+              src="assets/screenshots/03-deployments.png"
+              alt="Deployments: chat, embedding and rerank services with live ports and status"
+              width="2524"
+              height="1629"
+              loading="lazy"
+            />
+            <span class="screen-caption"
+              ><span>Deployments</span><span>chat · embedding · rerank</span></span
+            >
+          </a>
+
+          <a
+            class="screen shot reveal"
+            href="assets/screenshots/06-deployment-chat.png"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open the Chat screen at full size"
+          >
+            <img
+              src="assets/screenshots/06-deployment-chat.png"
+              alt="Chat: streaming local replies with first-token latency and token throughput"
+              width="2524"
+              height="1629"
+              loading="lazy"
+            />
+            <span class="screen-caption"
+              ><span>Chat</span><span>streaming · tok/s · first token</span></span
+            >
+          </a>
         </div>
       </section>
 
