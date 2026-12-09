@@ -373,7 +373,11 @@ export function DeploymentFormDialog({
       ) : (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("deployments.name")} className="sm:col-span-2">
+            <Field
+              label={t("deployments.name")}
+              hint={t("deployments.nameHint")}
+              className="sm:col-span-2"
+            >
               <Input
                 value={form.name}
                 onChange={(event) => update("name", event.target.value)}
@@ -382,7 +386,11 @@ export function DeploymentFormDialog({
               />
             </Field>
 
-            <Field label={t("deployments.model")} className="sm:col-span-2">
+            <Field
+              label={t("deployments.model")}
+              hint={t("deployments.modelHint")}
+              className="sm:col-span-2"
+            >
               <Select
                 aria-label={t("deployments.model")}
                 value={form.modelId}
@@ -461,7 +469,10 @@ export function DeploymentFormDialog({
               </div>
             ) : null}
 
-            <Field label={t("deployments.runtime")}>
+            <Field
+              label={t("deployments.runtime")}
+              hint={t("deployments.runtimeHint")}
+            >
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -624,7 +635,7 @@ export function DeploymentFormDialog({
             </button>
             {advanced ? (
               <div className="grid gap-4 border-t border-border p-3.5 sm:grid-cols-2">
-                <Field label={t("deployments.host")}>
+                <Field label={t("deployments.host")} hint={t("deployments.hostHint")}>
                   <Input
                     value={form.host}
                     onChange={(event) => update("host", event.target.value)}
@@ -642,7 +653,7 @@ export function DeploymentFormDialog({
                     aria-label={t("deployments.threads")}
                   />
                 </Field>
-                <Field label={t("deployments.batch")}>
+                <Field label={t("deployments.batch")} hint={t("deployments.batchHint")}>
                   <Input
                     type="number"
                     min={1}
@@ -652,7 +663,10 @@ export function DeploymentFormDialog({
                     aria-label={t("deployments.batch")}
                   />
                 </Field>
-                <Field label={t("deployments.flashAttention")}>
+                <Field
+                  label={t("deployments.flashAttention")}
+                  hint={t("deployments.flashHint")}
+                >
                   <Select
                     aria-label={t("deployments.flashAttention")}
                     value={form.flashAttention}
