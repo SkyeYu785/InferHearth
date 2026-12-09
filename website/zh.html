@@ -411,7 +411,9 @@
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>放入 GGUF 模型</h3>
-            <p>把模型放进模型库目录，或者在“模型”<span class="nowrap">页面导入</span>。支持单文件与分片 GGUF，放入后<span class="nowrap">自动扫描校验</span>，无需转换格式。</p>
+            <p>把模型放进模型库目录，或者在“模型”页面导入。</p>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
@@ -419,11 +421,6 @@
             <p>选择 chat、embedding 或 rerank，点击启动，然后使用内置聊天或 API。</p>
             <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
           </div>
-        </div>
-        <div class="steps-path reveal">
-          <span class="steps-path-label">模型库目录</span>
-          <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
-          <div class="code-block" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
         </div>
       </section>
 

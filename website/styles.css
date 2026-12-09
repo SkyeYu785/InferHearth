@@ -1023,29 +1023,11 @@ html[lang="en"] .section-title {
 
 .step .code-block {
   margin-top: auto;
+  white-space: nowrap;
 }
 
 .code-block .prompt {
   color: var(--accent);
-}
-
-.steps-path {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.steps-path-label {
-  flex-shrink: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.steps-path .code-block {
-  flex: 1;
-  margin-top: 0;
-  white-space: nowrap;
 }
 
 /* ============================================================
@@ -1561,16 +1543,6 @@ html[lang="en"] .section-title {
     flex-direction: column;
     align-items: flex-start;
     gap: 20px;
-  }
-
-  .steps-path {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  .steps-path .code-block {
-    white-space: normal;
   }
 
   .grid-3,
