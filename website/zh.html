@@ -386,26 +386,34 @@
       </section>
 
       <section id="start" class="section container">
-        <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span> 快速开始</div>
-          <h2 class="section-title">三步，从下载到第一个 token。</h2>
-          <p class="section-lede">
-            安装包已经内置 llama.cpp 运行时。你只需要准备一个 GGUF 模型，剩下的交给炉边。
-          </p>
+        <div class="section-head section-head-split reveal">
+          <div class="section-head-copy">
+            <div class="eyebrow"><span class="dot"></span> 快速开始</div>
+            <h2 class="section-title">三步，从下载到第一个 token。</h2>
+            <p class="section-lede">
+              安装包已经内置 llama.cpp 运行时。你只需要准备一个 GGUF 模型，剩下的交给炉边。
+            </p>
+          </div>
+          <div class="os-switch" role="group" aria-label="选择操作系统" data-os-switch>
+            <button type="button" class="os-option" data-os-option="windows" aria-pressed="true">Windows</button>
+            <button type="button" class="os-option" data-os-option="macos" aria-pressed="false">macOS</button>
+          </div>
         </div>
         <div class="steps">
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>下载并安装</h3>
-            <p>运行 Windows 安装包或打开 macOS DMG。不需要 Python、Docker 或额外的后端。</p>
-            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe / InferHearth_1.0.0_aarch64.dmg</div>
+            <p data-os="windows">运行 Windows 安装包。不需要 Python、Docker 或额外的后端。</p>
+            <p data-os="macos">打开 macOS DMG，拖进「应用程序」。不需要 Python、Docker 或额外的后端。</p>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+            <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.0.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>放入 GGUF 模型</h3>
             <p>把模型放进模型库目录，或者在“模型”页面导入。</p>
-            <div class="code-block"><span class="prompt">›</span> Windows: %LOCALAPPDATA%\InferHearth\models</div>
-            <div class="code-block"><span class="prompt">›</span> macOS: ~/Library/Application Support/InferHearth/models</div>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block multiline" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>

@@ -75,6 +75,10 @@ svg {
   max-width: 100%;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -753,6 +757,58 @@ a:focus-visible {
   max-width: 620px;
   color: var(--muted);
   font-size: 1.02rem;
+}
+
+.section-head-split {
+  display: flex;
+  max-width: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.section-head-copy {
+  max-width: 620px;
+}
+
+.os-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.os-option {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.os-option:hover {
+  color: var(--text);
+}
+
+.os-option[aria-pressed="true"] {
+  border-color: rgba(245, 165, 36, 0.32);
+  background: rgba(245, 165, 36, 0.12);
+  color: var(--accent-soft);
+}
+
+.os-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .grid-2 {
@@ -1456,6 +1512,12 @@ a:focus-visible {
 
   .hero h1 {
     font-size: clamp(2.8rem, 13vw, 4.2rem);
+  }
+
+  .section-head-split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
   }
 
   .grid-3,

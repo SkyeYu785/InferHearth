@@ -84,6 +84,48 @@ function wireOsNote() {
   });
 }
 
+const OS_KEY = "inferhearth:os";
+
+function preferredOs() {
+  try {
+    const saved = localStorage.getItem(OS_KEY);
+    if (saved === "windows" || saved === "macos") return saved;
+  } catch (error) {
+    // Ignore storage access failures and fall back to detection.
+  }
+  return detectOs() === "macos" ? "macos" : "windows";
+}
+
+function applyOs(os) {
+  document.querySelectorAll("[data-os]").forEach((node) => {
+    node.hidden = node.dataset.os !== os;
+  });
+
+  document.querySelectorAll("[data-os-option]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.osOption === os));
+  });
+}
+
+function wireQuickStart() {
+  const switcher = document.querySelector("[data-os-switch]");
+  if (!switcher) return;
+
+  switcher.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-os-option]");
+    if (!button) return;
+
+    const os = button.dataset.osOption;
+    applyOs(os);
+    try {
+      localStorage.setItem(OS_KEY, os);
+    } catch (error) {
+      // A blocked storage write only costs persistence, not the switch itself.
+    }
+  });
+
+  applyOs(preferredOs());
+}
+
 function wireReveal() {
   const items = document.querySelectorAll(".reveal");
   if (!items.length) return;
@@ -125,6 +167,7 @@ wireLinks();
 wireYear();
 wireNav();
 wireOsNote();
+wireQuickStart();
 wireReveal();
 wireSmoothAnchors();
 

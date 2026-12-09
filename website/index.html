@@ -477,27 +477,35 @@
       </section>
 
       <section id="start" class="section container">
-        <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span> Quick start</div>
-          <h2 class="section-title">From download to first token in three steps.</h2>
-          <p class="section-lede">
-            The installer bundles the llama.cpp runtimes. You bring a GGUF model; InferHearth
-            handles the rest.
-          </p>
+        <div class="section-head section-head-split reveal">
+          <div class="section-head-copy">
+            <div class="eyebrow"><span class="dot"></span> Quick start</div>
+            <h2 class="section-title">From download to first token in three steps.</h2>
+            <p class="section-lede">
+              The installer bundles the llama.cpp runtimes. You bring a GGUF model; InferHearth
+              handles the rest.
+            </p>
+          </div>
+          <div class="os-switch" role="group" aria-label="Choose your operating system" data-os-switch>
+            <button type="button" class="os-option" data-os-option="windows" aria-pressed="true">Windows</button>
+            <button type="button" class="os-option" data-os-option="macos" aria-pressed="false">macOS</button>
+          </div>
         </div>
         <div class="steps">
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>Download &amp; install</h3>
-            <p>Run the Windows installer or open the macOS DMG. No Python, Docker or separate backend required.</p>
-            <div class="code-block"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe / InferHearth_1.0.0_aarch64.dmg</div>
+            <p data-os="windows">Run the Windows installer. No Python, Docker or separate backend required.</p>
+            <p data-os="macos">Open the macOS DMG and drag it into Applications. No Python, Docker or separate backend required.</p>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
+            <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.0.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>Add a GGUF model</h3>
             <p>Drop a model into the library folder, or import it from the Models screen.</p>
-            <div class="code-block"><span class="prompt">›</span> Windows: %LOCALAPPDATA%\InferHearth\models</div>
-            <div class="code-block"><span class="prompt">›</span> macOS: ~/Library/Application Support/InferHearth/models</div>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+            <div class="code-block multiline" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
