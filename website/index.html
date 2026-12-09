@@ -503,9 +503,7 @@
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>Add a GGUF model</h3>
-            <p>Drop a model into the library folder, or import it from the Models screen.</p>
-            <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
-            <div class="code-block multiline" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
+            <p>Drop a model into the library folder, or import it from the Models screen. Single-file and sharded GGUF models are scanned and validated automatically.</p>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
@@ -513,6 +511,11 @@
             <p>Choose chat, embedding or rerank, press Start, then use the built-in chat or API.</p>
             <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
           </div>
+        </div>
+        <div class="steps-path reveal">
+          <span class="steps-path-label">Model library</span>
+          <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
+          <div class="code-block" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
         </div>
       </section>
 
