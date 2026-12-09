@@ -553,8 +553,8 @@ export default function DeploymentDetailPage() {
       ) : null}
 
       {tab === "overview" ? (
-        <div className="grid gap-5 xl:grid-cols-12">
-          <Card className="xl:col-span-12">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <Card className="min-w-0 xl:col-span-12">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="size-4 text-accent" />
@@ -720,7 +720,7 @@ export default function DeploymentDetailPage() {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-8">
+          <Card className="min-w-0 xl:col-span-8">
             <CardHeader>
               <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
@@ -801,7 +801,7 @@ export default function DeploymentDetailPage() {
             </CardContent>
           </Card>
 
-          <Card className="flex flex-col xl:col-span-4">
+          <Card className="flex min-w-0 flex-col xl:col-span-4">
             <CardHeader>
               <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
