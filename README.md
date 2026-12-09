@@ -100,7 +100,8 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 | ![Chat](docs/screenshots/06-deployment-chat.png) | ![Embedding test](docs/screenshots/07-embedding-test.png) |
 | ![Logs](docs/screenshots/09-deployment-logs.png) | ![Settings](docs/screenshots/10-settings.png) |
 
-More in [`docs/screenshots/`](docs/screenshots) (model metadata).
+More in [`docs/screenshots/`](docs/screenshots) (model metadata). Chinese UI variants use
+the `.zh.png` suffix.
 
 ## Requirements
 
