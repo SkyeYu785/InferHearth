@@ -282,8 +282,8 @@ export default function ModelsPage() {
       ) : null}
 
       {models.length > 0 ? (
-        <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full max-w-sm">
+        <div className="mb-4 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-4">
+          <div className="relative w-full min-w-0 md:w-auto md:min-w-48 md:flex-1 md:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <Input
               value={query}
@@ -292,7 +292,7 @@ export default function ModelsPage() {
               className="pl-9"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-subtle">{t("models.sort")}</span>
               <Select
