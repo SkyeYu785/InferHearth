@@ -204,6 +204,12 @@ const en = {
   "deployments.config": "Configuration",
   "deployments.model": "Model",
   "deployments.modelHint": "The GGUF model this deployment loads.",
+  "deployments.showAllModels": "Show all models",
+  "deployments.showAllModelsHint":
+    "Showing every model. Pick only a model that supports this service type.",
+  "deployments.compatibleModelsHint": "Showing models detected as {type}.",
+  "deployments.noCompatibleModels":
+    "No {type} model was detected; showing all models instead.",
   "deployments.modelFile": "Model file",
   "deployments.modelStatus": "Model status",
   "deployments.createdAt": "Created",
@@ -645,6 +651,10 @@ const zh: Record<Keys, string> = {
   "deployments.config": "配置",
   "deployments.model": "模型",
   "deployments.modelHint": "该推理服务加载的 GGUF 模型。",
+  "deployments.showAllModels": "显示全部模型",
+  "deployments.showAllModelsHint": "已显示全部模型，请只选择支持该服务类型的模型。",
+  "deployments.compatibleModelsHint": "仅显示识别为 {type} 的模型。",
+  "deployments.noCompatibleModels": "未识别到 {type} 模型，已改为显示全部模型。",
   "deployments.modelFile": "模型文件",
   "deployments.modelStatus": "模型状态",
   "deployments.createdAt": "创建时间",

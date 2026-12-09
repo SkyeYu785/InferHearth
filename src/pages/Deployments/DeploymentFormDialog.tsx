@@ -20,6 +20,7 @@ import type {
   DeploymentView,
   GgufInfo,
   GpuLayerRecommendation,
+  Model,
   RuntimeType,
   ServiceType,
 } from "@/types";
@@ -79,6 +80,34 @@ const POOL_LABEL_KEYS: Record<MemoryPoolEstimate["kind"], TranslationKey> = {
   unified: "deployments.resourceUnified",
 };
 
+const SERVICE_LABEL_KEYS: Record<ServiceType, TranslationKey> = {
+  chat: "service.chat",
+  embedding: "service.embedding",
+  rerank: "service.rerank",
+};
+
+// GGUF has no reliable capability flag, so classify from architecture and name.
+const RERANK_PATTERN = /rerank/i;
+const EMBEDDING_ARCHITECTURE = /bert|t5/i;
+const EMBEDDING_SIGNATURE =
+  /(embed|bge|gte|instructor|nomic|mxbai|snowflake-arctic|jina|(^|[-_. ])e5([-_. ]|$))/i;
+
+function modelServiceFit(model: Model): ServiceType {
+  const fileName = model.path.split(/[\\/]/).pop() ?? "";
+  const signature = `${model.name} ${fileName}`.toLowerCase();
+  const architecture = (model.architecture ?? "").toLowerCase();
+  if (RERANK_PATTERN.test(signature) || RERANK_PATTERN.test(architecture)) {
+    return "rerank";
+  }
+  if (
+    (architecture && EMBEDDING_ARCHITECTURE.test(architecture)) ||
+    EMBEDDING_SIGNATURE.test(signature)
+  ) {
+    return "embedding";
+  }
+  return "chat";
+}
+
 /** Progress color encodes pressure, not domain (DESIGN §4.9). */
 function poolTone(severity: MemorySeverity) {
   if (severity === "danger") return "bg-danger";
@@ -119,12 +148,25 @@ export function DeploymentFormDialog({
   const [nativeDimension, setNativeDimension] = useState<number | null>(null);
   const [nativeGguf, setNativeGguf] = useState<GgufInfo | null>(null);
   const [advanced, setAdvanced] = useState(false);
+  const [showAllModels, setShowAllModels] = useState(false);
   const editing = Boolean(deployment);
 
-  const availableModels = useMemo(
+  const deployableModels = useMemo(
     () => models.filter((model) => model.status === "valid" || model.id === deployment?.modelId),
     [models, deployment?.modelId],
   );
+  const defaultModel = useMemo(
+    () =>
+      deployableModels.find((model) => modelServiceFit(model) === "chat") ??
+      deployableModels[0],
+    [deployableModels],
+  );
+  const compatibleModels = useMemo(
+    () => deployableModels.filter((model) => modelServiceFit(model) === form.serviceType),
+    [deployableModels, form.serviceType],
+  );
+  const selectableModels =
+    showAllModels || compatibleModels.length === 0 ? deployableModels : compatibleModels;
   const gpuType = gpuRuntimeType(runtime);
   const gpuAvailable = gpuRuntimeAvailable(runtime, hardware);
   const gpuLabel = gpuType === "metal" ? "Metal" : "CUDA";
@@ -138,10 +180,17 @@ export function DeploymentFormDialog({
     setError(null);
     setRecommendation(null);
     setAdvanced(Boolean(deployment));
+    setShowAllModels(false);
     if (deployment) {
+      const matchedModel =
+        models.find(
+          (model) =>
+            model.id === deployment.modelId &&
+            modelServiceFit(model) === deployment.serviceType,
+        ) ?? deployableModels.find((model) => modelServiceFit(model) === deployment.serviceType);
       setForm({
         name: deployment.name,
-        modelId: deployment.modelId,
+        modelId: matchedModel?.id ?? deployment.modelId,
         runtimeType: deployment.runtimeType,
         serviceType: deployment.serviceType,
         host: deployment.host,
@@ -160,15 +209,24 @@ export function DeploymentFormDialog({
         host: settings?.defaultHost ?? "127.0.0.1",
         port: settings?.defaultPort ?? 8080,
         contextSize: settings?.defaultContextSize ?? 8192,
-        modelId: availableModels[0]?.id ?? "",
-        name: availableModels[0]?.name ?? "",
+        modelId: defaultModel?.id ?? "",
+        name: defaultModel?.name ?? "",
         gpuLayers: useGpu ? -1 : 0,
         runtimeType: useGpu && gpuType ? gpuType : "cpu",
         serviceType: "chat",
         apiKeyEnabled: false,
       });
     }
-  }, [open, deployment, settings, availableModels, gpuAvailable, gpuType]);
+  }, [
+    open,
+    deployment,
+    settings,
+    models,
+    deployableModels,
+    defaultModel,
+    gpuAvailable,
+    gpuType,
+  ]);
 
   useEffect(() => {
     if (!open || deployment) return;
@@ -333,12 +391,55 @@ export function DeploymentFormDialog({
   };
 
   const changeServiceType = (serviceType: ServiceType) => {
-    setForm((current) => ({
-      ...current,
-      serviceType,
-      contextSize:
-        serviceType !== "chat" && nativeContext ? nativeContext : current.contextSize,
-    }));
+    setForm((current) => {
+      const currentModel = models.find((model) => model.id === current.modelId);
+      const keepsModel = Boolean(
+        currentModel && modelServiceFit(currentModel) === serviceType,
+      );
+      const nextModel = keepsModel
+        ? currentModel
+        : deployableModels.find((model) => modelServiceFit(model) === serviceType);
+      return {
+        ...current,
+        serviceType,
+        modelId: nextModel?.id ?? current.modelId,
+        name:
+          !keepsModel &&
+          nextModel &&
+          !editing &&
+          (!current.name.trim() ||
+            deployableModels.some((item) => item.name === current.name))
+            ? nextModel.name
+            : current.name,
+        contextSize:
+          serviceType !== "chat" && nativeContext ? nativeContext : current.contextSize,
+      };
+    });
+  };
+
+  const toggleShowAllModels = (checked: boolean) => {
+    setShowAllModels(checked);
+    if (checked) return;
+    setForm((current) => {
+      const currentModel = models.find((model) => model.id === current.modelId);
+      if (currentModel && modelServiceFit(currentModel) === current.serviceType) {
+        return current;
+      }
+      const nextModel = deployableModels.find(
+        (model) => modelServiceFit(model) === current.serviceType,
+      );
+      if (!nextModel) return current;
+      return {
+        ...current,
+        modelId: nextModel.id,
+        name:
+          !editing &&
+          (!current.name.trim() ||
+            deployableModels.some((item) => item.name === current.name))
+            ? nextModel.name
+            : current.name,
+      };
+    });
   };
 
   const loadRecommendation = async (runtimeType: RuntimeType = form.runtimeType) => {
@@ -377,7 +478,7 @@ export function DeploymentFormDialog({
       ...current,
       modelId,
       name:
-        !editing && (!current.name.trim() || availableModels.some((item) => item.name === current.name))
+        !editing && (!current.name.trim() || deployableModels.some((item) => item.name === current.name))
           ? model?.name ?? current.name
           : current.name,
     }));
@@ -453,14 +554,14 @@ export function DeploymentFormDialog({
             variant="primary"
             onClick={save}
             loading={saving}
-            disabled={availableModels.length === 0}
+            disabled={deployableModels.length === 0}
           >
             {editing ? t("common.save") : t("common.create")}
           </Button>
         </>
       }
     >
-      {availableModels.length === 0 ? (
+      {deployableModels.length === 0 ? (
         <div className="rounded-lg border border-warning/25 bg-warning/5 p-4 text-sm text-warning">
           {t("deployments.noModel")}
         </div>
@@ -490,7 +591,7 @@ export function DeploymentFormDialog({
                 value={form.modelId}
                 onChange={(event) => onModelChange(event.target.value)}
               >
-                {availableModels.map((model) => (
+                {selectableModels.map((model) => (
                   <option key={model.id} value={model.id}>
                     {model.name} · {model.quantization ?? model.format} · {formatBytes(model.size)}
                   </option>
@@ -501,6 +602,29 @@ export function DeploymentFormDialog({
                   {selectedModel.path}
                 </p>
               ) : null}
+              <div className="mt-2.5 flex items-start justify-between gap-3">
+                <p className="text-[11px] leading-relaxed text-subtle">
+                  {showAllModels
+                    ? t("deployments.showAllModelsHint")
+                    : compatibleModels.length === 0
+                      ? t("deployments.noCompatibleModels", {
+                          type: t(SERVICE_LABEL_KEYS[form.serviceType]),
+                        })
+                      : t("deployments.compatibleModelsHint", {
+                          type: t(SERVICE_LABEL_KEYS[form.serviceType]),
+                        })}
+                </p>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {t("deployments.showAllModels")}
+                  </span>
+                  <Switch
+                    checked={showAllModels}
+                    onCheckedChange={toggleShowAllModels}
+                    label={t("deployments.showAllModels")}
+                  />
+                </div>
+              </div>
             </Field>
 
             <Field
