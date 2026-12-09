@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Boxes,
+  CheckCircle2,
   ChevronDown,
   Cpu,
   Gauge,
   ListFilter,
   Loader2,
   LockKeyhole,
+  MemoryStick,
   MessageSquareText,
   RefreshCw,
   Sparkles,
@@ -16,6 +18,7 @@ import {
 import type {
   DeploymentInput,
   DeploymentView,
+  GgufInfo,
   GpuLayerRecommendation,
   RuntimeType,
   ServiceType,
@@ -25,7 +28,12 @@ import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
 import type { TranslationKey } from "@/i18n";
 import { normalizeError } from "@/utils/errors";
-import { formatBytes } from "@/utils/format";
+import { formatBytes, formatTokenCount, percentOf } from "@/utils/format";
+import {
+  estimateDeploymentMemory,
+  type MemoryPoolEstimate,
+  type MemorySeverity,
+} from "@/utils/memoryEstimate";
 import {
   gpuRuntimeAvailable,
   gpuRuntimeType,
@@ -37,7 +45,7 @@ import { Dialog } from "@/components/common/Dialog";
 import { Button } from "@/components/common/Button";
 import { Field, Input } from "@/components/common/Input";
 import { Select } from "@/components/common/Select";
-import { Switch } from "@/components/common/Switch";
+import { Progress, Switch } from "@/components/common/Switch";
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/utils/cn";
 
@@ -65,6 +73,26 @@ const GPU_NOTE_KEYS: Record<string, TranslationKey> = {
   vram_in_use: "deployments.noteVramInUse",
 };
 
+const POOL_LABEL_KEYS: Record<MemoryPoolEstimate["kind"], TranslationKey> = {
+  vram: "deployments.resourceVram",
+  ram: "deployments.resourceRam",
+  unified: "deployments.resourceUnified",
+};
+
+/** Progress color encodes pressure, not domain (DESIGN §4.9). */
+function poolTone(severity: MemorySeverity) {
+  if (severity === "danger") return "bg-danger";
+  if (severity === "warning") return "bg-warning";
+  return undefined;
+}
+
+function poolUsage(pool: MemoryPoolEstimate) {
+  if (pool.availableBytes !== null && pool.availableBytes > 0) {
+    return percentOf(pool.requiredBytes, pool.availableBytes);
+  }
+  return pool.requiredBytes > 0 ? 100 : 0;
+}
+
 export function DeploymentFormDialog({
   open,
   onClose,
@@ -80,6 +108,7 @@ export function DeploymentFormDialog({
   const runtime = useAppStore((state) => state.runtime);
   const hardware = useAppStore((state) => state.hardware);
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
+  const refreshHardware = useAppStore((state) => state.refreshHardware);
   const [form, setForm] = useState<DeploymentInput>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +117,7 @@ export function DeploymentFormDialog({
   const [findingPort, setFindingPort] = useState(false);
   const [nativeContext, setNativeContext] = useState<number | null>(null);
   const [nativeDimension, setNativeDimension] = useState<number | null>(null);
+  const [nativeGguf, setNativeGguf] = useState<GgufInfo | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const editing = Boolean(deployment);
 
@@ -162,6 +192,7 @@ export function DeploymentFormDialog({
     if (!open || !form.modelId) {
       setNativeContext(null);
       setNativeDimension(null);
+      setNativeGguf(null);
       return;
     }
     let cancelled = false;
@@ -176,6 +207,7 @@ export function DeploymentFormDialog({
           : null;
         setNativeContext(context);
         setNativeDimension(dimension);
+        setNativeGguf(detail.gguf ?? null);
         if (context && form.serviceType !== "chat") {
           setForm((current) =>
             current.modelId === form.modelId && current.serviceType !== "chat"
@@ -188,6 +220,7 @@ export function DeploymentFormDialog({
         if (!cancelled) {
           setNativeContext(null);
           setNativeDimension(null);
+          setNativeGguf(null);
         }
       });
     return () => {
@@ -195,6 +228,12 @@ export function DeploymentFormDialog({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, form.modelId]);
+
+  // Refresh live VRAM / memory usage so the estimate starts from current pressure.
+  useEffect(() => {
+    if (!open) return;
+    void refreshHardware().catch(() => undefined);
+  }, [open, refreshHardware]);
 
   useEffect(() => {
     if (!open || form.runtimeType === "cpu" || !form.modelId) return;
@@ -221,6 +260,61 @@ export function DeploymentFormDialog({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, form.runtimeType, form.modelId, form.contextSize, editing]);
+
+  const estimate = useMemo(() => {
+    if (!open || !selectedModel) return null;
+    return estimateDeploymentMemory({
+      modelSizeBytes: selectedModel.size,
+      gguf: nativeGguf,
+      contextSize: form.contextSize,
+      gpuLayers: form.gpuLayers,
+      runtimeType: form.runtimeType,
+      hardware,
+    });
+  }, [
+    open,
+    selectedModel,
+    nativeGguf,
+    form.contextSize,
+    form.gpuLayers,
+    form.runtimeType,
+    hardware,
+  ]);
+
+  const estimateHints = useMemo(() => {
+    if (!estimate) return [];
+    const hints: { tone: "warning" | "danger"; text: string }[] = [];
+    for (const pool of estimate.pools) {
+      if (pool.severity !== "warning" && pool.severity !== "danger") continue;
+      const label = t(POOL_LABEL_KEYS[pool.kind]);
+      if (pool.severity === "danger" && pool.availableBytes !== null) {
+        hints.push({
+          tone: "danger",
+          text: t("deployments.resourceOver", {
+            pool: label,
+            size: formatBytes(pool.requiredBytes - pool.availableBytes),
+          }),
+        });
+      } else {
+        hints.push({
+          tone: "warning",
+          text: t("deployments.resourceTight", { pool: label }),
+        });
+      }
+    }
+    if (hints.length > 0 && estimate.maxContextTokens) {
+      hints.push({
+        tone: "warning",
+        text: t("deployments.resourceContextCap", {
+          tokens: formatTokenCount(estimate.maxContextTokens),
+        }),
+      });
+    }
+    return hints;
+  }, [estimate, t]);
+
+  const estimateKnown =
+    estimate?.pools.every((pool) => pool.severity !== "unknown") ?? false;
 
   const update = <K extends keyof DeploymentInput>(key: K, value: DeploymentInput[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -608,6 +702,73 @@ export function DeploymentFormDialog({
                 </Button>
               </div>
             </Field>
+
+            {estimate ? (
+              <div className="sm:col-span-2 rounded-lg border border-border bg-surface-1/50 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-xs font-medium text-foreground">
+                    <MemoryStick className="size-3.5 text-info" />
+                    {t("deployments.resourceEstimate")}
+                  </span>
+                  <Badge variant="muted">{t("deployments.estimate")}</Badge>
+                </div>
+                <div className="mt-3 space-y-3">
+                  {estimate.pools.map((pool) => (
+                    <div key={pool.kind}>
+                      <div className="flex items-baseline justify-between gap-3 text-xs">
+                        <span className="text-muted-foreground">
+                          {t(POOL_LABEL_KEYS[pool.kind])}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-foreground">
+                          {t("deployments.resourceNeed", {
+                            need: formatBytes(pool.requiredBytes),
+                            available:
+                              pool.availableBytes === null
+                                ? t("common.na")
+                                : formatBytes(pool.availableBytes),
+                          })}
+                        </span>
+                      </div>
+                      <Progress
+                        className="mt-1.5"
+                        value={poolUsage(pool)}
+                        indicatorClassName={poolTone(pool.severity)}
+                      />
+                      <p className="mt-1.5 text-[11px] tabular-nums text-subtle">
+                        {pool.totalBytes === null || pool.usedBytes === null
+                          ? null
+                          : `${t("deployments.resourceTotal", {
+                              total: formatBytes(pool.totalBytes),
+                              used: formatBytes(pool.usedBytes),
+                            })} · `}
+                        {t("deployments.resourceBreakdown", {
+                          weights: formatBytes(pool.weightsBytes),
+                          kv: formatBytes(pool.kvCacheBytes),
+                          buffer: formatBytes(pool.bufferBytes),
+                        })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                {estimateHints.length ? (
+                  <ul className="mt-2.5 space-y-1 text-xs leading-relaxed">
+                    {estimateHints.map((hint, index) => (
+                      <li
+                        key={index}
+                        className={hint.tone === "danger" ? "text-danger" : "text-warning"}
+                      >
+                        · {hint.text}
+                      </li>
+                    ))}
+                  </ul>
+                ) : estimateKnown ? (
+                  <p className="mt-2.5 flex items-center gap-1.5 text-xs text-success">
+                    <CheckCircle2 className="size-3.5 shrink-0" />
+                    {t("deployments.resourceFits")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
           </div>
 

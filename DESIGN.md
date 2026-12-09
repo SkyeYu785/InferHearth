@@ -380,6 +380,7 @@ Rules:
 - Color encodes **pressure**, not domain: `<80%` accent, `80–95%` warning, `>95%` danger.
 - Always pair with a label and a value/total; a bare bar is not information.
 - Animate width at 500ms; no looping shimmer except indeterminate loading.
+- The deployment form's memory estimate block pairs the pools a launch will touch (VRAM + system memory on a dedicated GPU, one unified-memory row on Apple Silicon) with a pressure bar, a total/used line, a weights · KV cache · buffer breakdown, and a warning line naming the over-budget pool and the context that would fit. It is read-only estimate output, never a control.
 
 ### 4.10 Lists and tables
 
