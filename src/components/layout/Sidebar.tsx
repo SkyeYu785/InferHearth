@@ -67,7 +67,7 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-background-elevated/55 backdrop-blur-xl">
-      <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+      <div className="flex items-center gap-2.5 px-4 pb-5 pt-6">
         <img
           src={logoUrl}
           alt=""
@@ -80,7 +80,7 @@ export function Sidebar() {
               {t("sidebar.version", { version: appInfo?.version ?? "1.0.0" })}
             </span>
           </div>
-          <div className="truncate text-[11px] text-subtle">{t("app.tagline")}</div>
+          <div className="whitespace-nowrap text-[11px] text-subtle">{t("app.tagline")}</div>
         </div>
       </div>
 
