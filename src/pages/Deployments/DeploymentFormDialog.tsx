@@ -165,8 +165,8 @@ export function DeploymentFormDialog({
     () => deployableModels.filter((model) => modelServiceFit(model) === form.serviceType),
     [deployableModels, form.serviceType],
   );
-  const selectableModels =
-    showAllModels || compatibleModels.length === 0 ? deployableModels : compatibleModels;
+  const showAllActive = showAllModels || compatibleModels.length === 0;
+  const selectableModels = showAllActive ? deployableModels : compatibleModels;
   const gpuType = gpuRuntimeType(runtime);
   const gpuAvailable = gpuRuntimeAvailable(runtime, hardware);
   const gpuLabel = gpuType === "metal" ? "Metal" : "CUDA";
@@ -296,6 +296,7 @@ export function DeploymentFormDialog({
   useEffect(() => {
     if (!open || form.runtimeType === "cpu" || !form.modelId) return;
     let cancelled = false;
+    setRecommendation(null);
     setRecommending(true);
     getGpuLayerRecommendation(form.modelId, form.contextSize)
       .then((result) => {
@@ -604,12 +605,12 @@ export function DeploymentFormDialog({
               ) : null}
               <div className="mt-2.5 flex items-start justify-between gap-3">
                 <p className="text-[11px] leading-relaxed text-subtle">
-                  {showAllModels
-                    ? t("deployments.showAllModelsHint")
-                    : compatibleModels.length === 0
-                      ? t("deployments.noCompatibleModels", {
-                          type: t(SERVICE_LABEL_KEYS[form.serviceType]),
-                        })
+                  {compatibleModels.length === 0
+                    ? t("deployments.noCompatibleModels", {
+                        type: t(SERVICE_LABEL_KEYS[form.serviceType]),
+                      })
+                    : showAllModels
+                      ? t("deployments.showAllModelsHint")
                       : t("deployments.compatibleModelsHint", {
                           type: t(SERVICE_LABEL_KEYS[form.serviceType]),
                         })}
@@ -619,8 +620,9 @@ export function DeploymentFormDialog({
                     {t("deployments.showAllModels")}
                   </span>
                   <Switch
-                    checked={showAllModels}
+                    checked={showAllActive}
                     onCheckedChange={toggleShowAllModels}
+                    disabled={compatibleModels.length === 0}
                     label={t("deployments.showAllModels")}
                   />
                 </div>
