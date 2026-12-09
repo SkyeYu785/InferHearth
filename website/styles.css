@@ -79,6 +79,10 @@ svg {
   display: none !important;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -753,10 +757,30 @@ a:focus-visible {
   letter-spacing: -0.038em;
 }
 
+html[lang="en"] .section-title {
+  text-wrap: balance;
+}
+
 .section-lede {
-  max-width: 620px;
+  max-width: 680px;
   color: var(--muted);
   font-size: 1.02rem;
+}
+
+.lede,
+.section-lede,
+.step p,
+.roadmap-item p,
+.faq-item p,
+.cta-panel p,
+.prose p,
+.footer-brand p {
+  text-wrap: pretty;
+}
+
+.card p,
+.check-row span {
+  text-wrap: balance;
 }
 
 .section-head-split {
