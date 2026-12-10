@@ -56,7 +56,7 @@ export function CloseRequestDialog() {
           ? t("close.descriptionQuit")
           : t("close.description")
       }
-      size="sm"
+      size="md"
       footer={
         <>
           <Button

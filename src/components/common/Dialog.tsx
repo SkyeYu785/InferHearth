@@ -158,7 +158,7 @@ export function Dialog({
           <div className="scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         ) : null}
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-1/60 px-6 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-1/60 px-6 py-4">
             {footer}
           </div>
         ) : null}
