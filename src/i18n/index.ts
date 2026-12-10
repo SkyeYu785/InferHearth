@@ -243,6 +243,22 @@ const en = {
   "deployments.flashAttention": "Flash attention",
   "deployments.flashHint":
     "Auto lets llama.cpp decide based on the runtime and model.",
+  "deployments.kvCacheType": "KV cache type",
+  "deployments.kvCacheTypeHint":
+    "f16 is lossless. q8_0 halves the KV cache with minimal quality loss; q4_0 saves more but can hurt long-context quality. Quantized KV requires flash attention.",
+  "deployments.kvF16": "f16 — lossless",
+  "deployments.kvQ8_0": "q8_0 — balanced",
+  "deployments.kvQ4_0": "q4_0 — smallest",
+  "deployments.kvCacheOffload": "KV cache in VRAM",
+  "deployments.kvCacheOffloadHint":
+    "On keeps the KV cache on the GPU for the fastest decoding. Off (-nkvo) moves it to system memory, freeing VRAM for a longer context or more expert weights, but attention reads it over the bus.",
+  "deployments.kvCacheOffloadCpu":
+    "CPU deployments always keep the KV cache in system memory.",
+  "deployments.kvRequiresFlash":
+    "Quantized KV cache requires flash attention. Set flash attention to Auto or On.",
+  "deployments.kvCacheLocation": "KV cache location",
+  "deployments.kvCacheLocationVram": "VRAM",
+  "deployments.kvCacheLocationRam": "System memory",
   "deployments.apiKey": "API key",
   "deployments.apiKeyEnable": "Require API key",
   "deployments.copyApiKey": "Copy API key",
@@ -266,9 +282,9 @@ const en = {
   "deployments.noteNoLayerCount":
     "Layer count is unavailable from GGUF metadata; use Auto (-1) to let llama.cpp decide.",
   "deployments.noteUnifiedMemory":
-    "Apple Silicon uses unified memory. The recommended budget is two thirds of system RAM with a 512 MiB working buffer; macOS may swap when the model is larger.",
+    "Apple Silicon uses unified memory. The recommended budget is two thirds of system RAM; weights, the selected KV cache and llama.cpp runtime buffers all draw from it, and macOS may swap when the model is larger.",
   "deployments.noteEstimateBasis":
-    "Recommendation is an estimate based on weights, f16 KV cache, 768 MiB VRAM reserve and a 512 MiB working buffer.",
+    "Recommendation is an estimate based on weights, the selected KV cache type, 768 MiB VRAM reserve and llama.cpp runtime buffers.",
   "deployments.noteMayNotFit":
     "The whole model may not fit in VRAM. Reduce context size or GPU layers if startup runs out of memory.",
   "deployments.noteVramInUse":
@@ -276,11 +292,13 @@ const en = {
   "deployments.moeBadge": "MoE",
   "deployments.noteMoeAllOnGpu": "All MoE expert weights fit in VRAM.",
   "deployments.noteMoeCpuExperts":
-    "MoE model: expert weights of the first {count} layer(s) stay in system memory; dense weights and KV cache are offloaded to the GPU.",
+    "MoE model: expert weights of the first {count} layer(s) stay in system memory; dense weights stay on the GPU.",
   "deployments.noteMoePartialOffload":
     "Only part of the layers fit in VRAM; experts of the CPU layers stay in system memory too.",
   "deployments.noteMoeEstimateUnknown":
     "MoE metadata is incomplete; the estimate treats the whole model as GPU-resident.",
+  "deployments.noteKvCacheHost":
+    "KV cache stays in system memory (-nkvo); attention reads it over the bus, so long-context decoding is slower.",
   "deployments.moeSplit": "MoE weights: {experts} expert · {dense} dense.",
   "deployments.resourceEstimate": "Memory estimate",
   "deployments.resourceVram": "VRAM",
@@ -288,11 +306,13 @@ const en = {
   "deployments.resourceUnified": "Unified memory",
   "deployments.resourceNeed": "{need} / {available} available",
   "deployments.resourceTotal": "Total {total} · {used} in use",
-  "deployments.resourceBreakdown": "Weights {weights} · KV cache {kv} · Buffer {buffer}",
+  "deployments.resourceBreakdown":
+    "Weights {weights} · KV cache {kv} · Runtime buffers {buffer}",
   "deployments.resourceFits": "Fits in the available memory.",
   "deployments.resourceTight": "Headroom is low ({pool}); startup may slow down or fail.",
   "deployments.resourceOver": "Exceeds available memory by {size} ({pool}).",
-  "deployments.resourceContextCap": "The current memory fits a context of about {tokens} tokens.",
+  "deployments.resourceContextCap":
+    "The current memory budget fits a context of about {tokens} tokens.",
   "deployments.startSuccess": "Deployment started",
   "deployments.stopSuccess": "Deployment stopped",
   "deployments.restartSuccess": "Deployment restarted",
@@ -697,6 +717,21 @@ const zh: Record<Keys, string> = {
   "deployments.batchHint": "传给 llama-server 的提示批处理大小，512 适用于大多数模型。",
   "deployments.flashAttention": "Flash Attention",
   "deployments.flashHint": "自动模式由 llama.cpp 根据运行时和模型决定。",
+  "deployments.kvCacheType": "KV 缓存类型",
+  "deployments.kvCacheTypeHint":
+    "f16 无损；q8_0 可让 KV 缓存减半且几乎无损；q4_0 更省显存，但可能影响长上下文质量。量化 KV 需要启用 Flash Attention。",
+  "deployments.kvF16": "f16 — 无损",
+  "deployments.kvQ8_0": "q8_0 — 均衡",
+  "deployments.kvQ4_0": "q4_0 — 最省显存",
+  "deployments.kvCacheOffload": "KV 缓存常驻显存",
+  "deployments.kvCacheOffloadHint":
+    "开启后 KV 缓存留在显存，解码最快。关闭（-nkvo）会把它移到系统内存，为更长上下文或更多专家权重腾出显存，但注意力需要跨总线读取。",
+  "deployments.kvCacheOffloadCpu": "CPU 运行时的 KV 缓存始终位于系统内存。",
+  "deployments.kvRequiresFlash":
+    "量化 KV 缓存需要启用 Flash Attention，请将 Flash Attention 设为自动或开启。",
+  "deployments.kvCacheLocation": "KV 缓存位置",
+  "deployments.kvCacheLocationVram": "显存",
+  "deployments.kvCacheLocationRam": "系统内存",
   "deployments.apiKey": "API Key",
   "deployments.apiKeyEnable": "启用 API Key 认证",
   "deployments.copyApiKey": "复制 API Key",
@@ -718,20 +753,22 @@ const zh: Record<Keys, string> = {
   "deployments.noteNoLayerCount":
     "无法从 GGUF 元数据获取层数；请使用自动（-1）交由 llama.cpp 决定。",
   "deployments.noteUnifiedMemory":
-    "Apple Silicon 使用统一内存。推荐预算为系统内存的三分之二，并预留 512 MiB 工作缓冲；模型较大时 macOS 可能会使用交换内存。",
+    "Apple Silicon 使用统一内存。推荐预算为系统内存的三分之二；模型权重、所选 KV 缓存和 llama.cpp 运行缓冲都从这里分配，模型较大时 macOS 可能会使用交换内存。",
   "deployments.noteEstimateBasis":
-    "该推荐基于模型权重、f16 KV 缓存、768 MiB 显存预留和 512 MiB 工作缓冲估算得出。",
+    "该推荐基于模型权重、所选 KV 缓存类型、768 MiB 显存预留和 llama.cpp 运行缓冲估算得出。",
   "deployments.noteMayNotFit":
     "整个模型可能无法完全放入显存。若启动时显存不足，请减小上下文长度或 GPU 层数。",
   "deployments.noteVramInUse": "生成该估算时已有 {size} MiB 显存被占用。",
   "deployments.moeBadge": "MoE",
   "deployments.noteMoeAllOnGpu": "全部 MoE 专家权重均可放入显存。",
   "deployments.noteMoeCpuExperts":
-    "MoE 模型：前 {count} 层的专家权重保留在内存中，稠密权重与 KV 缓存卸载到 GPU。",
+    "MoE 模型：前 {count} 层的专家权重保留在内存中，稠密权重留在 GPU。",
   "deployments.noteMoePartialOffload":
     "仅部分层能放入显存；留在 CPU 的层其专家权重也保留在内存中。",
   "deployments.noteMoeEstimateUnknown":
     "MoE 元数据不完整，估算按整模型驻留显存处理。",
+  "deployments.noteKvCacheHost":
+    "KV 缓存保留在系统内存（-nkvo），注意力需要跨总线读取，长上下文解码会变慢。",
   "deployments.moeSplit": "MoE 权重：专家 {experts} · 稠密 {dense}。",
   "deployments.resourceEstimate": "内存预估",
   "deployments.resourceVram": "显存",
@@ -739,11 +776,12 @@ const zh: Record<Keys, string> = {
   "deployments.resourceUnified": "统一内存",
   "deployments.resourceNeed": "预计 {need} / 可用 {available}",
   "deployments.resourceTotal": "总计 {total} · 已占用 {used}",
-  "deployments.resourceBreakdown": "权重 {weights} · KV 缓存 {kv} · 工作缓冲 {buffer}",
+  "deployments.resourceBreakdown":
+    "权重 {weights} · KV 缓存 {kv} · 运行缓冲 {buffer}",
   "deployments.resourceFits": "可放入当前可用内存。",
   "deployments.resourceTight": "可用内存余量不足（{pool}），启动可能变慢或失败。",
   "deployments.resourceOver": "超出可用内存约 {size}（{pool}）。",
-  "deployments.resourceContextCap": "按当前配置，上下文最多约 {tokens} tokens。",
+  "deployments.resourceContextCap": "按当前内存预算，上下文最多约 {tokens} tokens。",
   "deployments.startSuccess": "运行实例已启动",
   "deployments.stopSuccess": "运行实例已停止",
   "deployments.restartSuccess": "运行实例已重启",

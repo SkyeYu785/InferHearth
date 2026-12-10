@@ -859,6 +859,28 @@ export default function DeploymentDetailPage() {
                   mono={false}
                 />
                 <ConfigRow
+                  label={t("deployments.kvCacheType")}
+                  value={
+                    deployment.kvCacheType === "q8_0"
+                      ? t("deployments.kvQ8_0")
+                      : deployment.kvCacheType === "q4_0"
+                        ? t("deployments.kvQ4_0")
+                        : t("deployments.kvF16")
+                  }
+                  mono={false}
+                />
+                <ConfigRow
+                  label={t("deployments.kvCacheLocation")}
+                  value={
+                    deployment.runtimeType !== "cpu" &&
+                    deployment.gpuLayers !== 0 &&
+                    deployment.kvCacheOffload
+                      ? t("deployments.kvCacheLocationVram")
+                      : t("deployments.kvCacheLocationRam")
+                  }
+                  mono={false}
+                />
+                <ConfigRow
                   label={t("deployments.modelStatus")}
                   value={
                     deployment.modelStatus ? (

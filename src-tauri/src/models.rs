@@ -107,6 +107,48 @@ impl FlashAttention {
     }
 }
 
+/// KV cache element type passed to llama.cpp as `--cache-type-k/v`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KvCacheType {
+    #[default]
+    F16,
+    Q8_0,
+    Q4_0,
+}
+
+impl KvCacheType {
+    pub fn as_arg(&self) -> &'static str {
+        match self {
+            Self::F16 => "f16",
+            Self::Q8_0 => "q8_0",
+            Self::Q4_0 => "q4_0",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "q8_0" => Self::Q8_0,
+            "q4_0" => Self::Q4_0,
+            _ => Self::F16,
+        }
+    }
+
+    /// Bytes stored per KV element, scaled by 32 to stay in integer math.
+    /// f16 = 2 bytes; q8_0 = 34 bytes per 32 elements; q4_0 = 18 bytes per 32.
+    pub fn bytes_per_element_x32(&self) -> u64 {
+        match self {
+            Self::F16 => 64,
+            Self::Q8_0 => 34,
+            Self::Q4_0 => 18,
+        }
+    }
+
+    pub fn is_quantized(&self) -> bool {
+        !matches!(self, Self::F16)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ModelStatus {
@@ -233,9 +275,17 @@ pub struct Deployment {
     pub threads: i32,
     pub batch_size: u32,
     pub flash_attention: FlashAttention,
+    #[serde(default)]
+    pub kv_cache_type: KvCacheType,
+    #[serde(default = "default_kv_cache_offload")]
+    pub kv_cache_offload: bool,
     pub api_key_enabled: bool,
     pub created_at: String,
     pub updated_at: String,
+}
+
+fn default_kv_cache_offload() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -253,6 +303,10 @@ pub struct DeploymentInput {
     pub threads: i32,
     pub batch_size: u32,
     pub flash_attention: FlashAttention,
+    #[serde(default)]
+    pub kv_cache_type: KvCacheType,
+    #[serde(default = "default_kv_cache_offload")]
+    pub kv_cache_offload: bool,
     pub api_key_enabled: bool,
 }
 

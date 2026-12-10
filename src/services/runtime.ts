@@ -1,6 +1,8 @@
 import { call } from "./api";
 import type {
+  FlashAttention,
   GpuLayerRecommendation,
+  KvCacheType,
   RuntimeBuildInfo,
   RuntimeInfo,
   RuntimeType,
@@ -11,8 +13,19 @@ export const checkRuntime = () => call<RuntimeInfo>("check_runtime");
 export const validateRuntime = (runtimeType: RuntimeType) =>
   call<RuntimeBuildInfo>("validate_runtime", { runtimeType });
 export const getRuntimeVersion = () => call<string>("get_runtime_version");
-export const getGpuLayerRecommendation = (modelId: string, contextSize: number) =>
+export const getGpuLayerRecommendation = (
+  modelId: string,
+  contextSize: number,
+  kvCacheType: KvCacheType = "f16",
+  kvCacheOffload = true,
+  batchSize = 512,
+  flashAttention: FlashAttention = "auto",
+) =>
   call<GpuLayerRecommendation>("get_gpu_layer_recommendation", {
     modelId,
     contextSize,
+    kvCacheType,
+    kvCacheOffload,
+    batchSize,
+    flashAttention,
   });

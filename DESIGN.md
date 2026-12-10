@@ -333,6 +333,7 @@ Rules:
 - `Field` provides label + optional hint. Hints render as an `InfoTooltip` (icon right of the label) on hover or keyboard focus, are 11px, and never carry required information alone.
 - Read-only values must not use input chrome. Use a mono value with a copy button, or a label/value row.
 - Selects use the shared `Select` listbox: a 38px trigger, a popup rendered in a portal so dialogs do not clip it, focus retained on the trigger, and Arrow / Home / End / Enter / Space / Esc / Tab support. Do not drop in an unstyled native `<select>` or a div menu without these semantics.
+- Boolean settings use a `Field` whose child is a bordered 38px row: state text left (`common.enabled` / `common.disabled`), `Switch` right. Disable the switch when the setting has no effect in the current mode and explain why in the hint.
 - Validation errors appear inline next to the field, with the cause and the fix.
 
 ### 4.4 Card

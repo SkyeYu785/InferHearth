@@ -8,8 +8,8 @@ use crate::core::security::{protect_secret, unprotect_secret};
 use crate::database::Database;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, Model, RuntimeType,
-    ServiceType, SystemInfo,
+    Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, FlashAttention, Model,
+    RuntimeType, ServiceType, SystemInfo,
 };
 use std::net::{IpAddr, TcpListener};
 #[cfg(windows)]
@@ -230,7 +230,16 @@ impl DeploymentManager {
         // in system memory so the dense part of every layer can still run on the GPU.
         let cpu_moe_layers = if deployment.runtime_type.is_gpu() && deployment.gpu_layers != 0 {
             let hardware = self.hardware.read().unwrap().clone();
-            recommend_gpu_layers(&model, &hardware, deployment.context_size).cpu_moe_layers
+            recommend_gpu_layers(
+                &model,
+                &hardware,
+                deployment.context_size,
+                deployment.kv_cache_type,
+                deployment.kv_cache_offload,
+                deployment.batch_size,
+                deployment.flash_attention,
+            )
+            .cpu_moe_layers
         } else {
             None
         };
@@ -368,6 +377,12 @@ impl DeploymentManager {
                 "Batch size must be between 1 and 65,536.",
             ));
         }
+        if input.kv_cache_type.is_quantized() && input.flash_attention == FlashAttention::Off {
+            return Err(AppError::new(
+                "invalid_kv_cache",
+                "Quantized KV cache requires flash attention.",
+            ));
+        }
         if input.gpu_layers < -1 || input.gpu_layers > 512 {
             return Err(AppError::new(
                 "invalid_gpu_layers",
@@ -488,6 +503,10 @@ pub fn build_server_args(
         deployment.batch_size.to_string(),
         "-fa".into(),
         deployment.flash_attention.as_arg().into(),
+        "--cache-type-k".into(),
+        deployment.kv_cache_type.as_arg().into(),
+        "--cache-type-v".into(),
+        deployment.kv_cache_type.as_arg().into(),
         "--parallel".into(),
         "1".into(),
         "--alias".into(),
@@ -519,6 +538,9 @@ pub fn build_server_args(
         ServiceType::Chat => {}
         ServiceType::Embedding => args.push("--embeddings".into()),
         ServiceType::Rerank => args.push("--reranking".into()),
+    }
+    if !deployment.kv_cache_offload && deployment.runtime_type.is_gpu() {
+        args.push("-nkvo".into());
     }
     if let Some(layers) = cpu_moe_layers.filter(|layers| *layers > 0) {
         args.push("--n-cpu-moe".into());
@@ -786,7 +808,9 @@ fn append_app_log(paths: &AppPaths, message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{Deployment, FlashAttention, Model, ModelStatus, ServiceType};
+    use crate::models::{
+        Deployment, FlashAttention, KvCacheType, Model, ModelStatus, ServiceType,
+    };
 
     fn deployment() -> Deployment {
         Deployment {
@@ -803,6 +827,8 @@ mod tests {
             threads: 0,
             batch_size: 512,
             flash_attention: FlashAttention::Auto,
+            kv_cache_type: KvCacheType::F16,
+            kv_cache_offload: true,
             api_key_enabled: true,
             created_at: String::new(),
             updated_at: String::new(),
@@ -898,6 +924,30 @@ mod tests {
         // Zero means every expert layer fits in VRAM, so no flag is emitted.
         let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(0));
         assert!(!args.iter().any(|arg| arg == "--n-cpu-moe"));
+    }
+
+    #[test]
+    fn passes_kv_cache_type_and_offload() {
+        let mut config = deployment();
+        config.kv_cache_type = KvCacheType::Q8_0;
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["--cache-type-k", "q8_0"]));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["--cache-type-v", "q8_0"]));
+        assert!(!args.iter().any(|arg| arg == "-nkvo"));
+
+        config.kv_cache_offload = false;
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        assert!(args.iter().any(|arg| arg == "-nkvo"));
+
+        // CPU deployments have no GPU KV cache to offload.
+        config.runtime_type = RuntimeType::Cpu;
+        config.gpu_layers = 0;
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        assert!(!args.iter().any(|arg| arg == "-nkvo"));
     }
 
     #[test]

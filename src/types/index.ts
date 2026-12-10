@@ -1,6 +1,7 @@
 export type RuntimeType = "cpu" | "cuda" | "metal";
 export type ServiceType = "chat" | "embedding" | "rerank";
 export type FlashAttention = "auto" | "on" | "off";
+export type KvCacheType = "f16" | "q8_0" | "q4_0";
 export type DeploymentStatus =
   | "stopped"
   | "starting"
@@ -94,6 +95,8 @@ export interface Deployment {
   threads: number;
   batchSize: number;
   flashAttention: FlashAttention;
+  kvCacheType: KvCacheType;
+  kvCacheOffload: boolean;
   apiKeyEnabled: boolean;
   createdAt: string;
   updatedAt: string;
@@ -130,6 +133,8 @@ export interface DeploymentInput {
   threads: number;
   batchSize: number;
   flashAttention: FlashAttention;
+  kvCacheType: KvCacheType;
+  kvCacheOffload: boolean;
   apiKeyEnabled: boolean;
 }
 

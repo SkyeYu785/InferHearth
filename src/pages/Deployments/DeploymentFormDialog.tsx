@@ -62,6 +62,8 @@ const emptyForm: DeploymentInput = {
   threads: 0,
   batchSize: 512,
   flashAttention: "auto",
+  kvCacheType: "f16",
+  kvCacheOffload: true,
   apiKeyEnabled: false,
 };
 
@@ -76,6 +78,7 @@ const GPU_NOTE_KEYS: Record<string, TranslationKey> = {
   moe_cpu_experts: "deployments.noteMoeCpuExperts",
   moe_partial_offload: "deployments.noteMoePartialOffload",
   moe_estimate_unknown: "deployments.noteMoeEstimateUnknown",
+  kv_cache_host: "deployments.noteKvCacheHost",
 };
 
 const POOL_LABEL_KEYS: Record<MemoryPoolEstimate["kind"], TranslationKey> = {
@@ -204,6 +207,8 @@ export function DeploymentFormDialog({
         threads: deployment.threads,
         batchSize: deployment.batchSize,
         flashAttention: deployment.flashAttention,
+        kvCacheType: deployment.kvCacheType,
+        kvCacheOffload: deployment.kvCacheOffload,
         apiKeyEnabled: deployment.apiKeyEnabled,
       });
     } else {
@@ -302,7 +307,14 @@ export function DeploymentFormDialog({
     let cancelled = false;
     setRecommendation(null);
     setRecommending(true);
-    getGpuLayerRecommendation(form.modelId, form.contextSize)
+    getGpuLayerRecommendation(
+      form.modelId,
+      form.contextSize,
+      form.kvCacheType,
+      form.kvCacheOffload,
+      form.batchSize,
+      form.flashAttention,
+    )
       .then((result) => {
         if (cancelled) return;
         setRecommendation(result);
@@ -322,7 +334,17 @@ export function DeploymentFormDialog({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, form.runtimeType, form.modelId, form.contextSize, editing]);
+  }, [
+    open,
+    form.runtimeType,
+    form.modelId,
+    form.contextSize,
+    form.kvCacheType,
+    form.kvCacheOffload,
+    form.batchSize,
+    form.flashAttention,
+    editing,
+  ]);
 
   const estimate = useMemo(() => {
     if (!open || !selectedModel) return null;
@@ -333,6 +355,10 @@ export function DeploymentFormDialog({
       gpuLayers: form.gpuLayers,
       runtimeType: form.runtimeType,
       hardware,
+      kvCacheType: form.kvCacheType,
+      kvCacheOffload: form.kvCacheOffload,
+      batchSize: form.batchSize,
+      flashAttention: form.flashAttention,
     });
   }, [
     open,
@@ -341,6 +367,10 @@ export function DeploymentFormDialog({
     form.contextSize,
     form.gpuLayers,
     form.runtimeType,
+    form.kvCacheType,
+    form.kvCacheOffload,
+    form.batchSize,
+    form.flashAttention,
     hardware,
   ]);
 
@@ -454,7 +484,14 @@ export function DeploymentFormDialog({
     }
     setRecommending(true);
     try {
-      const result = await getGpuLayerRecommendation(form.modelId, form.contextSize);
+      const result = await getGpuLayerRecommendation(
+        form.modelId,
+        form.contextSize,
+        form.kvCacheType,
+        form.kvCacheOffload,
+        form.batchSize,
+        form.flashAttention,
+      );
       setRecommendation(result);
       if (result.recommendedLayers >= 0) {
         setForm((current) => ({ ...current, gpuLayers: result.recommendedLayers }));
@@ -506,6 +543,10 @@ export function DeploymentFormDialog({
     }
     if (form.serviceType === "chat" && form.contextSize < 256) {
       setError(t("deployments.contextHint"));
+      return;
+    }
+    if (form.kvCacheType !== "f16" && form.flashAttention === "off") {
+      setError(t("deployments.kvRequiresFlash"));
       return;
     }
 
@@ -980,6 +1021,55 @@ export function DeploymentFormDialog({
                     <option value="on">{t("deployments.flashOn")}</option>
                     <option value="off">{t("deployments.flashOff")}</option>
                   </Select>
+                </Field>
+                <Field
+                  label={t("deployments.kvCacheType")}
+                  hint={t("deployments.kvCacheTypeHint")}
+                >
+                  <Select
+                    aria-label={t("deployments.kvCacheType")}
+                    value={form.kvCacheType}
+                    onChange={(event) => {
+                      const kvCacheType = event.target
+                        .value as DeploymentInput["kvCacheType"];
+                      setForm((current) => ({
+                        ...current,
+                        kvCacheType,
+                        flashAttention:
+                          kvCacheType !== "f16" && current.flashAttention === "off"
+                            ? "auto"
+                            : current.flashAttention,
+                      }));
+                    }}
+                  >
+                    <option value="f16">{t("deployments.kvF16")}</option>
+                    <option value="q8_0">{t("deployments.kvQ8_0")}</option>
+                    <option value="q4_0">{t("deployments.kvQ4_0")}</option>
+                  </Select>
+                </Field>
+                <Field
+                  label={t("deployments.kvCacheOffload")}
+                  hint={
+                    form.runtimeType === "cpu"
+                      ? t("deployments.kvCacheOffloadCpu")
+                      : t("deployments.kvCacheOffloadHint")
+                  }
+                >
+                  <div className="flex h-9.5 items-center justify-between rounded-lg border border-border bg-surface-1 px-3">
+                    <span className="text-sm text-foreground">
+                      {form.runtimeType !== "cpu" && form.kvCacheOffload
+                        ? t("common.enabled")
+                        : t("common.disabled")}
+                    </span>
+                    <Switch
+                      checked={form.runtimeType !== "cpu" && form.kvCacheOffload}
+                      disabled={form.runtimeType === "cpu"}
+                      label={t("deployments.kvCacheOffload")}
+                      onCheckedChange={(checked) =>
+                        update("kvCacheOffload", checked)
+                      }
+                    />
+                  </div>
                 </Field>
               </div>
             ) : null}

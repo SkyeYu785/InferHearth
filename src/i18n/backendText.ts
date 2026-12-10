@@ -41,6 +41,8 @@ const exact: Record<string, string> = {
   "The server stopped responding to health checks.": "运行实例已无法响应健康检查。",
   "llama-server returned an error while generating.":
     "llama-server 在生成回复时返回错误。",
+  "Quantized KV cache requires flash attention.":
+    "量化 KV 缓存需要启用 Flash Attention。",
 
   // Deployment not running (chat and API test panels)
   "The model is still loading. Wait for the health check to pass.":

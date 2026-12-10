@@ -1,12 +1,31 @@
-import type { GgufInfo, RuntimeType, SystemInfo } from "@/types";
+import type {
+  FlashAttention,
+  GgufInfo,
+  KvCacheType,
+  RuntimeType,
+  SystemInfo,
+} from "@/types";
 
 const MIB = 1024 * 1024;
-/** llama.cpp allocates transient compute buffers on top of the weights. */
-const GPU_WORKING_BUFFER_BYTES = 512 * MIB;
+/** llama.cpp allocates transient graph/scratch buffers on top of the weights. */
+const GPU_COMPUTE_BUFFER_BYTES = 512 * MIB;
 const RAM_WORKING_BUFFER_BYTES = 256 * MIB;
+/** CUDA context and driver allocations that every GPU process pays. */
+const GPU_CONTEXT_BYTES = 320 * MIB;
+/** f32 logits for one batch token at roughly a 160k vocabulary. */
+const LOGITS_BYTES_PER_TOKEN = 640 * 1024;
+/** llama.cpp defaults to a 512-token micro-batch, which sizes the logits buffer. */
+const MAX_UBATCH = 512;
 /** Reserved so the desktop and driver keep working while a service loads. */
 const GPU_RESERVE_BYTES = 768 * MIB;
 const MIN_CONTEXT = 256;
+
+/** Bytes per KV element. f16 = 2; q8_0 = 34 and q4_0 = 18 bytes per 32 elements. */
+const KV_BYTES_PER_ELEMENT: Record<KvCacheType, number> = {
+  f16: 2,
+  q8_0: 34 / 32,
+  q4_0: 18 / 32,
+};
 
 export type MemoryPoolKind = "vram" | "ram" | "unified";
 export type MemorySeverity = "ok" | "warning" | "danger" | "unknown";
@@ -63,8 +82,9 @@ function tighterContext(a: number | null, b: number | null): number | null {
 
 /**
  * Estimates the VRAM and system RAM a deployment needs for the selected model,
- * context size, and GPU layer count. Mirrors the backend recommendation math:
- * f16 KV cache, per-layer weights, and a fixed working buffer.
+ * context size, GPU layer count, KV cache type, and batch settings. Mirrors the
+ * backend recommendation math: per-layer weights, KV cache, and the runtime
+ * buffers llama.cpp allocates (CUDA context, logits, and graph memory).
  */
 export function estimateDeploymentMemory({
   modelSizeBytes,
@@ -73,6 +93,10 @@ export function estimateDeploymentMemory({
   gpuLayers,
   runtimeType,
   hardware,
+  kvCacheType = "f16",
+  kvCacheOffload = true,
+  batchSize = 512,
+  flashAttention = "auto",
 }: {
   modelSizeBytes: number;
   gguf?: GgufInfo | null;
@@ -80,6 +104,10 @@ export function estimateDeploymentMemory({
   gpuLayers: number;
   runtimeType: RuntimeType;
   hardware?: SystemInfo | null;
+  kvCacheType?: KvCacheType;
+  kvCacheOffload?: boolean;
+  batchSize?: number;
+  flashAttention?: FlashAttention;
 }): DeploymentMemoryEstimate | null {
   const totalLayers = gguf?.blockCount ?? 0;
   if (!modelSizeBytes || totalLayers <= 0) return null;
@@ -93,8 +121,8 @@ export function estimateDeploymentMemory({
   const headDim =
     gguf?.keyLength ?? (embedding > 0 && heads > 0 ? Math.floor(embedding / heads) : 128);
   const valueDim = gguf?.valueLength ?? headDim;
-  // Key and value are stored as f16: two bytes per element.
-  const kvBytesPerLayerToken = kvHeads * (headDim + valueDim) * 2;
+  const kvBytesPerLayerToken =
+    kvHeads * (headDim + valueDim) * KV_BYTES_PER_ELEMENT[kvCacheType];
   const kvBytesPerLayer = kvBytesPerLayerToken * context;
 
   const gpu = hardware?.gpus
@@ -102,11 +130,28 @@ export function estimateDeploymentMemory({
     .sort((a, b) => (b.vramTotal ?? 0) - (a.vramTotal ?? 0))[0];
   const unified = runtimeType !== "cpu" && gpu?.vendor === "Apple";
   const canOffload = runtimeType !== "cpu" && gpu !== undefined;
+  // Budget the app is willing to fill, leaving the desktop and driver headroom.
+  const vramBudget = gpu
+    ? unified
+      ? ((gpu.vramTotal ?? 0) * 2) / 3
+      : Math.max(0, (gpu.vramTotal ?? 0) - (gpu.vramUsed ?? 0) - GPU_RESERVE_BYTES)
+    : 0;
   const offloadedLayers = !canOffload
     ? 0
     : gpuLayers < 0
       ? totalLayers
       : Math.max(0, Math.min(Math.floor(gpuLayers), totalLayers));
+
+  // llama.cpp keeps CUDA context, logits, and the graph scratch buffer on the GPU.
+  // Without flash attention the attention scores dominate and scale with the context.
+  const ubatch = Math.max(1, Math.min(Math.floor(batchSize || MAX_UBATCH), MAX_UBATCH));
+  const attentionBytes =
+    flashAttention === "off" ? context * ubatch * Math.max(1, heads) * 4 : 0;
+  const gpuBufferBytes =
+    GPU_COMPUTE_BUFFER_BYTES +
+    GPU_CONTEXT_BYTES +
+    ubatch * LOGITS_BYTES_PER_TOKEN +
+    attentionBytes;
 
   // MoE models split weights into expert tensors (which llama.cpp can keep in system
   // memory with --n-cpu-moe) and dense tensors (attention, embeddings) that go to VRAM.
@@ -136,14 +181,12 @@ export function estimateDeploymentMemory({
 
   let cpuMoeLayers = 0;
   if (moe && expertBytes > 0 && canOffload && gpu) {
-    const vramTotal = gpu.vramTotal ?? 0;
-    const vramUsed = gpu.vramUsed ?? 0;
-    const budget = unified
-      ? (vramTotal * 2) / 3
-      : Math.max(0, vramTotal - vramUsed - GPU_RESERVE_BYTES);
     const denseOnGpu = densePerLayer * offloadedLayers;
-    const kvOnGpu = kvBytesPerLayer * offloadedLayers;
-    const available = budget - GPU_WORKING_BUFFER_BYTES - denseOnGpu - kvOnGpu;
+    const kvOnGpu = kvCacheOffload ? kvBytesPerLayer * offloadedLayers : 0;
+    const available = Math.max(
+      0,
+      vramBudget - gpuBufferBytes - denseOnGpu - kvOnGpu,
+    );
     const expertsOnGpu =
       expertPerLayer > 0
         ? Math.max(0, Math.min(totalLayers, Math.floor(available / expertPerLayer)))
@@ -156,9 +199,12 @@ export function estimateDeploymentMemory({
   const cpuOverlap = Math.max(0, cpuMoeLayers - (totalLayers - offloadedLayers));
   const gpuExpertLayers = Math.max(0, offloadedLayers - cpuOverlap);
   const weightsGpu = densePerLayer * offloadedLayers + expertPerLayer * gpuExpertLayers;
-  const kvGpu = kvBytesPerLayer * offloadedLayers;
+  const kvGpu = kvCacheOffload ? kvBytesPerLayer * offloadedLayers : 0;
   const weightsCpu = modelSizeBytes - weightsGpu;
-  const kvCpu = kvBytesPerLayer * (totalLayers - offloadedLayers);
+  // `-nkvo` keeps the whole KV cache in system memory, including offloaded layers.
+  const kvCpu = kvCacheOffload
+    ? kvBytesPerLayer * (totalLayers - offloadedLayers)
+    : kvBytesPerLayer * totalLayers;
 
   const memoryTotal = hardware?.memoryTotal ?? null;
   const memoryAvailable = hardware?.memoryAvailable ?? null;
@@ -171,7 +217,8 @@ export function estimateDeploymentMemory({
   let maxContextTokens: number | null = null;
 
   if (unified) {
-    const required = modelSizeBytes + kvBytesPerLayer * totalLayers + GPU_WORKING_BUFFER_BYTES;
+    const kvAll = kvBytesPerLayer * totalLayers;
+    const required = modelSizeBytes + kvAll + gpuBufferBytes;
     pools.push({
       kind: "unified",
       requiredBytes: required,
@@ -179,13 +226,13 @@ export function estimateDeploymentMemory({
       availableBytes: memoryAvailable,
       usedBytes: memoryUsed,
       weightsBytes: modelSizeBytes,
-      kvCacheBytes: kvBytesPerLayer * totalLayers,
-      bufferBytes: GPU_WORKING_BUFFER_BYTES,
+      kvCacheBytes: kvAll,
+      bufferBytes: gpuBufferBytes,
       severity: severityOf(required, memoryAvailable),
     });
     maxContextTokens = contextLimit(
       memoryAvailable,
-      modelSizeBytes + GPU_WORKING_BUFFER_BYTES,
+      modelSizeBytes + gpuBufferBytes,
       kvBytesPerLayerToken * totalLayers,
     );
   } else {
@@ -193,7 +240,7 @@ export function estimateDeploymentMemory({
       const total = gpu.vramTotal ?? null;
       const used = gpu.vramUsed ?? 0;
       const available = total !== null ? Math.max(0, total - used) : null;
-      const required = weightsGpu + kvGpu + GPU_WORKING_BUFFER_BYTES;
+      const required = weightsGpu + kvGpu + gpuBufferBytes;
       pools.push({
         kind: "vram",
         requiredBytes: required,
@@ -202,14 +249,19 @@ export function estimateDeploymentMemory({
         usedBytes: total !== null ? used : null,
         weightsBytes: weightsGpu,
         kvCacheBytes: kvGpu,
-        bufferBytes: GPU_WORKING_BUFFER_BYTES,
+        bufferBytes: gpuBufferBytes,
         severity: severityOf(required, available),
       });
-      maxContextTokens = contextLimit(
-        available,
-        weightsGpu + GPU_WORKING_BUFFER_BYTES,
-        kvBytesPerLayerToken * offloadedLayers,
-      );
+      if (kvCacheOffload) {
+        // Growing the context makes the recommender spill expert weights to system
+        // memory, so the ceiling assumes only dense weights stay on the GPU.
+        const denseOnGpu = densePerLayer * offloadedLayers;
+        maxContextTokens = contextLimit(
+          vramBudget,
+          denseOnGpu + gpuBufferBytes,
+          kvBytesPerLayerToken * offloadedLayers,
+        );
+      }
     }
 
     const ramRequired = weightsCpu + kvCpu + RAM_WORKING_BUFFER_BYTES;
@@ -225,13 +277,16 @@ export function estimateDeploymentMemory({
       severity: severityOf(ramRequired, memoryAvailable),
     });
 
-    if (offloadedLayers < totalLayers) {
+    const kvTokensInRam = kvCacheOffload
+      ? totalLayers - offloadedLayers
+      : totalLayers;
+    if (kvTokensInRam > 0) {
       maxContextTokens = tighterContext(
         maxContextTokens,
         contextLimit(
           memoryAvailable,
           weightsCpu + RAM_WORKING_BUFFER_BYTES,
-          kvBytesPerLayerToken * (totalLayers - offloadedLayers),
+          kvBytesPerLayerToken * kvTokensInRam,
         ),
       );
     }

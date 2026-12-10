@@ -3,8 +3,8 @@ use crate::core::paths::path_to_string;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    GgufInfo, GpuLayerNote, GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo,
-    RuntimeType, SystemInfo,
+    FlashAttention, GgufInfo, GpuLayerNote, GpuLayerRecommendation, KvCacheType, Model,
+    RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo,
 };
 use serde::Deserialize;
 #[cfg(windows)]
@@ -15,6 +15,14 @@ use std::process::Command;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MIB: u64 = 1024 * 1024;
+/// llama.cpp graph scratch buffer allocated on top of the weights.
+const GPU_COMPUTE_BUFFER: u64 = 512 * MIB;
+/// CUDA context and driver allocations every GPU process pays.
+const GPU_CONTEXT_BYTES: u64 = 320 * MIB;
+/// f32 logits for one batch token at roughly a 160k vocabulary.
+const LOGITS_BYTES_PER_TOKEN: u64 = 640 * 1024;
+/// llama.cpp defaults to a 512-token micro-batch.
+const MAX_UBATCH: u64 = 512;
 
 #[derive(Debug, Clone, Deserialize)]
 struct RuntimeManifest {
@@ -470,6 +478,10 @@ pub fn recommend_gpu_layers(
     model: &Model,
     system: &SystemInfo,
     context_size: u32,
+    kv_cache_type: KvCacheType,
+    kv_cache_offload: bool,
+    batch_size: u32,
+    flash_attention: FlashAttention,
 ) -> GpuLayerRecommendation {
     let note = |code: &str| GpuLayerNote {
         code: code.into(),
@@ -547,8 +559,12 @@ pub fn recommend_gpu_layers(
         .and_then(|info| info.value_length)
         .unwrap_or(head_dim);
     let kv_heads = kv_heads.unwrap_or(1).max(1);
-    // K and V are stored as f16 by default: 2 bytes per element.
-    let kv_per_layer_token = (kv_heads as u64) * (head_dim as u64 + value_dim as u64) * 2;
+    // K and V use the selected cache type; f16 stores two bytes per element and the
+    // quantized types are block-quantized (q8_0 = 34 bytes, q4_0 = 18 bytes per 32).
+    let kv_bytes_x32 = (kv_heads as u64)
+        .saturating_mul(head_dim as u64 + value_dim as u64)
+        .saturating_mul(kv_cache_type.bytes_per_element_x32());
+    let kv_per_layer_token = kv_bytes_x32 / 32;
     let kv_total = kv_per_layer_token
         .saturating_mul(context_size as u64)
         .saturating_mul(block_count as u64);
@@ -563,9 +579,28 @@ pub fn recommend_gpu_layers(
         .and_then(|info| moe_weight_split(info, model.size));
     let (expert_bytes, dense_bytes) = moe_split.unwrap_or((0, model.size));
     let per_layer_weights = dense_bytes / block_count as u64;
-    let per_layer_kv = kv_per_layer_token.saturating_mul(context_size as u64);
+    // `-nkvo` keeps the whole KV cache in system memory, so it no longer competes for VRAM.
+    let per_layer_kv = if kv_cache_offload {
+        kv_per_layer_token.saturating_mul(context_size as u64)
+    } else {
+        0
+    };
     let per_layer_cost = per_layer_weights.saturating_add(per_layer_kv);
-    let working_buffer = 512 * MIB;
+    // Mirror the frontend estimate: graph scratch, CUDA context, logits for the
+    // micro-batch, and the quadratic attention buffer when flash attention is off.
+    let ubatch = (batch_size as u64).clamp(1, MAX_UBATCH);
+    let attention_buffer = if flash_attention == FlashAttention::Off {
+        (context_size as u64)
+            .saturating_mul(ubatch)
+            .saturating_mul(heads.unwrap_or(1).max(1) as u64)
+            .saturating_mul(4)
+    } else {
+        0
+    };
+    let working_buffer = GPU_COMPUTE_BUFFER
+        .saturating_add(GPU_CONTEXT_BYTES)
+        .saturating_add(ubatch.saturating_mul(LOGITS_BYTES_PER_TOKEN))
+        .saturating_add(attention_buffer);
 
     let recommended = if per_layer_cost == 0 || budget <= working_buffer {
         0
@@ -607,6 +642,9 @@ pub fn recommend_gpu_layers(
             // Only some layers are offloaded; their experts stay on the CPU with them.
             (true, None) => notes.push(note("moe_partial_offload")),
         }
+    }
+    if !kv_cache_offload {
+        notes.push(note("kv_cache_host"));
     }
     if unified_memory {
         notes.push(note("unified_memory"));

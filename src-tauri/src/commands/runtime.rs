@@ -1,6 +1,8 @@
 use crate::core::runtime_manager::recommend_gpu_layers;
 use crate::error::{AppError, AppResult};
-use crate::models::{GpuLayerRecommendation, RuntimeInfo, RuntimeType};
+use crate::models::{
+    FlashAttention, GpuLayerRecommendation, KvCacheType, RuntimeInfo, RuntimeType,
+};
 use crate::state::AppState;
 use tauri::{AppHandle, Emitter, State};
 
@@ -40,6 +42,10 @@ pub async fn get_gpu_layer_recommendation(
     state: State<'_, AppState>,
     model_id: String,
     context_size: Option<u32>,
+    kv_cache_type: Option<KvCacheType>,
+    kv_cache_offload: Option<bool>,
+    batch_size: Option<u32>,
+    flash_attention: Option<FlashAttention>,
 ) -> AppResult<GpuLayerRecommendation> {
     let db = state.db.clone();
     let hardware = state.hardware.read().unwrap().clone();
@@ -51,6 +57,10 @@ pub async fn get_gpu_layer_recommendation(
             &model,
             &hardware,
             context_size.unwrap_or(8192).max(256),
+            kv_cache_type.unwrap_or_default(),
+            kv_cache_offload.unwrap_or(true),
+            batch_size.unwrap_or(512).clamp(1, 65_536),
+            flash_attention.unwrap_or(FlashAttention::Auto),
         ))
     })
     .await

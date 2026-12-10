@@ -1,7 +1,7 @@
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    AppSettings, Deployment, DeploymentInput, FlashAttention, IgnoredModel, Model, ModelStatus,
-    RuntimeType, ServiceType,
+    AppSettings, Deployment, DeploymentInput, FlashAttention, IgnoredModel, KvCacheType, Model,
+    ModelStatus, RuntimeType, ServiceType,
 };
 use chrono::Utc;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -73,6 +73,8 @@ impl Database {
                 threads INTEGER NOT NULL,
                 batch_size INTEGER NOT NULL,
                 flash_attention TEXT NOT NULL,
+                kv_cache_type TEXT NOT NULL DEFAULT 'f16',
+                kv_cache_offload INTEGER NOT NULL DEFAULT 1,
                 api_key_enabled INTEGER NOT NULL DEFAULT 0,
                 api_key_encrypted BLOB,
                 last_pid INTEGER,
@@ -106,6 +108,27 @@ impl Database {
         if !has_service_type {
             conn.execute(
                 "ALTER TABLE deployments ADD COLUMN service_type TEXT NOT NULL DEFAULT 'chat'",
+                [],
+            )?;
+        }
+        let columns: Vec<String> = {
+            let mut stmt = conn.prepare("PRAGMA table_info(deployments)")?;
+            let mut rows = stmt.query([])?;
+            let mut names = Vec::new();
+            while let Some(row) = rows.next()? {
+                names.push(row.get::<_, String>(1)?);
+            }
+            names
+        };
+        if !columns.iter().any(|name| name == "kv_cache_type") {
+            conn.execute(
+                "ALTER TABLE deployments ADD COLUMN kv_cache_type TEXT NOT NULL DEFAULT 'f16'",
+                [],
+            )?;
+        }
+        if !columns.iter().any(|name| name == "kv_cache_offload") {
+            conn.execute(
+                "ALTER TABLE deployments ADD COLUMN kv_cache_offload INTEGER NOT NULL DEFAULT 1",
                 [],
             )?;
         }
@@ -321,7 +344,7 @@ impl Database {
         let mut stmt = conn.prepare(
             "SELECT id, name, model_id, runtime_type, runtime_version, service_type, host, port,
                     context_size, gpu_layers, threads, batch_size, flash_attention, api_key_enabled,
-                    created_at, updated_at
+                    created_at, updated_at, kv_cache_type, kv_cache_offload
              FROM deployments ORDER BY created_at",
         )?;
         let rows = stmt.query_map([], deployment_from_row)?;
@@ -334,7 +357,7 @@ impl Database {
             .query_row(
                 "SELECT id, name, model_id, runtime_type, runtime_version, service_type, host, port,
                         context_size, gpu_layers, threads, batch_size, flash_attention,
-                        api_key_enabled, created_at, updated_at
+                        api_key_enabled, created_at, updated_at, kv_cache_type, kv_cache_offload
                  FROM deployments WHERE id = ?1",
                 params![id],
                 deployment_from_row,
@@ -363,6 +386,8 @@ impl Database {
             threads: input.threads,
             batch_size: input.batch_size,
             flash_attention: input.flash_attention,
+            kv_cache_type: input.kv_cache_type,
+            kv_cache_offload: input.kv_cache_offload,
             api_key_enabled: input.api_key_enabled,
             created_at: now.clone(),
             updated_at: now,
@@ -371,9 +396,10 @@ impl Database {
         conn.execute(
             "INSERT INTO deployments(id, name, model_id, runtime_type, runtime_version,
                                      service_type, host, port, context_size, gpu_layers, threads,
-                                     batch_size, flash_attention, api_key_enabled,
-                                     api_key_encrypted, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                                     batch_size, flash_attention, kv_cache_type, kv_cache_offload,
+                                     api_key_enabled, api_key_encrypted, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
+                     ?18, ?19)",
             params![
                 deployment.id,
                 deployment.name,
@@ -388,6 +414,8 @@ impl Database {
                 deployment.threads,
                 deployment.batch_size,
                 deployment.flash_attention.as_arg(),
+                deployment.kv_cache_type.as_arg(),
+                deployment.kv_cache_offload as i64,
                 deployment.api_key_enabled as i64,
                 api_key_encrypted,
                 deployment.created_at,
@@ -412,7 +440,8 @@ impl Database {
                     "UPDATE deployments SET name=?2, model_id=?3, runtime_type=?4,
                         runtime_version=?5, service_type=?6, host=?7, port=?8, context_size=?9,
                         gpu_layers=?10, threads=?11, batch_size=?12, flash_attention=?13,
-                        api_key_enabled=?14, api_key_encrypted=?15, updated_at=?16 WHERE id=?1",
+                        kv_cache_type=?14, kv_cache_offload=?15,
+                        api_key_enabled=?16, api_key_encrypted=?17, updated_at=?18 WHERE id=?1",
                     params![
                         id,
                         input.name.trim(),
@@ -427,6 +456,8 @@ impl Database {
                         input.threads,
                         input.batch_size,
                         input.flash_attention.as_arg(),
+                        input.kv_cache_type.as_arg(),
+                        input.kv_cache_offload as i64,
                         input.api_key_enabled as i64,
                         blob,
                         now
@@ -438,7 +469,8 @@ impl Database {
                     "UPDATE deployments SET name=?2, model_id=?3, runtime_type=?4,
                         runtime_version=?5, service_type=?6, host=?7, port=?8, context_size=?9,
                         gpu_layers=?10, threads=?11, batch_size=?12, flash_attention=?13,
-                        api_key_enabled=?14, api_key_encrypted=NULL, updated_at=?15 WHERE id=?1",
+                        kv_cache_type=?14, kv_cache_offload=?15,
+                        api_key_enabled=?16, api_key_encrypted=NULL, updated_at=?17 WHERE id=?1",
                     params![
                         id,
                         input.name.trim(),
@@ -453,6 +485,8 @@ impl Database {
                         input.threads,
                         input.batch_size,
                         input.flash_attention.as_arg(),
+                        input.kv_cache_type.as_arg(),
+                        input.kv_cache_offload as i64,
                         input.api_key_enabled as i64,
                         now
                     ],
@@ -463,7 +497,8 @@ impl Database {
                     "UPDATE deployments SET name=?2, model_id=?3, runtime_type=?4,
                         runtime_version=?5, service_type=?6, host=?7, port=?8, context_size=?9,
                         gpu_layers=?10, threads=?11, batch_size=?12, flash_attention=?13,
-                        api_key_enabled=?14, updated_at=?15 WHERE id=?1",
+                        kv_cache_type=?14, kv_cache_offload=?15,
+                        api_key_enabled=?16, updated_at=?17 WHERE id=?1",
                     params![
                         id,
                         input.name.trim(),
@@ -478,6 +513,8 @@ impl Database {
                         input.threads,
                         input.batch_size,
                         input.flash_attention.as_arg(),
+                        input.kv_cache_type.as_arg(),
+                        input.kv_cache_offload as i64,
                         input.api_key_enabled as i64,
                         now
                     ],
@@ -570,6 +607,8 @@ fn deployment_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Deployment> 
         threads: row.get::<_, i64>(10)? as i32,
         batch_size: row.get::<_, i64>(11)? as u32,
         flash_attention,
+        kv_cache_type: KvCacheType::parse(&row.get::<_, String>(16)?),
+        kv_cache_offload: row.get::<_, i64>(17)? != 0,
         api_key_enabled: row.get::<_, i64>(13)? != 0,
         created_at: row.get(14)?,
         updated_at: row.get(15)?,
@@ -620,5 +659,7 @@ mod tests {
         let deployments = db.deployments().unwrap();
         assert_eq!(deployments.len(), 1);
         assert_eq!(deployments[0].service_type, ServiceType::Chat);
+        assert_eq!(deployments[0].kv_cache_type, KvCacheType::F16);
+        assert!(deployments[0].kv_cache_offload);
     }
 }
