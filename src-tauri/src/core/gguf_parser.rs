@@ -76,6 +76,10 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
         head_count_kv: None,
         key_length: None,
         value_length: None,
+        expert_count: None,
+        expert_used_count: None,
+        expert_feed_forward_length: None,
+        expert_shared_feed_forward_length: None,
         warnings: Vec::new(),
     };
 
@@ -122,6 +126,23 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
                     uint_key(&values, &format!("{arch}.attention.key_length")).map(|v| v as u32);
                 info.value_length =
                     uint_key(&values, &format!("{arch}.attention.value_length")).map(|v| v as u32);
+                // MoE models store one expert count per architecture. Older conversions used
+                // `moe_expert_count`, so accept it as a fallback.
+                info.expert_count = uint_key(&values, &format!("{arch}.expert_count"))
+                    .or_else(|| uint_key(&values, &format!("{arch}.moe_expert_count")))
+                    .map(|v| v as u32)
+                    .filter(|count| *count > 0);
+                info.expert_used_count = uint_key(&values, &format!("{arch}.expert_used_count"))
+                    .map(|v| v as u32)
+                    .filter(|count| *count > 0);
+                info.expert_feed_forward_length =
+                    uint_key(&values, &format!("{arch}.expert_feed_forward_length"))
+                        .map(|v| v as u32)
+                        .filter(|length| *length > 0);
+                info.expert_shared_feed_forward_length =
+                    uint_key(&values, &format!("{arch}.expert_shared_feed_forward_length"))
+                        .map(|v| v as u32)
+                        .filter(|length| *length > 0);
             }
         }
         Err(err) => {
@@ -154,7 +175,12 @@ fn read_metadata(
             || key.ends_with(".attention.head_count")
             || key.ends_with(".attention.head_count_kv")
             || key.ends_with(".attention.key_length")
-            || key.ends_with(".attention.value_length");
+            || key.ends_with(".attention.value_length")
+            || key.ends_with(".expert_count")
+            || key.ends_with(".moe_expert_count")
+            || key.ends_with(".expert_used_count")
+            || key.ends_with(".expert_feed_forward_length")
+            || key.ends_with(".expert_shared_feed_forward_length");
         if interesting {
             if let Some(value) = value {
                 values.insert(key, value);
@@ -391,7 +417,7 @@ mod tests {
         buf.extend_from_slice(&GGUF_MAGIC.to_le_bytes());
         buf.extend_from_slice(&3u32.to_le_bytes());
         buf.extend_from_slice(&300u64.to_le_bytes());
-        buf.extend_from_slice(&9u64.to_le_bytes());
+        buf.extend_from_slice(&13u64.to_le_bytes());
         metadata_str(&mut buf, "general.architecture", "llama");
         metadata_str(&mut buf, "general.name", "Tiny Test Model");
         metadata_u32(&mut buf, "general.file_type", 15);
@@ -401,6 +427,10 @@ mod tests {
         metadata_u32(&mut buf, "llama.embedding_length", 4096);
         metadata_u32(&mut buf, "llama.attention.head_count", 32);
         metadata_u32(&mut buf, "llama.attention.head_count_kv", 8);
+        metadata_u32(&mut buf, "llama.expert_count", 128);
+        metadata_u32(&mut buf, "llama.expert_used_count", 8);
+        metadata_u32(&mut buf, "llama.expert_feed_forward_length", 768);
+        metadata_u32(&mut buf, "llama.expert_shared_feed_forward_length", 512);
         buf
     }
 
@@ -417,6 +447,10 @@ mod tests {
         assert_eq!(info.parameter_count, Some(7_615_616_000));
         assert_eq!(info.block_count, Some(32));
         assert_eq!(info.head_count_kv, Some(8));
+        assert_eq!(info.expert_count, Some(128));
+        assert_eq!(info.expert_used_count, Some(8));
+        assert_eq!(info.expert_feed_forward_length, Some(768));
+        assert_eq!(info.expert_shared_feed_forward_length, Some(512));
         assert!(info.warnings.is_empty());
     }
 

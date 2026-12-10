@@ -153,6 +153,10 @@ const en = {
   "models.layers": "Layers",
   "models.embedding": "Embedding",
   "models.attentionHeads": "Attention heads",
+  "models.moe": "MoE",
+  "models.experts": "Experts",
+  "models.expertsCount": "{count} experts",
+  "models.expertsValue": "{count} experts · {active} active",
   "models.parseWarning": "Metadata warning",
   "models.parseError": "GGUF parse error",
   "models.shardMissing": "Shard {index} is missing",
@@ -269,6 +273,15 @@ const en = {
     "The whole model may not fit in VRAM. Reduce context size or GPU layers if startup runs out of memory.",
   "deployments.noteVramInUse":
     "{size} MiB of VRAM was already in use when this estimate was made.",
+  "deployments.moeBadge": "MoE",
+  "deployments.noteMoeAllOnGpu": "All MoE expert weights fit in VRAM.",
+  "deployments.noteMoeCpuExperts":
+    "MoE model: expert weights of the first {count} layer(s) stay in system memory; dense weights and KV cache are offloaded to the GPU.",
+  "deployments.noteMoePartialOffload":
+    "Only part of the layers fit in VRAM; experts of the CPU layers stay in system memory too.",
+  "deployments.noteMoeEstimateUnknown":
+    "MoE metadata is incomplete; the estimate treats the whole model as GPU-resident.",
+  "deployments.moeSplit": "MoE weights: {experts} expert · {dense} dense.",
   "deployments.resourceEstimate": "Memory estimate",
   "deployments.resourceVram": "VRAM",
   "deployments.resourceRam": "System memory",
@@ -602,6 +615,10 @@ const zh: Record<Keys, string> = {
   "models.layers": "层数",
   "models.embedding": "嵌入维度",
   "models.attentionHeads": "注意力头",
+  "models.moe": "MoE",
+  "models.experts": "专家数",
+  "models.expertsCount": "{count} 个专家",
+  "models.expertsValue": "{count} 个专家 · 激活 {active} 个",
   "models.parseWarning": "元数据警告",
   "models.parseError": "GGUF 解析错误",
   "models.shardMissing": "分片 {index} 缺失",
@@ -707,6 +724,15 @@ const zh: Record<Keys, string> = {
   "deployments.noteMayNotFit":
     "整个模型可能无法完全放入显存。若启动时显存不足，请减小上下文长度或 GPU 层数。",
   "deployments.noteVramInUse": "生成该估算时已有 {size} MiB 显存被占用。",
+  "deployments.moeBadge": "MoE",
+  "deployments.noteMoeAllOnGpu": "全部 MoE 专家权重均可放入显存。",
+  "deployments.noteMoeCpuExperts":
+    "MoE 模型：前 {count} 层的专家权重保留在内存中，稠密权重与 KV 缓存卸载到 GPU。",
+  "deployments.noteMoePartialOffload":
+    "仅部分层能放入显存；留在 CPU 的层其专家权重也保留在内存中。",
+  "deployments.noteMoeEstimateUnknown":
+    "MoE 元数据不完整，估算按整模型驻留显存处理。",
+  "deployments.moeSplit": "MoE 权重：专家 {experts} · 稠密 {dense}。",
   "deployments.resourceEstimate": "内存预估",
   "deployments.resourceVram": "显存",
   "deployments.resourceRam": "系统内存",

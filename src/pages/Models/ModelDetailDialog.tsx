@@ -128,6 +128,9 @@ export function ModelDetailDialog({
             {detail.model.architecture ? (
               <Badge variant="outline">{detail.model.architecture}</Badge>
             ) : null}
+            {gguf?.expertCount && gguf.expertCount > 1 ? (
+              <Badge variant="info">{t("models.moe")}</Badge>
+            ) : null}
             {detail.model.shardCount > 1 ? (
               <Badge variant="info">
                 {t("models.shardCount", { count: detail.model.shardCount })}
@@ -203,6 +206,19 @@ export function ModelDetailDialog({
                       : t("common.na")
                   }
                 />
+                {gguf.expertCount && gguf.expertCount > 1 ? (
+                  <InfoTile
+                    label={t("models.experts")}
+                    value={
+                      gguf.expertUsedCount
+                        ? t("models.expertsValue", {
+                            count: gguf.expertCount,
+                            active: gguf.expertUsedCount,
+                          })
+                        : t("models.expertsCount", { count: gguf.expertCount })
+                    }
+                  />
+                ) : null}
               </div>
             </div>
           ) : null}

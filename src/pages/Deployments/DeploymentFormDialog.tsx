@@ -72,6 +72,10 @@ const GPU_NOTE_KEYS: Record<string, TranslationKey> = {
   estimate_basis: "deployments.noteEstimateBasis",
   may_not_fit: "deployments.noteMayNotFit",
   vram_in_use: "deployments.noteVramInUse",
+  moe_all_on_gpu: "deployments.noteMoeAllOnGpu",
+  moe_cpu_experts: "deployments.noteMoeCpuExperts",
+  moe_partial_offload: "deployments.noteMoePartialOffload",
+  moe_estimate_unknown: "deployments.noteMoeEstimateUnknown",
 };
 
 const POOL_LABEL_KEYS: Record<MemoryPoolEstimate["kind"], TranslationKey> = {
@@ -536,7 +540,7 @@ export function DeploymentFormDialog({
   const gpuNotes = recommendation
     ? recommendation.notes.flatMap((note) => {
         const key = GPU_NOTE_KEYS[note.code];
-        return key ? [t(key, { size: note.value ?? 0 })] : [];
+        return key ? [t(key, { size: note.value ?? 0, count: note.value ?? 0 })] : [];
       })
     : [];
 
@@ -876,6 +880,14 @@ export function DeploymentFormDialog({
                     </div>
                   ))}
                 </div>
+                {estimate.moe && estimate.expertBytes > 0 ? (
+                  <p className="mt-2 text-[11px] leading-relaxed text-subtle">
+                    {t("deployments.moeSplit", {
+                      experts: formatBytes(estimate.expertBytes),
+                      dense: formatBytes(estimate.denseBytes),
+                    })}
+                  </p>
+                ) : null}
                 {estimateHints.length ? (
                   <ul className="mt-2.5 space-y-1 text-xs leading-relaxed">
                     {estimateHints.map((hint, index) => (
@@ -999,6 +1011,9 @@ export function DeploymentFormDialog({
                     size: formatBytes(recommendation.vramBudgetBytes),
                   })}
                 </Badge>
+                {recommendation.moe ? (
+                  <Badge variant="info">{t("deployments.moeBadge")}</Badge>
+                ) : null}
                 {recommendation.estimated ? (
                   <Badge variant="muted">{t("deployments.estimate")}</Badge>
                 ) : null}

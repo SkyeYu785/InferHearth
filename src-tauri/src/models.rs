@@ -179,6 +179,14 @@ pub struct GgufInfo {
     pub head_count_kv: Option<u32>,
     pub key_length: Option<u32>,
     pub value_length: Option<u32>,
+    /// Number of experts per layer for mixture-of-experts models.
+    pub expert_count: Option<u32>,
+    /// Experts activated per token. Kept for display; it does not change weight size.
+    pub expert_used_count: Option<u32>,
+    /// Per-expert feed-forward width, used to estimate expert weight bytes.
+    pub expert_feed_forward_length: Option<u32>,
+    /// Feed-forward width of always-active shared experts, which stay dense.
+    pub expert_shared_feed_forward_length: Option<u32>,
     pub warnings: Vec<String>,
 }
 
@@ -485,6 +493,14 @@ pub struct GpuLayerRecommendation {
     pub vram_budget_bytes: u64,
     pub estimated_kv_cache_bytes: u64,
     pub per_layer_bytes: Option<u64>,
+    /// True when the GGUF declares mixture-of-experts weights.
+    pub moe: bool,
+    /// Estimated bytes of expert tensors, which can stay in system memory.
+    pub expert_bytes: u64,
+    /// Estimated bytes of non-expert (attention/embedding) tensors, which are offloaded to the GPU.
+    pub dense_bytes: u64,
+    /// Layers whose expert weights should stay in system memory (`--n-cpu-moe`).
+    pub cpu_moe_layers: Option<u32>,
     pub estimated: bool,
     pub notes: Vec<GpuLayerNote>,
 }

@@ -40,6 +40,14 @@ export interface GgufInfo {
   headCountKv?: number | null;
   keyLength?: number | null;
   valueLength?: number | null;
+  /** Experts per layer for mixture-of-experts models. */
+  expertCount?: number | null;
+  /** Experts activated per token. */
+  expertUsedCount?: number | null;
+  /** Per-expert feed-forward width, used to estimate expert weight bytes. */
+  expertFeedForwardLength?: number | null;
+  /** Feed-forward width of always-active shared experts (dense weights). */
+  expertSharedFeedForwardLength?: number | null;
   warnings: string[];
 }
 
@@ -288,6 +296,11 @@ export interface GpuLayerRecommendation {
   vramBudgetBytes: number;
   estimatedKvCacheBytes: number;
   perLayerBytes?: number | null;
+  moe: boolean;
+  expertBytes: number;
+  denseBytes: number;
+  /** Layers whose expert weights should stay in system memory (`--n-cpu-moe`). */
+  cpuMoeLayers?: number | null;
   estimated: boolean;
   notes: GpuLayerNote[];
 }

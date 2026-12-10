@@ -3,7 +3,7 @@ use crate::core::paths::AppPaths;
 use crate::core::process_manager::{
     api_base_url, connect_host, log_path_for, LaunchSpec, ProcessManager,
 };
-use crate::core::runtime_manager::RuntimeManager;
+use crate::core::runtime_manager::{recommend_gpu_layers, RuntimeManager};
 use crate::core::security::{protect_secret, unprotect_secret};
 use crate::database::Database;
 use crate::error::{AppError, AppResult};
@@ -226,7 +226,21 @@ impl DeploymentManager {
         } else {
             None
         };
-        let args = build_server_args(&deployment, &model.path, &alias, api_key_file.as_deref());
+        // MoE expert weights are the biggest VRAM consumer. Keep the ones that do not fit
+        // in system memory so the dense part of every layer can still run on the GPU.
+        let cpu_moe_layers = if deployment.runtime_type.is_gpu() && deployment.gpu_layers != 0 {
+            let hardware = self.hardware.read().unwrap().clone();
+            recommend_gpu_layers(&model, &hardware, deployment.context_size).cpu_moe_layers
+        } else {
+            None
+        };
+        let args = build_server_args(
+            &deployment,
+            &model.path,
+            &alias,
+            api_key_file.as_deref(),
+            cpu_moe_layers,
+        );
         let spec = LaunchSpec {
             deployment_id: deployment.id.clone(),
             executable: self.runtime.server_path(deployment.runtime_type),
@@ -461,6 +475,7 @@ pub fn build_server_args(
     model_path: &str,
     alias: &str,
     api_key_file: Option<&std::path::Path>,
+    cpu_moe_layers: Option<u32>,
 ) -> Vec<String> {
     let mut args = vec![
         "-m".into(),
@@ -504,6 +519,10 @@ pub fn build_server_args(
         ServiceType::Chat => {}
         ServiceType::Embedding => args.push("--embeddings".into()),
         ServiceType::Rerank => args.push("--reranking".into()),
+    }
+    if let Some(layers) = cpu_moe_layers.filter(|layers| *layers > 0) {
+        args.push("--n-cpu-moe".into());
+        args.push(layers.to_string());
     }
     if deployment.threads > 0 {
         args.push("-t".into());
@@ -797,6 +816,7 @@ mod tests {
             "C:\\Models\\a b.gguf",
             "inferhearth-abc",
             Some(std::path::Path::new("C:\\Temp\\key.txt")),
+            None,
         );
         assert!(args
             .windows(2)
@@ -851,7 +871,7 @@ mod tests {
         let mut config = deployment();
         config.runtime_type = RuntimeType::Cpu;
         config.gpu_layers = 0;
-        let args = build_server_args(&config, "model.gguf", "alias", None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "0"]));
     }
 
@@ -860,12 +880,24 @@ mod tests {
         let mut config = deployment();
         config.runtime_type = RuntimeType::Metal;
         config.gpu_layers = 33;
-        let args = build_server_args(&config, "model.gguf", "alias", None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "33"]));
 
         config.gpu_layers = -1;
-        let args = build_server_args(&config, "model.gguf", "alias", None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "auto"]));
+    }
+
+    #[test]
+    fn moe_experts_stay_on_cpu_when_requested() {
+        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(12));
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["--n-cpu-moe", "12"]));
+
+        // Zero means every expert layer fits in VRAM, so no flag is emitted.
+        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(0));
+        assert!(!args.iter().any(|arg| arg == "--n-cpu-moe"));
     }
 
     #[test]
@@ -880,7 +912,7 @@ mod tests {
     fn embedding_service_enables_embedding_endpoint() {
         let mut config = deployment();
         config.service_type = ServiceType::Embedding;
-        let args = build_server_args(&config, "embed.gguf", "alias", None);
+        let args = build_server_args(&config, "embed.gguf", "alias", None, None);
         assert!(args.contains(&"--embeddings".to_string()));
         assert!(!args.contains(&"--reranking".to_string()));
         assert!(!args.contains(&"-c".to_string()));
@@ -890,7 +922,7 @@ mod tests {
     fn rerank_service_enables_rerank_endpoint() {
         let mut config = deployment();
         config.service_type = ServiceType::Rerank;
-        let args = build_server_args(&config, "rerank.gguf", "alias", None);
+        let args = build_server_args(&config, "rerank.gguf", "alias", None, None);
         assert!(args.contains(&"--reranking".to_string()));
         assert!(!args.contains(&"--embeddings".to_string()));
         assert!(!args.contains(&"-c".to_string()));

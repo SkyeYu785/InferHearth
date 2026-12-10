@@ -3,8 +3,8 @@ use crate::core::paths::path_to_string;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    GpuLayerNote, GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo, RuntimeType,
-    SystemInfo,
+    GgufInfo, GpuLayerNote, GpuLayerRecommendation, Model, RuntimeBuildInfo, RuntimeInfo,
+    RuntimeType, SystemInfo,
 };
 use serde::Deserialize;
 #[cfg(windows)]
@@ -489,6 +489,10 @@ pub fn recommend_gpu_layers(
             vram_budget_bytes: 0,
             estimated_kv_cache_bytes: 0,
             per_layer_bytes: None,
+            moe: false,
+            expert_bytes: 0,
+            dense_bytes: model.size,
+            cpu_moe_layers: None,
             estimated: false,
             notes: vec![note("no_gpu")],
         };
@@ -515,6 +519,13 @@ pub fn recommend_gpu_layers(
             vram_budget_bytes: budget,
             estimated_kv_cache_bytes: 0,
             per_layer_bytes: None,
+            moe: gguf
+                .as_ref()
+                .map(|info| info.expert_count.unwrap_or(0) > 1)
+                .unwrap_or(false),
+            expert_bytes: 0,
+            dense_bytes: model.size,
+            cpu_moe_layers: None,
             estimated: false,
             notes: vec![note("no_layer_count")],
         };
@@ -541,7 +552,17 @@ pub fn recommend_gpu_layers(
     let kv_total = kv_per_layer_token
         .saturating_mul(context_size as u64)
         .saturating_mul(block_count as u64);
-    let per_layer_weights = model.size / block_count as u64;
+    // MoE models keep expert tensors in system memory, so only the dense part of each
+    // layer competes for VRAM. Without usable MoE metadata, fall back to whole-layer math.
+    let moe = gguf
+        .as_ref()
+        .map(|info| info.expert_count.unwrap_or(0) > 1)
+        .unwrap_or(false);
+    let moe_split = gguf
+        .as_ref()
+        .and_then(|info| moe_weight_split(info, model.size));
+    let (expert_bytes, dense_bytes) = moe_split.unwrap_or((0, model.size));
+    let per_layer_weights = dense_bytes / block_count as u64;
     let per_layer_kv = kv_per_layer_token.saturating_mul(context_size as u64);
     let per_layer_cost = per_layer_weights.saturating_add(per_layer_kv);
     let working_buffer = 512 * MIB;
@@ -553,7 +574,40 @@ pub fn recommend_gpu_layers(
         layers.min(block_count as u64) as i32
     };
 
+    // When the dense part of every layer fits, llama.cpp can offload all layers and keep
+    // only the expert tensors that do not fit in system memory. `--n-cpu-moe N` applies to
+    // the first N layers, matching the calculation below.
+    let cpu_moe_layers = if moe_split.is_some() && recommended == block_count as i32 {
+        let expert_per_layer = expert_bytes / block_count as u64;
+        let dense_on_gpu = per_layer_weights.saturating_mul(recommended as u64);
+        let kv_on_gpu = per_layer_kv.saturating_mul(recommended as u64);
+        let expert_budget = budget
+            .saturating_sub(working_buffer)
+            .saturating_sub(dense_on_gpu)
+            .saturating_sub(kv_on_gpu);
+        let experts_on_gpu = if expert_per_layer == 0 {
+            block_count as u64
+        } else {
+            (expert_budget / expert_per_layer).min(block_count as u64)
+        };
+        Some((block_count as u64 - experts_on_gpu) as u32)
+    } else {
+        None
+    };
+
     let mut notes = Vec::new();
+    if moe {
+        match (moe_split.is_some(), cpu_moe_layers) {
+            (false, _) => notes.push(note("moe_estimate_unknown")),
+            (true, Some(0)) => notes.push(note("moe_all_on_gpu")),
+            (true, Some(_)) => notes.push(GpuLayerNote {
+                code: "moe_cpu_experts".into(),
+                value: cpu_moe_layers.map(|layers| layers as u64),
+            }),
+            // Only some layers are offloaded; their experts stay on the CPU with them.
+            (true, None) => notes.push(note("moe_partial_offload")),
+        }
+    }
     if unified_memory {
         notes.push(note("unified_memory"));
     } else {
@@ -577,9 +631,85 @@ pub fn recommend_gpu_layers(
         vram_budget_bytes: budget,
         estimated_kv_cache_bytes: kv_total,
         per_layer_bytes: Some(per_layer_cost),
+        moe,
+        expert_bytes,
+        dense_bytes,
+        cpu_moe_layers,
         estimated: true,
         notes,
     }
+}
+
+/// Estimate how many bytes of a MoE model are expert tensors.
+///
+/// Expert weights per layer are three dense matrices (gate, up, down) of
+/// `embedding × expert_feed_forward_length` for every expert. The average bytes per
+/// parameter comes from `general.parameter_count` and the file size, so quantized
+/// models are handled without reading the tensor directory.
+fn moe_weight_split(info: &GgufInfo, model_size: u64) -> Option<(u64, u64)> {
+    let experts = info.expert_count.filter(|count| *count > 1)? as u64;
+    let block_count = info.block_count.filter(|count| *count > 0)? as u64;
+    let embedding = info.embedding_length.filter(|value| *value > 0)? as u64;
+    let feed_forward = info
+        .expert_feed_forward_length
+        .filter(|value| *value > 0)? as u64;
+    let expert_params = block_count
+        .saturating_mul(experts)
+        .saturating_mul(3)
+        .saturating_mul(embedding)
+        .saturating_mul(feed_forward);
+    if expert_params == 0 || model_size == 0 {
+        return None;
+    }
+    // `general.parameter_count` is optional. When it is missing, derive an approximate
+    // total from the architecture so the expert/dense ratio still reflects this file.
+    let total_params = info
+        .parameter_count
+        .filter(|count| *count > expert_params)
+        .unwrap_or_else(|| {
+            expert_params + dense_parameter_estimate(info, block_count, embedding)
+        });
+    if total_params <= expert_params {
+        return None;
+    }
+    let expert_bytes =
+        ((model_size as u128 * expert_params as u128) / total_params as u128) as u64;
+    if expert_bytes == 0 || expert_bytes >= model_size {
+        return None;
+    }
+    Some((expert_bytes, model_size - expert_bytes))
+}
+
+/// Approximate the non-expert parameters of one MoE model: shared experts, attention
+/// projections and biases. Embeddings are omitted, which slightly overstates the
+/// expert share but never treats expert weights as GPU-resident.
+fn dense_parameter_estimate(info: &GgufInfo, block_count: u64, embedding: u64) -> u64 {
+    let shared_ffn = info.expert_shared_feed_forward_length.unwrap_or(0) as u64;
+    let shared_params = block_count
+        .saturating_mul(3)
+        .saturating_mul(embedding)
+        .saturating_mul(shared_ffn);
+    let head_count = info.head_count.filter(|count| *count > 0).unwrap_or(1) as u64;
+    let kv_heads = info
+        .head_count_kv
+        .filter(|count| *count > 0)
+        .map(|count| count as u64)
+        .unwrap_or(head_count);
+    let head_dim = info
+        .key_length
+        .filter(|value| *value > 0)
+        .map(|value| value as u64)
+        .unwrap_or(embedding / head_count.max(1));
+    // q and o are embedding²; k and v are embedding × (kv_heads × head_dim).
+    let attention_per_layer = 2u64
+        .saturating_mul(embedding)
+        .saturating_mul(embedding)
+        .saturating_add(
+            2u64.saturating_mul(embedding)
+                .saturating_mul(kv_heads)
+                .saturating_mul(head_dim),
+        );
+    shared_params.saturating_add(block_count.saturating_mul(attention_per_layer))
 }
 
 #[cfg(test)]
@@ -596,6 +726,55 @@ mod tests {
             .and_then(|raw| serde_json::from_str::<RuntimeManifest>(&raw).ok())
             .expect("runtime manifest must parse");
         RuntimeManager { root, manifest }
+    }
+
+    fn moe_info() -> GgufInfo {
+        GgufInfo {
+            version: 3,
+            tensor_count: 0,
+            metadata_count: 0,
+            architecture: Some("qwen3moe".into()),
+            name: None,
+            file_type: None,
+            quantization: None,
+            parameter_count: Some(30_000_000_000),
+            block_count: Some(48),
+            context_length: None,
+            embedding_length: Some(2048),
+            head_count: None,
+            head_count_kv: None,
+            key_length: None,
+            value_length: None,
+            expert_count: Some(128),
+            expert_used_count: Some(8),
+            expert_feed_forward_length: Some(768),
+            expert_shared_feed_forward_length: None,
+            warnings: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn splits_moe_weights_from_metadata() {
+        let (expert, dense) = moe_weight_split(&moe_info(), 18_000_000_000).unwrap();
+        assert!(expert > dense);
+        assert_eq!(expert + dense, 18_000_000_000);
+    }
+
+    #[test]
+    fn splits_moe_weights_without_parameter_count() {
+        let mut info = moe_info();
+        info.parameter_count = None;
+        // 35 GB of Q4_K_M weights for roughly 34 B parameters.
+        let (expert, dense) = moe_weight_split(&info, 35_184_587_040).unwrap();
+        assert!(expert > dense);
+        assert_eq!(expert + dense, 35_184_587_040);
+    }
+
+    #[test]
+    fn moe_split_requires_feed_forward_length() {
+        let mut info = moe_info();
+        info.expert_feed_forward_length = None;
+        assert!(moe_weight_split(&info, 18_000_000_000).is_none());
     }
 
     #[test]

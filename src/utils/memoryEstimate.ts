@@ -4,6 +4,8 @@ const MIB = 1024 * 1024;
 /** llama.cpp allocates transient compute buffers on top of the weights. */
 const GPU_WORKING_BUFFER_BYTES = 512 * MIB;
 const RAM_WORKING_BUFFER_BYTES = 256 * MIB;
+/** Reserved so the desktop and driver keep working while a service loads. */
+const GPU_RESERVE_BYTES = 768 * MIB;
 const MIN_CONTEXT = 256;
 
 export type MemoryPoolKind = "vram" | "ram" | "unified";
@@ -28,6 +30,12 @@ export interface DeploymentMemoryEstimate {
   /** Best-case context window with the selected GPU layers inside the tighter pool. */
   maxContextTokens: number | null;
   pools: MemoryPoolEstimate[];
+  /** Mixture-of-experts model: expert weights can stay in system memory. */
+  moe: boolean;
+  expertBytes: number;
+  denseBytes: number;
+  /** Layers whose expert weights stay in system memory (`--n-cpu-moe`). */
+  cpuMoeLayers: number;
 }
 
 function severityOf(requiredBytes: number, availableBytes: number | null): MemorySeverity {
@@ -100,8 +108,54 @@ export function estimateDeploymentMemory({
       ? totalLayers
       : Math.max(0, Math.min(Math.floor(gpuLayers), totalLayers));
 
-  const weightsPerLayer = modelSizeBytes / totalLayers;
-  const weightsGpu = weightsPerLayer * offloadedLayers;
+  // MoE models split weights into expert tensors (which llama.cpp can keep in system
+  // memory with --n-cpu-moe) and dense tensors (attention, embeddings) that go to VRAM.
+  const expertCount = gguf?.expertCount ?? 0;
+  const expertFeedForward = gguf?.expertFeedForwardLength ?? 0;
+  const sharedFeedForward = gguf?.expertSharedFeedForwardLength ?? 0;
+  const parameterCount = gguf?.parameterCount ?? 0;
+  const moe = expertCount > 1;
+  let expertBytes = 0;
+  if (moe && expertFeedForward > 0 && embedding > 0) {
+    const expertParams = totalLayers * expertCount * 3 * embedding * expertFeedForward;
+    // Share the file between expert and dense tensors. `general.parameter_count` is
+    // optional, so derive an approximate total from the architecture when missing.
+    const sharedParams = totalLayers * 3 * embedding * sharedFeedForward;
+    const attentionPerLayer =
+      2 * embedding * embedding + 2 * embedding * kvHeads * headDim;
+    const denseParams = sharedParams + totalLayers * attentionPerLayer;
+    const totalParams =
+      parameterCount > expertParams ? parameterCount : expertParams + denseParams;
+    const estimated =
+      totalParams > 0 ? Math.round(modelSizeBytes * (expertParams / totalParams)) : 0;
+    if (estimated > 0 && estimated < modelSizeBytes) expertBytes = estimated;
+  }
+  const denseBytes = Math.max(0, modelSizeBytes - expertBytes);
+  const densePerLayer = denseBytes / totalLayers;
+  const expertPerLayer = expertBytes / totalLayers;
+
+  let cpuMoeLayers = 0;
+  if (moe && expertBytes > 0 && canOffload && gpu) {
+    const vramTotal = gpu.vramTotal ?? 0;
+    const vramUsed = gpu.vramUsed ?? 0;
+    const budget = unified
+      ? (vramTotal * 2) / 3
+      : Math.max(0, vramTotal - vramUsed - GPU_RESERVE_BYTES);
+    const denseOnGpu = densePerLayer * offloadedLayers;
+    const kvOnGpu = kvBytesPerLayer * offloadedLayers;
+    const available = budget - GPU_WORKING_BUFFER_BYTES - denseOnGpu - kvOnGpu;
+    const expertsOnGpu =
+      expertPerLayer > 0
+        ? Math.max(0, Math.min(totalLayers, Math.floor(available / expertPerLayer)))
+        : totalLayers;
+    cpuMoeLayers = Math.max(0, totalLayers - expertsOnGpu);
+  }
+
+  // Experts of layers that are already on the CPU sit in system memory too; only the
+  // overlapping offloaded layers contribute expert bytes to VRAM.
+  const cpuOverlap = Math.max(0, cpuMoeLayers - (totalLayers - offloadedLayers));
+  const gpuExpertLayers = Math.max(0, offloadedLayers - cpuOverlap);
+  const weightsGpu = densePerLayer * offloadedLayers + expertPerLayer * gpuExpertLayers;
   const kvGpu = kvBytesPerLayer * offloadedLayers;
   const weightsCpu = modelSizeBytes - weightsGpu;
   const kvCpu = kvBytesPerLayer * (totalLayers - offloadedLayers);
@@ -189,5 +243,9 @@ export function estimateDeploymentMemory({
     unified,
     maxContextTokens,
     pools,
+    moe,
+    expertBytes,
+    denseBytes,
+    cpuMoeLayers,
   };
 }
