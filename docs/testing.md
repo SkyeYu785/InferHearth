@@ -45,6 +45,10 @@ Rust unit tests cover:
 Environment: Windows 11 x64 build 26300, NVIDIA GeForce RTX 4060 8 GB,
 driver 610.60, CUDA 13.0 driver API.
 
+> The tables below record the b12921 smoke test. After upgrading to b13098, the
+> Windows CPU/CUDA `--version` output and all archive SHA-256 hashes were re-verified;
+> the macOS binary was installed from the verified archive but not re-run here.
+
 Model: `stories260K.gguf` (1.18 MB) placed in
 `%LOCALAPPDATA%\InferHearth\models`.
 

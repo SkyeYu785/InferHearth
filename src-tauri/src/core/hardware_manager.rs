@@ -19,7 +19,7 @@ const MIN_CUDA_DRIVER_MAJOR: u32 = 580;
 #[cfg(windows)]
 const FULL_FEATURE_CUDA_DRIVER_MAJOR: u32 = 620;
 
-/// Native SASS architectures found in the pinned b12921 CUDA 13.5
+/// Native SASS architectures found in the pinned b13098 CUDA 13.5
 /// `ggml-cuda.dll`. Keep this list in sync with
 /// `resources/runtime/llama.cpp/manifest.json` when upgrading llama.cpp.
 #[cfg(windows)]

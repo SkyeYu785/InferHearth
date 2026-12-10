@@ -13,20 +13,20 @@ Never use `latest`.
 | Item | Value |
 | --- | --- |
 | Project | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) |
-| Release | **b12921** (2026-12-02) |
-| Version string | `1.1.0-dev (build 12921, commit 08dc1cea9)` |
+| Release | **b13098** (2026-12-09) |
+| Version string | `1.1.1-dev (build 13098, commit 7b9a6d7ec)` |
 | License | MIT |
 
 Archives:
 
 | Build | Archive | SHA-256 | Size |
 | --- | --- | --- | --- |
-| CPU (Windows) | `llama-b12921-bin-win-cpu-x64.zip` | `808655544475B6902463826516D6A7095E1C6F5CF10F13407DC73396006A5687` | 25.6 MB |
-| CUDA 13.5 (Windows) | `llama-b12921-bin-win-cuda-13.5-x64.zip` | `DD5D768D35B606C438358D734BC8088946074D53AA07CC313FFFB3C876F67238` | 234.3 MB |
+| CPU (Windows) | `llama-b13098-bin-win-cpu-x64.zip` | `EDB9BEA2C1365F09508DBE6E1090E31C20BA4C3AF64540494DA4BEF56B120283` | 25.6 MB |
+| CUDA 13.5 (Windows) | `llama-b13098-bin-win-cuda-13.5-x64.zip` | `520E94044CAA2FCD6C90C962C9BD0053DD2D32B617115E20254CEDB43D184105` | 235.4 MB |
 | CUDA runtime DLLs (Windows) | `cudart-llama-bin-win-cuda-13.5-x64.zip` | `C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA` | 426.3 MB |
-| Universal arm64 (macOS) | `llama-b12921-bin-macos-arm64.tar.gz` | `426a9bceb1570d1f7c9022ddba56f33d0ac0d3e8299eb8ddf4cf78f093b8fbde` | 17.1 MB |
+| Universal arm64 (macOS) | `llama-b13098-bin-macos-arm64.tar.gz` | `2a67bba7a36e5be7a5ce371c7b78e6825ea11fc65e5c6d660bc57e7b8e4a087c` | 17.2 MB |
 
-Source: <https://github.com/ggml-org/llama.cpp/releases/tag/b12921>
+Source: <https://github.com/ggml-org/llama.cpp/releases/tag/b13098>
 
 ## Installation layout
 

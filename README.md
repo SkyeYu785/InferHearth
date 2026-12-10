@@ -9,7 +9,7 @@ OpenAI-compatible API, and provides a built-in streaming chat client.
 
 ![status](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64%20%7C%20macOS%20Apple%20Silicon-0078D4)
 ![tauri](https://img.shields.io/badge/Tauri-2-24C8DB)
-![runtime](https://img.shields.io/badge/llama.cpp-b12921-55F0C7)
+![runtime](https://img.shields.io/badge/llama.cpp-b13098-55F0C7)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![github](https://img.shields.io/badge/github-SkyeYu785%2FInferHearth-181717)
 
@@ -34,7 +34,7 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 
 ## What V1.0 does
 
-- **Bundled llama.cpp Runtime** — pinned **b12921**: CPU and CUDA 13.5 Windows x64
+- **Bundled llama.cpp Runtime** — pinned **b13098**: CPU and CUDA 13.5 Windows x64
   builds, plus the universal macOS arm64 build with the Metal backend. Only the files
   required by `llama-server` are installed; the bundled CLI tools and RPC backend are
   omitted.

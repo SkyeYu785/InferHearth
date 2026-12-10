@@ -5,10 +5,10 @@
 # files required by llama-server are copied into src-tauri/resources/runtime/llama.cpp/metal.
 set -euo pipefail
 
-VERSION="b12921"
+VERSION="b13098"
 ARCHIVE="llama-${VERSION}-bin-macos-arm64.tar.gz"
 URL="https://github.com/ggml-org/llama.cpp/releases/download/${VERSION}/${ARCHIVE}"
-SHA256="426a9bceb1570d1f7c9022ddba56f33d0ac0d3e8299eb8ddf4cf78f093b8fbde"
+SHA256="2a67bba7a36e5be7a5ce371c7b78e6825ea11fc65e5c6d660bc57e7b8e4a087c"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"

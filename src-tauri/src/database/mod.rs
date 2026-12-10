@@ -608,7 +608,7 @@ mod tests {
                     updated_at TEXT NOT NULL
                 );
                 INSERT INTO deployments VALUES (
-                    'legacy-id','Legacy','model-id','cpu','b12921','127.0.0.1',8080,
+                    'legacy-id','Legacy','model-id','cpu','b13098','127.0.0.1',8080,
                     8192,0,0,512,'auto',0,NULL,NULL,
                     '2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z'
                 );

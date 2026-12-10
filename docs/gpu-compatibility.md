@@ -1,6 +1,6 @@
 # GPU and Driver Compatibility
 
-InferHearth bundles a fixed llama.cpp **b12921** runtime. On Windows, the CUDA build is
+InferHearth bundles a fixed llama.cpp **b13098** runtime. On Windows, the CUDA build is
 compiled with **CUDA 13.5** and ships the matching CUDA runtime DLLs. On macOS, the
 Apple Silicon build uses **Metal**. This page records which GPU and driver combinations
 work.

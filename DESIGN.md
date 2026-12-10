@@ -530,7 +530,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Stretch a card to match a taller neighbor and leave dead space.
 - Style read-only values as inputs.
 - Use accent for health or success for decoration.
-- Show internal strings (`windows-nvidia-smi`, `b12921` as a context hint, raw UUIDs as aliases).
+- Show internal strings (`windows-nvidia-smi`, `b13098` as a context hint, raw UUIDs as aliases).
 - Reintroduce 10px text.
 - Put Delete next to Edit as two bare icons.
 - Add a decorative element that looks like a button.

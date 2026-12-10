@@ -11,19 +11,19 @@ $ProgressPreference = "SilentlyContinue"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $RuntimeRoot = Join-Path $ProjectRoot "src-tauri\resources\runtime\llama.cpp"
 $CacheRoot = Join-Path $ProjectRoot ".runtime-cache"
-$Version = "b12921"
+$Version = "b13098"
 
 $Assets = @{
     cpu = @{
         Archive = "llama-$Version-bin-win-cpu-x64.zip"
         Url = "https://github.com/ggml-org/llama.cpp/releases/download/$Version/llama-$Version-bin-win-cpu-x64.zip"
-        Sha256 = "808655544475B6902463826516D6A7095E1C6F5CF10F13407DC73396006A5687"
+        Sha256 = "EDB9BEA2C1365F09508DBE6E1090E31C20BA4C3AF64540494DA4BEF56B120283"
         Target = Join-Path $RuntimeRoot "cpu"
     }
     cuda = @{
         Archive = "llama-$Version-bin-win-cuda-13.5-x64.zip"
         Url = "https://github.com/ggml-org/llama.cpp/releases/download/$Version/llama-$Version-bin-win-cuda-13.5-x64.zip"
-        Sha256 = "DD5D768D35B606C438358D734BC8088946074D53AA07CC313FFFB3C876F67238"
+        Sha256 = "520E94044CAA2FCD6C90C962C9BD0053DD2D32B617115E20254CEDB43D184105"
         Target = Join-Path $RuntimeRoot "cuda"
         ExtraArchive = "cudart-llama-bin-win-cuda-13.5-x64.zip"
         ExtraUrl = "https://github.com/ggml-org/llama.cpp/releases/download/$Version/cudart-llama-bin-win-cuda-13.5-x64.zip"

@@ -23,7 +23,7 @@ Rust Core
 ├── ChatManager          cancellation flags for streaming chat
 └── Database (SQLite)    models, ignored_models, deployments, app_settings
         ▼
-llama-server  (CPU/CUDA on Windows, CPU/Metal on macOS, pinned b12921)
+llama-server  (CPU/CUDA on Windows, CPU/Metal on macOS, pinned b13098)
         ▼
 http://127.0.0.1:<port>   OpenAI-compatible API
 ```

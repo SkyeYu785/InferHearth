@@ -1,32 +1,32 @@
 {
   "runtime": "llama.cpp",
-  "pinnedVersion": "b12921",
-  "llamaCppVersion": "1.1.0-dev (build 12921, commit 08dc1cea9)",
-  "releasedAt": "2026-12-02",
-  "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b12921",
+  "pinnedVersion": "b13098",
+  "llamaCppVersion": "1.1.1-dev (build 13098, commit 7b9a6d7ec)",
+  "releasedAt": "2026-12-09",
+  "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13098",
   "license": "MIT",
   "builds": {
     "cpu": {
-      "archive": "llama-b12921-bin-win-cpu-x64.zip",
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-win-cpu-x64.zip",
-      "sha256": "808655544475B6902463826516D6A7095E1C6F5CF10F13407DC73396006A5687",
-      "sizeBytes": 25565632
+      "archive": "llama-b13098-bin-win-cpu-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/llama-b13098-bin-win-cpu-x64.zip",
+      "sha256": "EDB9BEA2C1365F09508DBE6E1090E31C20BA4C3AF64540494DA4BEF56B120283",
+      "sizeBytes": 25644888
     },
     "cuda": {
-      "archive": "llama-b12921-bin-win-cuda-13.5-x64.zip",
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-win-cuda-13.5-x64.zip",
-      "sha256": "DD5D768D35B606C438358D734BC8088946074D53AA07CC313FFFB3C876F67238",
+      "archive": "llama-b13098-bin-win-cuda-13.5-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/llama-b13098-bin-win-cuda-13.5-x64.zip",
+      "sha256": "520E94044CAA2FCD6C90C962C9BD0053DD2D32B617115E20254CEDB43D184105",
       "cudartArchive": "cudart-llama-bin-win-cuda-13.5-x64.zip",
-      "cudartUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "cudartUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/cudart-llama-bin-win-cuda-13.5-x64.zip",
       "cudartSha256": "C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA",
       "cudartSizeBytes": 426314199,
       "note": "The CUDA build requires the matching cudart archive. Both archives are extracted into the cuda runtime directory. NVIDIA display drivers are never redistributed."
     },
     "macos": {
-      "archive": "llama-b12921-bin-macos-arm64.tar.gz",
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12921/llama-b12921-bin-macos-arm64.tar.gz",
-      "sha256": "426a9bceb1570d1f7c9022ddba56f33d0ac0d3e8299eb8ddf4cf78f093b8fbde",
-      "sizeBytes": 17052279,
+      "archive": "llama-b13098-bin-macos-arm64.tar.gz",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/llama-b13098-bin-macos-arm64.tar.gz",
+      "sha256": "2a67bba7a36e5be7a5ce371c7b78e6825ea11fc65e5c6d660bc57e7b8e4a087c",
+      "sizeBytes": 17239529,
       "architecture": "arm64",
       "minimumMacOS": "11.0",
       "note": "Apple Silicon only. The single universal build contains both the Metal and CPU backends; CPU deployments run it with -ngl 0. Metal shaders are embedded in libggml-metal.dylib."

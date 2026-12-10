@@ -6,7 +6,7 @@ included in every installer and redistributed alongside the application.
 ## llama.cpp
 
 - Project: https://github.com/ggml-org/llama.cpp
-- Version bundled by the official build script: **b12921**
+- Version bundled by the official build script: **b13098**
 - License: MIT
 - Copyright: The llama.cpp contributors
 - Redistribution: The official Windows x64 and macOS arm64 release archives are
@@ -14,7 +14,7 @@ included in every installer and redistributed alongside the application.
   directory. The macOS fetch script re-signs the relocatable dylibs ad-hoc so they can
   be loaded from the application bundle.
 - Source of binaries:
-  - https://github.com/ggml-org/llama.cpp/releases/tag/b12921
+  - https://github.com/ggml-org/llama.cpp/releases/tag/b13098
 
 The full MIT license text is available at:
 https://github.com/ggml-org/llama.cpp/blob/master/LICENSE

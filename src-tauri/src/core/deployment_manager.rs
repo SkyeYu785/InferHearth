@@ -794,7 +794,7 @@ mod tests {
             name: "Test".into(),
             model_id: "model".into(),
             runtime_type: RuntimeType::Cuda,
-            runtime_version: "b12921".into(),
+            runtime_version: "b13098".into(),
             service_type: ServiceType::Chat,
             host: "127.0.0.1".into(),
             port: 8080,

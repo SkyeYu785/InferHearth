@@ -115,9 +115,9 @@ impl RuntimeManager {
             .ok()
             .and_then(|raw| serde_json::from_str::<RuntimeManifest>(&raw).ok())
             .unwrap_or_else(|| RuntimeManifest {
-                pinned_version: "b12921".into(),
-                llama_cpp_version: "1.1.0-dev (build 12921)".into(),
-                source: "https://github.com/ggml-org/llama.cpp/releases/tag/b12921".into(),
+                pinned_version: "b13098".into(),
+                llama_cpp_version: "1.1.1-dev (build 13098)".into(),
+                source: "https://github.com/ggml-org/llama.cpp/releases/tag/b13098".into(),
                 required_files: None,
                 macos: None,
             });
@@ -818,7 +818,7 @@ mod tests {
             "Metal runtime should be available: missing files {:?}, missing dependencies {:?}, error {:?}",
             metal.missing_files, metal.missing_dependencies, metal.error
         );
-        assert!(metal.version.as_deref().unwrap_or("").contains("1.1.0"));
+        assert!(metal.version.as_deref().unwrap_or("").contains("1.1.1"));
 
         let cpu = manager.validate(RuntimeType::Cpu);
         assert!(
