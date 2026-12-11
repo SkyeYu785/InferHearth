@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, Eraser, RefreshCw, Terminal } from "lucide-react";
+import { ArrowDownToLine, Eraser, Terminal } from "lucide-react";
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
@@ -20,21 +20,17 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
   const logs = useAppStore((state) => state.logs[deploymentId] ?? EMPTY_LOGS);
   const setLogs = useAppStore((state) => state.setLogs);
   const clearLogsLocal = useAppStore((state) => state.clearLogsLocal);
-  const [loading, setLoading] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
   const [stream, setStream] = useState<"all" | "stdout" | "stderr">("all");
   const [query, setQuery] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
-    setLoading(true);
     try {
       const items = await getDeploymentLogs(deploymentId, 1000);
       setLogs(deploymentId, items);
     } catch (error) {
       toast.error(t("errors.loadFailed"), normalizeError(error).message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -104,15 +100,6 @@ export function LogViewer({ deploymentId }: { deploymentId: string }) {
             />
             {t("deployments.autoScroll")}
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => void load()}
-            title={t("common.refresh")}
-            aria-label={t("common.refresh")}
-          >
-            <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
-          </Button>
           <Button variant="ghost" size="sm" onClick={clear}>
             <Eraser className="size-3.5" />
             {t("deployments.clearLogs")}
