@@ -164,13 +164,40 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
     Ok(info)
 }
 
-/// llama.cpp exposes the thinking switch to the chat template as a variable. Templates
-/// without one of these markers cannot be asked to skip reasoning per request.
+/// llama.cpp exposes the thinking switch to the chat template as a Jinja variable.
+/// Only identifiers inside a Jinja tag count, so prose or comments that merely mention
+/// "thinking" cannot expose a switch whose request flags do nothing.
 fn chat_template_supports_reasoning(template: &str) -> bool {
-    let lower = template.to_ascii_lowercase();
-    ["enable_thinking", "thinking", "reasoning_effort", "<|think|>"]
-        .iter()
-        .any(|marker| lower.contains(marker))
+    let bytes = template.as_bytes();
+    let mut index = 0;
+    while index + 1 < bytes.len() {
+        match (bytes[index], bytes[index + 1]) {
+            (b'{', b'%') | (b'{', b'{') => {
+                let close = if bytes[index + 1] == b'%' { "%}" } else { "}}" };
+                let Some(end) = template[index + 2..].find(close) else {
+                    break;
+                };
+                if contains_reasoning_identifier(&template[index + 2..index + 2 + end]) {
+                    return true;
+                }
+                index = index + 2 + end + 2;
+            }
+            (b'{', b'#') => {
+                let Some(end) = template[index + 2..].find("#}") else {
+                    break;
+                };
+                index = index + 2 + end + 2;
+            }
+            _ => index += 1,
+        }
+    }
+    false
+}
+
+fn contains_reasoning_identifier(expression: &str) -> bool {
+    expression
+        .split(|character: char| !(character.is_ascii_alphanumeric() || character == '_'))
+        .any(|token| matches!(token, "enable_thinking" | "thinking" | "reasoning_effort"))
 }
 
 fn read_metadata(
@@ -486,6 +513,21 @@ mod tests {
         file.write_all(&buf).unwrap();
         let info = parse_gguf(file.path()).unwrap();
         assert!(info.supports_reasoning);
+    }
+
+    #[test]
+    fn only_counts_thinking_identifiers_inside_jinja_tags() {
+        assert!(chat_template_supports_reasoning("{% if thinking %}...{% endif %}"));
+        assert!(chat_template_supports_reasoning(
+            "{%- if reasoning_effort is defined %}..."
+        ));
+        assert!(!chat_template_supports_reasoning(
+            "You are a helpful assistant. Keep thinking concise."
+        ));
+        assert!(!chat_template_supports_reasoning(
+            "{# thinking mode is documented elsewhere #}"
+        ));
+        assert!(!chat_template_supports_reasoning("{% if is_thinking %}...{% endif %}"));
     }
 
     #[test]

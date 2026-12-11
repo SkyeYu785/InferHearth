@@ -11,11 +11,15 @@ use crate::models::{
     Deployment, DeploymentApiInfo, DeploymentInput, DeploymentView, FlashAttention, Model,
     RuntimeType, ServiceType, SystemInfo,
 };
+use std::collections::HashMap;
+use std::fs;
 use std::net::{IpAddr, TcpListener};
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::SystemTime;
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
 pub struct DeploymentManager {
@@ -24,6 +28,8 @@ pub struct DeploymentManager {
     pub runtime: Arc<RuntimeManager>,
     pub hardware: Arc<RwLock<SystemInfo>>,
     pub paths: AppPaths,
+    /// Chat-template reasoning capability per model file, invalidated by mtime and size.
+    reasoning_cache: Mutex<HashMap<PathBuf, (SystemTime, u64, bool)>>,
 }
 
 impl DeploymentManager {
@@ -40,6 +46,7 @@ impl DeploymentManager {
             runtime,
             hardware,
             paths,
+            reasoning_cache: Mutex::new(HashMap::new()),
         }
     }
 
@@ -347,7 +354,9 @@ impl DeploymentManager {
             None
         };
         let supports_reasoning = if deployment.service_type == ServiceType::Chat {
-            gguf_info().map(|info| info.supports_reasoning)
+            model
+                .as_ref()
+                .and_then(|model| self.model_supports_reasoning(Path::new(&model.path)))
         } else {
             None
         };
@@ -372,6 +381,31 @@ impl DeploymentManager {
             embedding_dimension,
             supports_reasoning,
         })
+    }
+
+    /// The chat template decides whether reasoning can be toggled, but re-reading the GGUF
+    /// metadata on every view is wasteful: the detail page polls `get_deployment` every
+    /// 1.5s while a service is starting or stopping. Cache the answer per model file and
+    /// invalidate it when the file's mtime or size changes.
+    fn model_supports_reasoning(&self, path: &Path) -> Option<bool> {
+        let metadata = fs::metadata(path).ok()?;
+        let modified = metadata.modified().ok()?;
+        let size = metadata.len();
+        if let Ok(cache) = self.reasoning_cache.lock() {
+            if let Some((cached_modified, cached_size, supported)) = cache.get(path) {
+                if *cached_modified == modified && *cached_size == size {
+                    return Some(*supported);
+                }
+            }
+        }
+        let supported = crate::core::gguf_parser::parse_gguf(path)
+            .ok()
+            .map(|info| info.supports_reasoning)
+            .unwrap_or(false);
+        if let Ok(mut cache) = self.reasoning_cache.lock() {
+            cache.insert(path.to_path_buf(), (modified, size, supported));
+        }
+        Some(supported)
     }
 
     fn validate_input(&self, input: &DeploymentInput) -> AppResult<()> {
