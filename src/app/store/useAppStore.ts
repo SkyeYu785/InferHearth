@@ -7,6 +7,7 @@ import type {
   DeploymentStatusEvent,
   DeploymentView,
   Model,
+  RunUsage,
   RuntimeInfo,
   ScanProgress,
   SettingsPatch,
@@ -40,6 +41,8 @@ interface AppStore {
   deployments: DeploymentView[];
   deploymentsLoaded: boolean;
   metrics: Record<string, DeploymentMetrics>;
+  /** Token totals of the last stopped run, keyed by deployment id. Session state only. */
+  lastRunUsage: Record<string, RunUsage>;
   logs: Record<string, DeploymentLog[]>;
   /** Output cap sent with every chat request. A per-request limit, not the context window. */
   chatMaxTokens: number;
@@ -61,6 +64,7 @@ interface AppStore {
   removeDeployment: (deploymentId: string) => void;
   applyStatus: (event: DeploymentStatusEvent) => void;
   setMetrics: (metrics: DeploymentMetrics) => void;
+  rememberRunUsage: (metrics: DeploymentMetrics) => void;
   appendLog: (log: DeploymentLog) => void;
   setLogs: (deploymentId: string, logs: DeploymentLog[]) => void;
   clearLogsLocal: (deploymentId: string) => void;
@@ -123,6 +127,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   deployments: [],
   deploymentsLoaded: false,
   metrics: {},
+  lastRunUsage: {},
   logs: {},
   chatMaxTokens: 4096,
   chatReasoning: true,
@@ -247,12 +252,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
     useChatStore.getState().removeSession(deploymentId);
     set((state) => {
       const metrics = { ...state.metrics };
+      const lastRunUsage = { ...state.lastRunUsage };
       const logs = { ...state.logs };
       delete metrics[deploymentId];
+      delete lastRunUsage[deploymentId];
       delete logs[deploymentId];
       return {
         deployments: state.deployments.filter((item) => item.id !== deploymentId),
         metrics,
+        lastRunUsage,
         logs,
       };
     });
@@ -268,7 +276,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       deployments[index] = mergeRuntime(deployments[index], event);
       // Metrics belong to one server process. Drop the previous run's samples when a new run
       // starts, and drop the final samples when it stops or fails so a stopped deployment
-      // never keeps rendering frozen live values.
+      // never keeps rendering frozen live values. The final token totals are saved before
+      // the stop, so they survive as "last run" until the next run replaces them.
       if (
         event.status !== "starting" &&
         event.status !== "stopped" &&
@@ -278,7 +287,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       const metrics = { ...state.metrics };
       delete metrics[event.deploymentId];
-      return { deployments, metrics };
+      if (event.status !== "starting") {
+        return { deployments, metrics };
+      }
+      const lastRunUsage = { ...state.lastRunUsage };
+      delete lastRunUsage[event.deploymentId];
+      return { deployments, metrics, lastRunUsage };
     }),
 
   setMetrics: (metrics) =>
@@ -304,6 +318,24 @@ export const useAppStore = create<AppStore>((set, get) => ({
         ),
       };
     }),
+
+  rememberRunUsage: (metrics) => {
+    // Only the cumulative token counters stay meaningful once the process is gone;
+    // CPU, memory, and GPU samples describe a live process and are not kept.
+    if (metrics.promptTokens == null && metrics.generatedTokens == null) return;
+    set((state) => ({
+      lastRunUsage: {
+        ...state.lastRunUsage,
+        [metrics.deploymentId]: {
+          endedAt: metrics.timestamp,
+          promptTokens: metrics.promptTokens,
+          promptCachedTokens: metrics.promptCachedTokens,
+          generatedTokens: metrics.generatedTokens,
+          tokensPerSecond: metrics.tokensPerSecond,
+        },
+      },
+    }));
+  },
 
   appendLog: (log) =>
     set((state) => {

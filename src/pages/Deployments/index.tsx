@@ -24,7 +24,12 @@ import { ConfirmDialog } from "@/components/common/Dialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CopyButton } from "@/components/common/CopyButton";
 import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
-import { getDeployments, startDeployment, stopDeployment } from "@/services/deployments";
+import {
+  getDeploymentMetrics,
+  getDeployments,
+  startDeployment,
+  stopDeployment,
+} from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { formatDuration } from "@/utils/format";
 import { DeploymentFormDialog } from "./DeploymentFormDialog";
@@ -35,6 +40,7 @@ export default function DeploymentsPage() {
   const deployments = useAppStore((state) => state.deployments);
   const deploymentsLoaded = useAppStore((state) => state.deploymentsLoaded);
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
+  const rememberRunUsage = useAppStore((state) => state.rememberRunUsage);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopId, setStopId] = useState<string | null>(null);
@@ -48,6 +54,11 @@ export default function DeploymentsPage() {
   const run = async (id: string, action: "start" | "stop") => {
     setBusy(`${action}:${id}`);
     try {
+      if (action === "stop") {
+        // Keep the final token totals: they are only readable while the process lives.
+        const snapshot = await getDeploymentMetrics(id).catch(() => null);
+        if (snapshot) rememberRunUsage(snapshot);
+      }
       const result =
         action === "start" ? await startDeployment(id) : await stopDeployment(id);
       upsertDeployment(result);

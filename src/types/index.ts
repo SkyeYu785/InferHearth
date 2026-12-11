@@ -188,6 +188,21 @@ export interface DeploymentMetrics {
   source: string;
 }
 
+/**
+ * Final token totals of a service process that already stopped. Live samples are
+ * discarded when the process ends; this snapshot keeps only the counters that are
+ * cumulative and therefore still true afterwards. It lives in memory for the app
+ * session, like the chat transcript, and is replaced by the next run.
+ */
+export interface RunUsage {
+  /** When the final sample was taken. */
+  endedAt: string;
+  promptTokens?: number | null;
+  promptCachedTokens?: number | null;
+  generatedTokens?: number | null;
+  tokensPerSecond?: number | null;
+}
+
 export interface AppSettings {
   modelDirectory: string;
   defaultHost: string;

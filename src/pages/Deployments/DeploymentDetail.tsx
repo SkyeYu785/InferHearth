@@ -156,6 +156,8 @@ export default function DeploymentDetailPage() {
   const metrics = useAppStore((state) => state.metrics);
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
   const removeDeployment = useAppStore((state) => state.removeDeployment);
+  const lastRunUsage = useAppStore((state) => state.lastRunUsage);
+  const rememberRunUsage = useAppStore((state) => state.rememberRunUsage);
   const deployment = deployments.find((item) => item.id === id);
   const [loading, setLoading] = useState(!deployment);
   const [notFound, setNotFound] = useState(false);
@@ -285,6 +287,12 @@ export default function DeploymentDetailPage() {
     if (!id) return;
     setBusy(action);
     try {
+      if (action === "stop") {
+        // Scrape one last time while the server is still alive: the 2-second monitor loop
+        // can miss the final tokens, and the counters disappear with the process.
+        const snapshot = await getDeploymentMetrics(id).catch(() => null);
+        if (snapshot) rememberRunUsage(snapshot);
+      }
       const result =
         action === "start"
           ? await startDeployment(id)
@@ -408,8 +416,11 @@ export default function DeploymentDetailPage() {
   const vramScope =
     metric?.gpuMemoryScope === "process" ? t("overview.vramProcess") : t("overview.vramDevice");
   const serverContext = deployment.serverContextSize ?? deployment.contextSize;
-  const hasTokenUsage =
-    running && (metric?.promptTokens != null || metric?.generatedTokens != null);
+  const lastRun = id ? lastRunUsage[id] : undefined;
+  // A stopped run keeps its final token totals for the lifetime of the app session, the
+  // same way the chat transcript does; the row is relabeled so it never reads as live.
+  const usage = running ? metric : lastRun;
+  const hasTokenUsage = usage?.promptTokens != null || usage?.generatedTokens != null;
 
   return (
     <div>
@@ -688,27 +699,27 @@ export default function DeploymentDetailPage() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-[11px] text-subtle">
                   <span className="flex items-center gap-1.5 font-medium">
                     <Activity className="size-3" />
-                    {t("deployments.tokenUsage")}
+                    {running ? t("deployments.tokenUsage") : t("deployments.tokenUsageLastRun")}
                   </span>
                   <span>
                     {t("deployments.tokenInput")}{" "}
                     <span className="font-mono text-foreground tabular-nums">
-                      {formatTokenCount(metric?.promptTokens)}
+                      {formatTokenCount(usage?.promptTokens)}
                     </span>
                   </span>
                   {isChatService ? (
                     <span>
                       {t("deployments.tokenOutput")}{" "}
                       <span className="font-mono text-foreground tabular-nums">
-                        {formatTokenCount(metric?.generatedTokens)}
+                        {formatTokenCount(usage?.generatedTokens)}
                       </span>
                     </span>
                   ) : null}
-                  {metric?.promptCachedTokens != null && (metric.promptTokens ?? 0) > 0 ? (
+                  {usage?.promptCachedTokens != null && (usage.promptTokens ?? 0) > 0 ? (
                     <span>
                       {t("deployments.cacheHit", {
                         percent: formatPercent(
-                          (metric.promptCachedTokens / (metric.promptTokens ?? 1)) * 100,
+                          (usage.promptCachedTokens / (usage.promptTokens ?? 1)) * 100,
                         ),
                       })}
                     </span>
@@ -716,7 +727,7 @@ export default function DeploymentDetailPage() {
                   {isChatService ? (
                     <span className="ml-auto font-mono text-muted-foreground tabular-nums">
                       {t("deployments.tokenRateAverage", {
-                        rate: formatTokenRate(metric?.tokensPerSecond),
+                        rate: formatTokenRate(usage?.tokensPerSecond),
                       })}
                     </span>
                   ) : null}
