@@ -257,6 +257,11 @@ The installers bundle the runtime and third-party license files. Model weights a
 **not** bundled. Build artifacts stay out of the repository; installers are distributed
 manually.
 
+`THIRD_PARTY_LICENSES.md` contains the full license text of every bundled Rust crate and
+frontend production dependency, and is shown in Settings → Licenses. Regenerate it with
+`pnpm licenses:generate` after changing dependencies; the Rust half requires
+`cargo install cargo-about --locked --features cli`.
+
 ## Using the API
 
 When a deployment is running, InferHearth exposes an endpoint and the model alias shown

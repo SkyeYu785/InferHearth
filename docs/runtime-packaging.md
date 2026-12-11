@@ -228,7 +228,8 @@ support matrix.
 7. Run `pnpm runtime:fetch -Force`, `cargo test`, and the acceptance tests in
    `docs/testing.md`.
 8. Confirm NSIS/DMG installer size and run a clean-VM install/uninstall test.
-9. Update `THIRD_PARTY_LICENSES.md` and the About screen if needed.
+9. Run `pnpm licenses:generate` so `THIRD_PARTY_LICENSES.md` matches the new dependency
+   graph. Settings → Licenses reads that bundled file.
 
 ## Licensing
 
