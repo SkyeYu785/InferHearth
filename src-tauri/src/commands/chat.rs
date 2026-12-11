@@ -148,12 +148,20 @@ async fn run_chat(
         "top_p": request.top_p,
         "stream_options": { "include_usage": true }
     });
-    if request.enable_thinking == Some(false) {
+    match request.enable_thinking {
         // Per-request, so turning reasoning off never restarts the service.
         // `reasoning_effort` is the generic switch; the template kwarg covers
         // templates that gate their thinking block on `enable_thinking`.
-        payload["reasoning_effort"] = serde_json::json!("none");
-        payload["chat_template_kwargs"] = serde_json::json!({ "enable_thinking": false });
+        Some(false) => {
+            payload["reasoning_effort"] = serde_json::json!("none");
+            payload["chat_template_kwargs"] = serde_json::json!({ "enable_thinking": false });
+        }
+        // Ask explicitly so templates that require `enable_thinking` to think are not
+        // left at their own default when the toggle is on.
+        Some(true) => {
+            payload["chat_template_kwargs"] = serde_json::json!({ "enable_thinking": true });
+        }
+        None => {}
     }
 
     let client = reqwest::Client::builder()
