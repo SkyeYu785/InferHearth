@@ -30,6 +30,7 @@ import { formatBytes } from "@/utils/format";
 import {
   gpuRuntimeTypes,
   runtimeBuildFor,
+  runtimeHardwareAvailable,
 } from "@/utils/runtime";
 import { cn } from "@/utils/cn";
 
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   const settings = useAppStore((state) => state.settings);
   const bootstrapped = useAppStore((state) => state.bootstrapped);
   const runtime = useAppStore((state) => state.runtime);
+  const hardware = useAppStore((state) => state.hardware);
   const theme = useAppStore((state) => state.theme);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setLanguage = useAppStore((state) => state.setLanguage);
@@ -115,6 +117,22 @@ export default function SettingsPage() {
 
   const runtimeRow = (type: RuntimeType) => {
     const build = runtimeBuildFor(runtime, type);
+    // A GPU build ships on every platform, but it is only usable when the matching
+    // driver and device exist: the CUDA build is installed on an Intel machine and
+    // still cannot run there.
+    const hardwareAvailable =
+      type === "cpu" || !hardware
+        ? true
+        : runtimeHardwareAvailable(runtime, hardware, type);
+    const available = Boolean(build?.available) && hardwareAvailable;
+    const hardwareError =
+      build?.available && !hardwareAvailable
+        ? type === "cuda"
+          ? hardware?.cuda.error
+          : type === "vulkan"
+            ? hardware?.vulkan?.error
+            : hardware?.metal?.error
+        : null;
     const Icon = type === "cpu" ? Cpu : Zap;
     const label =
       type === "cpu"
@@ -140,8 +158,8 @@ export default function SettingsPage() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-medium text-foreground">{label}</p>
-              <Badge variant={build?.available ? "success" : "warning"}>
-                {build?.available ? t("settings.available") : t("settings.unavailable")}
+              <Badge variant={available ? "success" : "warning"}>
+                {available ? t("settings.available") : t("settings.unavailable")}
               </Badge>
             </div>
             <p
@@ -179,6 +197,11 @@ export default function SettingsPage() {
               </p>
             ) : null}
           </div>
+        ) : null}
+        {hardwareError ? (
+          <p className="mt-1.5 pl-11 text-[11px] leading-relaxed text-muted-foreground">
+            {translateBackendText(hardwareError)}
+          </p>
         ) : null}
       </div>
     );

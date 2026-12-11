@@ -323,6 +323,10 @@ Status vocabularies are **per domain**. Do not mix them:
 Rules:
 
 - Status is always **text + color**, never color alone.
+- A GPU runtime build is `available` only when both the build and its driver/device exist.
+  A bundled CUDA build on an Intel or AMD machine is installed but unusable, so it shows
+  `unavailable` with a muted one-line reason (for example "No NVIDIA GPU was detected").
+  Leave build problems (missing files, missing DLLs) in the warning block.
 - Do not introduce `READY` or `ONLINE`. `AVAILABLE` belongs only to runtime builds; `VALID` belongs only to models.
 - Use `DeploymentStatusBadge` and `ModelStatusBadge`; do not hand-roll status pills.
 
