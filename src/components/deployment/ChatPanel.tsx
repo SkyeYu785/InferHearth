@@ -127,6 +127,9 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const [pendingHint, setPendingHint] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  /** Set when the clear dialog is confirmed, so focus lands on a still-usable control. */
+  const focusAfterClearRef = useRef(false);
 
   const { messages, draft, streaming, error, stats, activeAssistantId, reasoningOpen } = session;
 
@@ -151,6 +154,16 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     const timer = window.setTimeout(() => setPendingHint(true), PENDING_HINT_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [activeAssistantId]);
+
+  // The clear dialog restores focus to its trigger, but that button is disabled once the
+  // transcript is empty. Land on the composer instead, or on the stopped empty state's
+  // Start action when there is no composer.
+  useEffect(() => {
+    if (clearOpen || !focusAfterClearRef.current) return;
+    focusAfterClearRef.current = false;
+    if (running) textareaRef.current?.focus();
+    else startButtonRef.current?.focus();
+  }, [clearOpen, running, messages.length]);
 
   const canSend = draft.trim().length > 0 && !streaming && running;
 
@@ -270,7 +283,12 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
                 {t("chat.notRunningBody")}
               </p>
-              <Button variant="secondary" onClick={start} loading={starting}>
+              <Button
+                ref={startButtonRef}
+                variant="secondary"
+                onClick={start}
+                loading={starting}
+              >
                 <Play className="size-4" />
                 {t("chat.startFirst")}
               </Button>
@@ -467,6 +485,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
         open={clearOpen}
         onClose={() => setClearOpen(false)}
         onConfirm={() => {
+          focusAfterClearRef.current = true;
           clear();
           setClearOpen(false);
         }}
