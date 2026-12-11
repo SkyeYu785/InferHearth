@@ -20,6 +20,7 @@ import * as settingsService from "@/services/settings";
 import { normalizeError } from "@/utils/errors";
 import { setActiveLanguage, translate } from "@/i18n";
 import { toast } from "./useToastStore";
+import { useChatStore } from "./useChatStore";
 
 export type Language = "en" | "zh";
 export type Theme = "system" | "dark" | "light";
@@ -241,7 +242,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return { deployments };
     }),
 
-  removeDeployment: (deploymentId) =>
+  removeDeployment: (deploymentId) => {
+    // A deleted deployment has no conversation to return to.
+    useChatStore.getState().removeSession(deploymentId);
     set((state) => {
       const metrics = { ...state.metrics };
       const logs = { ...state.logs };
@@ -252,7 +255,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
         metrics,
         logs,
       };
-    }),
+    });
+  },
 
   applyStatus: (event) =>
     set((state) => {

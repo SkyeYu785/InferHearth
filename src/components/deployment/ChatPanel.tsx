@@ -14,12 +14,12 @@ import {
   TriangleAlert,
   User,
 } from "lucide-react";
-import type { ChatMessage, DeploymentView } from "@/types";
+import type { DeploymentView } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
+import { useChatSession, useChatStore } from "@/app/store/useChatStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
-import { translateBackendText } from "@/i18n/backendText";
-import { chatCompletion, stopChat } from "@/services/chat";
+import { stopChat } from "@/services/chat";
 import { startDeployment } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
@@ -28,16 +28,6 @@ import { Select } from "@/components/common/Select";
 import { formatTokenCount } from "@/utils/format";
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/utils/cn";
-
-interface UiMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  reasoning?: string;
-  /** Why the reply stopped short, when the server ended it early. */
-  truncated?: "output" | "context";
-  truncatedLimit?: number;
-}
 
 const MAX_TOKEN_CHOICES = [1024, 2048, 4096, 8192];
 const MIN_OUTPUT_TOKENS = 256;
@@ -64,14 +54,6 @@ function resolveOutputLimit(preferred: number, contextSize: number): number {
   if (choices.includes(preferred)) return preferred;
   const lower = [...choices].reverse().find((value) => value <= preferred);
   return lower ?? choices[0];
-}
-
-interface ChatStats {
-  firstTokenMs?: number;
-  tokensPerSecond?: number;
-  completionTokens?: number;
-  promptTokens?: number;
-  totalMs?: number;
 }
 
 /**
@@ -133,40 +115,23 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const setChatMaxTokens = useAppStore((state) => state.setChatMaxTokens);
   const chatReasoning = useAppStore((state) => state.chatReasoning);
   const setChatReasoning = useAppStore((state) => state.setChatReasoning);
-  const [messages, setMessages] = useState<UiMessage[]>([]);
-  const [input, setInput] = useState("");
-  const [streaming, setStreaming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState<ChatStats | null>(null);
+  const session = useChatSession(deployment.id);
+  const sendMessage = useChatStore((state) => state.send);
+  const clearSession = useChatStore((state) => state.clear);
+  const setDraft = useChatStore((state) => state.setDraft);
+  const setReasoningOpen = useChatStore((state) => state.setReasoningOpen);
   const [starting, setStarting] = useState(false);
-  /** The assistant message being generated; null when no turn is live. */
-  const [activeAssistantId, setActiveAssistantId] = useState<string | null>(null);
-  /** Explicit reasoning-panel toggles per message; absent means follow the stream. */
-  const [reasoningOpen, setReasoningOpen] = useState<Record<string, boolean>>({});
   /** Delayed pending hint for the live reply; fast first tokens never show it. */
   const [pendingHint, setPendingHint] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const streamingRef = useRef(false);
-  const deploymentIdRef = useRef(deployment.id);
+
+  const { messages, draft, streaming, error, stats, activeAssistantId, reasoningOpen } = session;
 
   const running = deployment.status === "running";
   const contextSize = deployment.serverContextSize ?? deployment.contextSize;
   const outputLimit = resolveOutputLimit(chatMaxTokens, contextSize);
   const outputLimitOptions = useMemo(() => outputLimitChoices(contextSize), [contextSize]);
-
-  useEffect(() => {
-    if (deploymentIdRef.current !== deployment.id) {
-      deploymentIdRef.current = deployment.id;
-      setMessages([]);
-      setStats(null);
-      setError(null);
-      setReasoningOpen({});
-      setActiveAssistantId(null);
-      setStreaming(false);
-      streamingRef.current = false;
-    }
-  }, [deployment.id]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -185,134 +150,32 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     return () => window.clearTimeout(timer);
   }, [activeAssistantId]);
 
-  useEffect(() => {
-    return () => {
-      if (streamingRef.current) {
-        void stopChat(deploymentIdRef.current).catch(() => undefined);
-      }
-    };
-  }, []);
-
-  const canSend = input.trim().length > 0 && !streaming && running;
-
-  const setStream = (value: boolean) => {
-    streamingRef.current = value;
-    setStreaming(value);
-  };
+  const canSend = draft.trim().length > 0 && !streaming && running;
 
   const clear = () => {
     if (streaming) return;
-    setMessages([]);
-    setStats(null);
-    setError(null);
-    setReasoningOpen({});
-    setActiveAssistantId(null);
+    clearSession(deployment.id);
   };
 
   const toggleReasoning = (id: string, open: boolean) => {
-    setReasoningOpen((current) => ({ ...current, [id]: !open }));
+    setReasoningOpen(deployment.id, id, !open);
   };
 
-  const send = async () => {
+  const send = () => {
     if (!canSend) return;
-    const requestMaxTokens = outputLimit;
-    const content = input.trim();
-    const userMessage: UiMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      content,
-    };
-    const assistantId = crypto.randomUUID();
-    const assistantMessage: UiMessage = {
-      id: assistantId,
-      role: "assistant",
-      content: "",
-    };
-    const history: ChatMessage[] = [...messages, userMessage].map((message) => ({
-      role: message.role,
-      content: message.content,
-    }));
-    setMessages((current) => [...current, userMessage, assistantMessage]);
-    setInput("");
-    setError(null);
-    setStats(null);
-    setActiveAssistantId(assistantId);
-    setStream(true);
-
-    try {
-      await chatCompletion(
-        {
-          deploymentId: deployment.id,
-          messages: history,
-          temperature: 0.7,
-          maxTokens: requestMaxTokens,
-          topP: 0.95,
-          enableThinking: deployment.supportsReasoning ? chatReasoning : undefined,
-        },
-        (event) => {
-          if (event.type === "delta") {
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId
-                  ? {
-                      ...message,
-                      content: message.content + event.content,
-                      reasoning: event.reasoning
-                        ? `${message.reasoning ?? ""}${event.reasoning}`
-                        : message.reasoning,
-                    }
-                  : message,
-              ),
-            );
-          } else if (event.type === "done") {
-            setStats({
-              firstTokenMs: event.firstTokenMs ?? undefined,
-              tokensPerSecond: event.tokensPerSecond ?? undefined,
-              completionTokens: event.completionTokens ?? undefined,
-              promptTokens: event.promptTokens ?? undefined,
-              totalMs: event.totalMs,
-            });
-            if (event.finishReason === "length") {
-              const hitOutputLimit =
-                event.completionTokens == null || event.completionTokens >= requestMaxTokens;
-              setMessages((current) =>
-                current.map((message) =>
-                  message.id === assistantId
-                    ? {
-                        ...message,
-                        truncated: hitOutputLimit ? "output" : "context",
-                        truncatedLimit: hitOutputLimit ? requestMaxTokens : undefined,
-                      }
-                    : message,
-                ),
-              );
-            }
-            setStream(false);
-            setActiveAssistantId(null);
-          } else if (event.type === "stopped") {
-            setStream(false);
-            setActiveAssistantId(null);
-          } else if (event.type === "error") {
-            setError(translateBackendText(event.message));
-            setStream(false);
-            setActiveAssistantId(null);
-          }
-        },
-      );
-      setStream(false);
-    } catch (err) {
-      setError(normalizeError(err).message);
-      setStream(false);
-    } finally {
-      setStream(false);
-      setActiveAssistantId(null);
+    // The turn lives in the chat store, not this component: switching tabs or leaving
+    // the page keeps the reply streaming and drops it back on screen on return.
+    void sendMessage(deployment.id, {
+      maxTokens: outputLimit,
+      enableThinking: deployment.supportsReasoning ? chatReasoning : undefined,
+    }).finally(() => {
       // Keep focus where the reader put it; only restore the composer when
       // focus is not inside the transcript (e.g. on a reasoning toggle).
       const focused = document.activeElement;
       const focusInMessages =
         focused instanceof HTMLElement && scrollRef.current?.contains(focused);
       if (!focusInMessages) textareaRef.current?.focus();
-    }
+    });
   };
 
   const stop = async () => {
@@ -395,27 +258,29 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
       </div>
 
       <div ref={scrollRef} className="scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-5">
-        {!running ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-surface-2 text-subtle">
-              <AlertCircle className="size-5" />
+        {messages.length === 0 ? (
+          !running ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-surface-2 text-subtle">
+                <AlertCircle className="size-5" />
+              </div>
+              <p className="text-sm text-muted-foreground">{t("chat.notRunning")}</p>
+              <Button variant="secondary" onClick={start} loading={starting}>
+                <Play className="size-4" />
+                {t("chat.startFirst")}
+              </Button>
             </div>
-            <p className="text-sm text-muted-foreground">{t("chat.notRunning")}</p>
-            <Button variant="secondary" onClick={start} loading={starting}>
-              <Play className="size-4" />
-              {t("chat.startFirst")}
-            </Button>
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <div className="flex size-12 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-              <Sparkles className="size-5" />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <div className="flex size-12 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
+                <Sparkles className="size-5" />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground">{t("chat.emptyTitle")}</h3>
+              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                {t("chat.emptyBody")}
+              </p>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">{t("chat.emptyTitle")}</h3>
-            <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-              {t("chat.emptyBody")}
-            </p>
-          </div>
+          )
         ) : (
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
             {messages.map((message) => (
@@ -498,82 +363,95 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
       ) : null}
 
       <div className="border-t border-border p-3">
-        <div className="relative rounded-xl border border-border bg-surface-1 focus-within:border-accent/50">
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-            rows={3}
-            disabled={!running}
-            aria-label={t("chat.send")}
-            placeholder={t("chat.placeholder", {
-              model: deployment.modelName ?? deployment.name,
-            })}
-            className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
-          />
-          <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                {t("chat.outputLimit")}
-              </span>
-              <Select
-                value={String(outputLimit)}
-                onChange={(event) => setChatMaxTokens(Number(event.target.value))}
-                disabled={!running || streaming}
-                name="maxTokens"
-                aria-label={t("chat.outputLimit")}
-                title={t("chat.outputLimitHint", { context: contextSize.toLocaleString() })}
-                className="h-8 w-[104px] text-xs"
-              >
-                {outputLimitOptions.map((value) => (
-                  <option key={value} value={value}>
-                    {formatTokenCount(value)}
-                  </option>
-                ))}
-              </Select>
-              {deployment.supportsReasoning ? (
-                <>
-                  <span aria-hidden="true" className="h-4 w-px bg-border" />
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-pressed={chatReasoning}
-                    aria-label={t("chat.reasoningToggle")}
-                    title={
-                      chatReasoning ? t("chat.reasoningDisable") : t("chat.reasoningEnable")
-                    }
-                    onClick={() => setChatReasoning(!chatReasoning)}
-                    disabled={!running || streaming}
-                    className={cn(
-                      chatReasoning &&
-                        "border border-accent/30 bg-accent/10 text-accent hover:border-accent/45 hover:bg-accent/15 hover:text-accent",
-                    )}
-                  >
-                    <Brain className="size-4" aria-hidden="true" />
+        {!running && messages.length > 0 ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-1 px-3.5 py-2">
+            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              <AlertCircle className="size-3.5 shrink-0" />
+              {t("chat.notRunning")}
+            </span>
+            <Button variant="secondary" size="sm" onClick={start} loading={starting}>
+              <Play className="size-3.5" />
+              {t("chat.startFirst")}
+            </Button>
+          </div>
+        ) : (
+          <div className="relative rounded-xl border border-border bg-surface-1 focus-within:border-accent/50">
+            <Textarea
+              ref={textareaRef}
+              value={draft}
+              onChange={(event) => setDraft(deployment.id, event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  send();
+                }
+              }}
+              rows={3}
+              disabled={!running}
+              aria-label={t("chat.send")}
+              placeholder={t("chat.placeholder", {
+                model: deployment.modelName ?? deployment.name,
+              })}
+              className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
+            />
+            <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {t("chat.outputLimit")}
+                </span>
+                <Select
+                  value={String(outputLimit)}
+                  onChange={(event) => setChatMaxTokens(Number(event.target.value))}
+                  disabled={!running || streaming}
+                  name="maxTokens"
+                  aria-label={t("chat.outputLimit")}
+                  title={t("chat.outputLimitHint", { context: contextSize.toLocaleString() })}
+                  className="h-8 w-[104px] text-xs"
+                >
+                  {outputLimitOptions.map((value) => (
+                    <option key={value} value={value}>
+                      {formatTokenCount(value)}
+                    </option>
+                  ))}
+                </Select>
+                {deployment.supportsReasoning ? (
+                  <>
+                    <span aria-hidden="true" className="h-4 w-px bg-border" />
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-pressed={chatReasoning}
+                      aria-label={t("chat.reasoningToggle")}
+                      title={
+                        chatReasoning ? t("chat.reasoningDisable") : t("chat.reasoningEnable")
+                      }
+                      onClick={() => setChatReasoning(!chatReasoning)}
+                      disabled={!running || streaming}
+                      className={cn(
+                        chatReasoning &&
+                          "border border-accent/30 bg-accent/10 text-accent hover:border-accent/45 hover:bg-accent/15 hover:text-accent",
+                      )}
+                    >
+                      <Brain className="size-4" aria-hidden="true" />
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-2">
+                {streaming ? (
+                  <Button variant="danger" size="sm" onClick={stop}>
+                    <CircleStop className="size-3.5" />
+                    {t("chat.stop")}
                   </Button>
-                </>
-              ) : null}
-            </div>
-            <div className="flex items-center gap-2">
-              {streaming ? (
-                <Button variant="danger" size="sm" onClick={stop}>
-                  <CircleStop className="size-3.5" />
-                  {t("chat.stop")}
+                ) : null}
+                <Button variant="primary" size="sm" onClick={send} disabled={!canSend}>
+                  <Send className="size-3.5" />
+                  {t("chat.send")}
                 </Button>
-              ) : null}
-              <Button variant="primary" size="sm" onClick={() => void send()} disabled={!canSend}>
-                <Send className="size-3.5" />
-                {t("chat.send")}
-              </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
         <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-subtle">
           <span className="truncate">{t("chat.sendHint")}</span>
           {usageLabel ? (
