@@ -1,4 +1,3 @@
-#[cfg(windows)]
 use crate::core::runtime_manager::RuntimeManager;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
@@ -80,7 +79,10 @@ pub fn detect_system_info(runtime: Option<&RuntimeManager>) -> AppResult<SystemI
         None => unprobed_vulkan_info(),
     });
     #[cfg(not(windows))]
-    let vulkan = None;
+    let vulkan = {
+        let _ = runtime;
+        None
+    };
     // The Vulkan probe reports a driver memory budget, which is not the same metric as
     // the dedicated VRAM figure Task Manager and the NVIDIA app show. Prefer the system
     // counters so the estimate, the hardware panel and the OS agree.

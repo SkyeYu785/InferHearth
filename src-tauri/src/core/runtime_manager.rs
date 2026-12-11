@@ -4,8 +4,12 @@ use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
     FlashAttention, GgufInfo, GpuLayerNote, GpuLayerRecommendation, KvCacheType, Model,
-    RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo, VulkanDevice, VulkanInfo,
+    RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo,
 };
+#[cfg(any(windows, test))]
+use crate::models::VulkanDevice;
+#[cfg(windows)]
+use crate::models::VulkanInfo;
 use serde::Deserialize;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
