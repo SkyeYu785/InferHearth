@@ -24,6 +24,7 @@ import { startDeployment } from "@/services/deployments";
 import { normalizeError } from "@/utils/errors";
 import { Button } from "@/components/common/Button";
 import { Textarea } from "@/components/common/Input";
+import { ConfirmDialog } from "@/components/common/Dialog";
 import { Select } from "@/components/common/Select";
 import { formatTokenCount } from "@/utils/format";
 import { Badge } from "@/components/common/Badge";
@@ -121,6 +122,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const setDraft = useChatStore((state) => state.setDraft);
   const setReasoningOpen = useChatStore((state) => state.setReasoningOpen);
   const [starting, setStarting] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
   /** Delayed pending hint for the live reply; fast first tokens never show it. */
   const [pendingHint, setPendingHint] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -247,7 +249,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={clear}
+            onClick={() => setClearOpen(true)}
             disabled={streaming || !messages.length}
             title={t("chat.clear")}
             aria-label={t("chat.clear")}
@@ -264,7 +266,10 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-surface-2 text-subtle">
                 <AlertCircle className="size-5" />
               </div>
-              <p className="text-sm text-muted-foreground">{t("chat.notRunning")}</p>
+              <h3 className="text-sm font-semibold text-foreground">{t("chat.emptyTitle")}</h3>
+              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                {t("chat.notRunningBody")}
+              </p>
               <Button variant="secondary" onClick={start} loading={starting}>
                 <Play className="size-4" />
                 {t("chat.startFirst")}
@@ -362,103 +367,114 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
         </div>
       ) : null}
 
-      <div className="border-t border-border p-3">
-        {!running && messages.length > 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-1 px-3.5 py-2">
-            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-              <AlertCircle className="size-3.5 shrink-0" />
-              {t("chat.notRunning")}
-            </span>
-            <Button variant="secondary" size="sm" onClick={start} loading={starting}>
-              <Play className="size-3.5" />
-              {t("chat.startFirst")}
-            </Button>
-          </div>
-        ) : (
-          <div className="relative rounded-xl border border-border bg-surface-1 focus-within:border-accent/50">
-            <Textarea
-              ref={textareaRef}
-              value={draft}
-              onChange={(event) => setDraft(deployment.id, event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  send();
-                }
-              }}
-              rows={3}
-              disabled={!running}
-              aria-label={t("chat.send")}
-              placeholder={t("chat.placeholder", {
-                model: deployment.modelName ?? deployment.name,
-              })}
-              className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
-            />
-            <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {t("chat.outputLimit")}
-                </span>
-                <Select
-                  value={String(outputLimit)}
-                  onChange={(event) => setChatMaxTokens(Number(event.target.value))}
-                  disabled={!running || streaming}
-                  name="maxTokens"
-                  aria-label={t("chat.outputLimit")}
-                  title={t("chat.outputLimitHint", { context: contextSize.toLocaleString() })}
-                  className="h-8 w-[104px] text-xs"
-                >
-                  {outputLimitOptions.map((value) => (
-                    <option key={value} value={value}>
-                      {formatTokenCount(value)}
-                    </option>
-                  ))}
-                </Select>
-                {deployment.supportsReasoning ? (
-                  <>
-                    <span aria-hidden="true" className="h-4 w-px bg-border" />
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-pressed={chatReasoning}
-                      aria-label={t("chat.reasoningToggle")}
-                      title={
-                        chatReasoning ? t("chat.reasoningDisable") : t("chat.reasoningEnable")
-                      }
-                      onClick={() => setChatReasoning(!chatReasoning)}
-                      disabled={!running || streaming}
-                      className={cn(
-                        chatReasoning &&
-                          "border border-accent/30 bg-accent/10 text-accent hover:border-accent/45 hover:bg-accent/15 hover:text-accent",
-                      )}
-                    >
-                      <Brain className="size-4" aria-hidden="true" />
+      {running || messages.length > 0 ? (
+        <div className="border-t border-border p-3">
+          {running ? (
+            <div className="relative rounded-xl border border-border bg-surface-1 focus-within:border-accent/50">
+              <Textarea
+                ref={textareaRef}
+                value={draft}
+                onChange={(event) => setDraft(deployment.id, event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    send();
+                  }
+                }}
+                rows={3}
+                disabled={!running}
+                aria-label={t("chat.send")}
+                placeholder={t("chat.placeholder", {
+                  model: deployment.modelName ?? deployment.name,
+                })}
+                className="min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus:ring-0"
+              />
+              <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {t("chat.outputLimit")}
+                  </span>
+                  <Select
+                    value={String(outputLimit)}
+                    onChange={(event) => setChatMaxTokens(Number(event.target.value))}
+                    disabled={!running || streaming}
+                    name="maxTokens"
+                    aria-label={t("chat.outputLimit")}
+                    title={t("chat.outputLimitHint", { context: contextSize.toLocaleString() })}
+                    className="h-8 w-[104px] text-xs"
+                  >
+                    {outputLimitOptions.map((value) => (
+                      <option key={value} value={value}>
+                        {formatTokenCount(value)}
+                      </option>
+                    ))}
+                  </Select>
+                  {deployment.supportsReasoning ? (
+                    <>
+                      <span aria-hidden="true" className="h-4 w-px bg-border" />
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-pressed={chatReasoning}
+                        aria-label={t("chat.reasoningToggle")}
+                        title={
+                          chatReasoning ? t("chat.reasoningDisable") : t("chat.reasoningEnable")
+                        }
+                        onClick={() => setChatReasoning(!chatReasoning)}
+                        disabled={!running || streaming}
+                        className={cn(
+                          chatReasoning &&
+                            "border border-accent/30 bg-accent/10 text-accent hover:border-accent/45 hover:bg-accent/15 hover:text-accent",
+                        )}
+                      >
+                        <Brain className="size-4" aria-hidden="true" />
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-2">
+                  {streaming ? (
+                    <Button variant="danger" size="sm" onClick={stop}>
+                      <CircleStop className="size-3.5" />
+                      {t("chat.stop")}
                     </Button>
-                  </>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-2">
-                {streaming ? (
-                  <Button variant="danger" size="sm" onClick={stop}>
-                    <CircleStop className="size-3.5" />
-                    {t("chat.stop")}
+                  ) : null}
+                  <Button variant="primary" size="sm" onClick={send} disabled={!canSend}>
+                    <Send className="size-3.5" />
+                    {t("chat.send")}
                   </Button>
-                ) : null}
-                <Button variant="primary" size="sm" onClick={send} disabled={!canSend}>
-                  <Send className="size-3.5" />
-                  {t("chat.send")}
-                </Button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-subtle">
-          <span className="truncate">{t("chat.sendHint")}</span>
-          {usageLabel ? (
-            <span className="shrink-0 tabular-nums">{usageLabel}</span>
+          ) : (
+            // The transcript outlives the service: explain the missing composer in plain
+            // text and leave the Start action to the page header, not a second button here.
+            <div className="flex items-center gap-1.5 px-1 py-1.5 text-xs text-muted-foreground">
+              <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+              {t("chat.notRunning")}
+            </div>
+          )}
+          {running || usageLabel ? (
+            <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-subtle">
+              {running ? <span className="truncate">{t("chat.sendHint")}</span> : <span />}
+              {usageLabel ? <span className="shrink-0 tabular-nums">{usageLabel}</span> : null}
+            </div>
           ) : null}
         </div>
-      </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={clearOpen}
+        onClose={() => setClearOpen(false)}
+        onConfirm={() => {
+          clear();
+          setClearOpen(false);
+        }}
+        title={t("chat.clearTitle")}
+        description={t("chat.clearBody")}
+        confirmLabel={t("confirm.clearChat")}
+        cancelLabel={t("common.cancel")}
+      />
     </div>
   );
 }
