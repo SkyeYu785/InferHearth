@@ -914,16 +914,6 @@ export default function DeploymentDetailPage() {
                   }
                   mono={false}
                 />
-                <ConfigRow
-                  label={t("deployments.createdAt")}
-                  value={formatDateTime(deployment.createdAt)}
-                  mono={false}
-                />
-                <ConfigRow
-                  label={t("deployments.updatedAt")}
-                  value={formatDateTime(deployment.updatedAt)}
-                  mono={false}
-                />
               </div>
               <div className="mt-auto">
                 <div className="mt-4 flex items-center justify-end border-t border-border pt-3">

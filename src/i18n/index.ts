@@ -217,8 +217,6 @@ const en = {
     "No {type} model was detected; showing all models instead.",
   "deployments.modelFile": "Model file",
   "deployments.modelStatus": "Model status",
-  "deployments.createdAt": "Created",
-  "deployments.updatedAt": "Updated",
   "deployments.name": "Deployment name",
   "deployments.nameHint":
     "Shown in the deployment list and used as a fallback for the OpenAI model alias.",
@@ -725,8 +723,6 @@ const zh: Record<Keys, string> = {
   "deployments.noCompatibleModels": "未识别到 {type} 模型，已改为显示全部模型。",
   "deployments.modelFile": "模型文件",
   "deployments.modelStatus": "模型状态",
-  "deployments.createdAt": "创建时间",
-  "deployments.updatedAt": "最近更新",
   "deployments.name": "推理服务名称",
   "deployments.nameHint": "显示在推理服务列表中，并作为 OpenAI 模型别名的后备名称。",
   "deployments.namePlaceholder": "我的本地服务",
