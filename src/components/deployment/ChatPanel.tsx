@@ -214,10 +214,17 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
     }
   };
 
-  const contextLabel = useMemo(() => {
-    const size = deployment.serverContextSize ?? deployment.contextSize;
-    return t("chat.context", { size: size.toLocaleString() });
-  }, [deployment.serverContextSize, deployment.contextSize, t]);
+  const contextLabel = useMemo(
+    () => t("chat.context", { size: contextSize.toLocaleString() }),
+    [contextSize, t],
+  );
+
+  /** Share of the context window the last reply occupied, prompt plus output. */
+  const contextUsed = useMemo(() => {
+    if (!stats || !contextSize) return null;
+    const used = (stats.promptTokens ?? 0) + (stats.completionTokens ?? 0);
+    return used > 0 ? Math.min(100, (used / contextSize) * 100) : null;
+  }, [stats, contextSize]);
 
   const usageLabel = useMemo(() => {
     if (!stats || (stats.completionTokens == null && stats.promptTokens == null)) return null;
@@ -481,7 +488,41 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           {running || usageLabel ? (
             <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-subtle">
               {running ? <span className="truncate">{t("chat.sendHint")}</span> : <span />}
-              {usageLabel ? <span className="shrink-0 tabular-nums">{usageLabel}</span> : null}
+              <div className="flex shrink-0 items-center gap-3">
+                {usageLabel ? <span className="tabular-nums">{usageLabel}</span> : null}
+                {contextUsed != null ? (
+                  <span
+                    className="flex items-center gap-1.5"
+                    aria-label={t("chat.contextUsage", {
+                      percent: formatPercent(contextUsed, 0),
+                    })}
+                    title={t("chat.contextUsage", { percent: formatPercent(contextUsed, 0) })}
+                  >
+                    <svg viewBox="0 0 20 20" className="size-3.5 -rotate-90" aria-hidden="true">
+                      <circle
+                        cx="10"
+                        cy="10"
+                        r="7.5"
+                        fill="none"
+                        strokeWidth="2.5"
+                        className="stroke-surface-3"
+                      />
+                      <circle
+                        cx="10"
+                        cy="10"
+                        r="7.5"
+                        fill="none"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        className="stroke-accent"
+                        strokeDasharray={2 * Math.PI * 7.5}
+                        strokeDashoffset={2 * Math.PI * 7.5 * (1 - contextUsed / 100)}
+                      />
+                    </svg>
+                    <span className="font-mono tabular-nums">{formatPercent(contextUsed, 0)}</span>
+                  </span>
+                ) : null}
+              </div>
             </div>
           ) : null}
         </div>

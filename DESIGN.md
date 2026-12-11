@@ -473,6 +473,7 @@ Calm, specific, technical. The app is already installed; it does not need to sel
 - Throughput has two scopes and each one names itself: the chat header reports the last reply (`This reply 19.9 tok/s`, taken from the request's own timings), and the deployment metrics row reports the process average (`average 20.0 tok/s`, cumulative predicted tokens over decode seconds). Never render a bare `tok/s`, and never present the two as the same number.
 - Token usage is a compact inline row under the eight tiles, not a second grid of four tiles. Do not show a derived total; input and output are the facts.
 - KV cache reuse is a ratio, so it may join a token row: the deployment metrics row reports the run average and says so ("average cache hit rate"), sitting after output and before the throughput; the chat footer reports the reply that just finished. The denominator is all prompt tokens (evaluated + reused), rendered with `formatPercent`. Hide the value when the runtime does not expose the cached counter — never show `0.0%` for "unknown".
+- The chat footer ends with one compact context gauge: a small ring plus the percent in whole numbers, measured as the last reply's prompt + completion tokens over the deployment's context window (`serverContextSize`, falling back to `contextSize`). It appears only once a reply has reported usage, and it sits to the right of the raw counts — the counts are the arithmetic, the gauge is the fill level. Keep it out of the chat header, which owns the model identity.
 
 ### Internationalization
 
