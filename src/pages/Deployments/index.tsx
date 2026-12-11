@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { CopyButton } from "@/components/common/CopyButton";
 import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
 import {
+  getDeployment,
   getDeployments,
   getDeploymentTokenUsage,
   startDeployment,
@@ -51,6 +52,35 @@ export default function DeploymentsPage() {
       .catch(() => undefined);
   }, []);
 
+  const transitionalIds = deployments
+    .filter(
+      (deployment) => deployment.status === "starting" || deployment.status === "stopping",
+    )
+    .map((deployment) => deployment.id)
+    .join(",");
+
+  // Status transitions depend on a push event from the backend. Reconcile against the
+  // source of truth while a card is starting or stopping so a missed event can never leave
+  // it showing a stale transitional state.
+  useEffect(() => {
+    if (!transitionalIds) return;
+    let cancelled = false;
+    const reconcile = () => {
+      for (const id of transitionalIds.split(",")) {
+        void getDeployment(id)
+          .then((item) => {
+            if (!cancelled) upsertDeployment(item);
+          })
+          .catch(() => undefined);
+      }
+    };
+    const timer = window.setInterval(reconcile, 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [transitionalIds, upsertDeployment]);
+
   const run = async (id: string, action: "start" | "stop") => {
     setBusy(`${action}:${id}`);
     try {
@@ -61,7 +91,12 @@ export default function DeploymentsPage() {
       }
       const result =
         action === "start" ? await startDeployment(id) : await stopDeployment(id);
-      upsertDeployment(result);
+      // A push event can land before this command resolves. Never let the older snapshot
+      // pull a service that already reached running back to starting.
+      const current = useAppStore.getState().deployments.find((item) => item.id === id);
+      if (!(result.status === "starting" && current?.status === "running")) {
+        upsertDeployment(result);
+      }
       toast.success(
         action === "start" ? t("deployments.startSuccess") : t("deployments.stopSuccess"),
         result.name,
