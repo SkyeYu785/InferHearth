@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowUpRight,
   Boxes,
   Cpu,
@@ -17,7 +16,6 @@ import {
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
-import { translateBackendText } from "@/i18n/backendText";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
@@ -224,13 +222,6 @@ export default function DeploymentsPage() {
                       <Badge variant="warning">{t("deployments.apiKey")}</Badge>
                     ) : null}
                   </div>
-
-                  {deployment.status === "failed" && deployment.error ? (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">
-                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                      <span className="line-clamp-2">{translateBackendText(deployment.error)}</span>
-                    </div>
-                  ) : null}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {isRunning || deployment.status === "starting" ? (
