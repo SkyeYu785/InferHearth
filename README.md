@@ -241,8 +241,8 @@ The DMG is unsigned unless
 see [Runtime packaging](docs/runtime-packaging.md) for signing notes.
 
 The installers bundle the runtime and third-party license files. Model weights are
-**not** bundled. A copy of the verified Windows installer and its SHA-256 are placed in
-[`release/`](release/README.md).
+**not** bundled. Build artifacts stay out of the repository; installers are distributed
+manually.
 
 ## Using the API
 

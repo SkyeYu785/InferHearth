@@ -112,7 +112,7 @@ without a build or screenshot check.
 - Do not add a second color palette, font, or spacing scale.
 - Do not put marketing copy inside operational screens.
 - Do not remove the bundled runtime, model discovery, or API behavior while changing layout.
-- Do not edit `dist/`, `release/`, or `node_modules/`.
+- Do not edit `dist/` or `node_modules/`.
 - Do not commit secrets or local absolute paths into user-facing copy.
 
 ## When to update this file

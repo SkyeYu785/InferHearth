@@ -4,7 +4,7 @@ dist-ssr
 *.local
 .DS_Store
 .runtime-cache
-release/*.exe
+release/
 src-tauri/target
 src-tauri/gen/schemas
 src-tauri/resources/runtime/**/llama-server.exe
