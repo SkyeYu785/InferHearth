@@ -411,6 +411,8 @@ export interface AppInfo {
   platform: string;
 }
 
+export type LicenseDocument = "app" | "thirdParty";
+
 export interface CloseRequest {
   mode: "ask" | "quit";
   runningServices: number;

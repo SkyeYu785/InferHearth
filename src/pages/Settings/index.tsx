@@ -2,15 +2,17 @@ import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Cpu,
+  FileText,
   FolderCog,
   FolderOpen,
   HardDrive,
+  Loader2,
   RefreshCw,
   Settings2,
   ShieldCheck,
   Zap,
 } from "lucide-react";
-import type { RuntimeType } from "@/types";
+import type { LicenseDocument, RuntimeType } from "@/types";
 import { useAppStore } from "@/app/store/useAppStore";
 import { toast } from "@/app/store/useToastStore";
 import { useI18n } from "@/i18n/useI18n";
@@ -19,12 +21,14 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
 import { Badge } from "@/components/common/Badge";
+import { Dialog } from "@/components/common/Dialog";
 import { Field } from "@/components/common/Input";
 import { Select } from "@/components/common/Select";
 import { Switch } from "@/components/common/Switch";
 import { CopyButton } from "@/components/common/CopyButton";
 import { openDataDirectory, setModelDirectory } from "@/services/models";
 import { validateRuntime } from "@/services/runtime";
+import { getLicenseText } from "@/services/settings";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
 import {
@@ -51,6 +55,24 @@ export default function SettingsPage() {
   const [validating, setValidating] = useState<RuntimeType | null>(null);
   const runtimeRows: RuntimeType[] = ["cpu", ...gpuRuntimeTypes(runtime)];
   const [dirBusy, setDirBusy] = useState(false);
+  const [licenseDoc, setLicenseDoc] = useState<LicenseDocument | null>(null);
+  const [licenseText, setLicenseText] = useState("");
+  const [licenseLoading, setLicenseLoading] = useState(false);
+  const [licenseError, setLicenseError] = useState<string | null>(null);
+
+  const openLicense = async (doc: LicenseDocument) => {
+    setLicenseDoc(doc);
+    setLicenseText("");
+    setLicenseError(null);
+    setLicenseLoading(true);
+    try {
+      setLicenseText(await getLicenseText(doc));
+    } catch (err) {
+      setLicenseError(normalizeError(err).message);
+    } finally {
+      setLicenseLoading(false);
+    }
+  };
 
   const changeDirectory = async () => {
     setDirBusy(true);
@@ -206,6 +228,18 @@ export default function SettingsPage() {
       </div>
     );
   };
+
+  const licenseRow = (doc: LicenseDocument, label: string, hint: string) => (
+    <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium text-foreground">{label}</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
+      </div>
+      <Button variant="secondary" size="sm" className="shrink-0" onClick={() => void openLicense(doc)}>
+        {t("settings.viewLicense")}
+      </Button>
+    </div>
+  );
 
   return (
     <div>
@@ -376,6 +410,59 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <Card className="mt-5">
+        <CardHeader>
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-4 text-accent" />
+              {t("settings.licensesSection")}
+            </CardTitle>
+            <CardDescription>{t("settings.licensesSubtitle")}</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="divide-y divide-border rounded-lg border border-border bg-surface-1/40">
+            {licenseRow("app", t("settings.licenseApp"), t("settings.licenseAppHint"))}
+            {licenseRow(
+              "thirdParty",
+              t("settings.licenseThirdParty"),
+              t("settings.licenseThirdPartyHint"),
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={licenseDoc !== null}
+        onClose={() => setLicenseDoc(null)}
+        size="lg"
+        title={
+          licenseDoc === "thirdParty"
+            ? t("settings.licenseThirdParty")
+            : t("settings.licenseApp")
+        }
+        description={
+          licenseDoc === "thirdParty"
+            ? t("settings.licenseThirdPartyHint")
+            : t("settings.licenseAppHint")
+        }
+      >
+        {licenseLoading ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin text-accent" />
+            {t("common.loading")}
+          </div>
+        ) : licenseError ? (
+          <p className="rounded-md border border-danger/20 bg-danger/5 px-3 py-2 text-xs leading-relaxed text-danger">
+            {t("settings.licenseLoadFailed")} {licenseError}
+          </p>
+        ) : (
+          <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-foreground">
+            {licenseText}
+          </pre>
+        )}
+      </Dialog>
     </div>
   );
 }

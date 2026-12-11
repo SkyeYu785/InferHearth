@@ -359,6 +359,8 @@ Rules:
 - Confirm actions that interrupt in-flight requests, not every action. Restart is only
   offered while the service is running and always confirms; restarting a stopped
   deployment is Start, so do not show both actions.
+- License documents open in a `lg` Dialog as a selectable, scrollable mono block, launched
+  from Settings → Licenses. They are never rendered inline on the page.
 
 ### 4.6 Empty state
 

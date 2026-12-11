@@ -361,6 +361,7 @@ pub fn run() {
             commands::settings::update_settings,
             commands::settings::get_app_paths,
             commands::settings::get_app_info,
+            commands::settings::get_license_text,
             commands::chat::chat_completion,
             commands::chat::stop_chat,
             commands::inference::test_embeddings,

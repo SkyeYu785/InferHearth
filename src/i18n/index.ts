@@ -447,6 +447,16 @@ const en = {
   "settings.refreshRuntime": "Re-check runtime",
   "settings.dirChanged": "Model directory updated",
   "settings.browseDir": "Select model directory",
+  "settings.licensesSection": "Licenses",
+  "settings.licensesSubtitle":
+    "InferHearth is released under the MIT License and bundles third-party components with their own terms.",
+  "settings.licenseApp": "InferHearth license",
+  "settings.licenseAppHint": "MIT License.",
+  "settings.licenseThirdParty": "Third-party licenses",
+  "settings.licenseThirdPartyHint":
+    "llama.cpp, LLVM OpenMP, CUDA runtime, Rust and JavaScript dependencies.",
+  "settings.viewLicense": "View",
+  "settings.licenseLoadFailed": "Could not read the bundled license file.",
 
   "errors.loadFailed": "Failed to load data",
   "errors.scanFailed": "Model scan failed",
@@ -920,6 +930,15 @@ const zh: Record<Keys, string> = {
   "settings.refreshRuntime": "重新检查运行时",
   "settings.dirChanged": "模型目录已更新",
   "settings.browseDir": "选择模型目录",
+  "settings.licensesSection": "开源许可",
+  "settings.licensesSubtitle": "炉边以 MIT 许可发布，内置组件遵循各自的许可条款。",
+  "settings.licenseApp": "炉边许可",
+  "settings.licenseAppHint": "MIT 许可。",
+  "settings.licenseThirdParty": "第三方许可",
+  "settings.licenseThirdPartyHint":
+    "llama.cpp、LLVM OpenMP、CUDA 运行时以及 Rust 与 JavaScript 依赖。",
+  "settings.viewLicense": "查看",
+  "settings.licenseLoadFailed": "无法读取随包许可文件。",
 
   "errors.loadFailed": "数据加载失败",
   "errors.scanFailed": "模型扫描失败",

@@ -35,7 +35,6 @@
     "shortDescription": "Run local GGUF models with llama.cpp",
     "longDescription": "InferHearth is a desktop platform for discovering local GGUF models, configuring and running llama.cpp inference servers, monitoring them, and testing them through a built-in chat and an OpenAI-compatible API.",
     "copyright": "Copyright © 2026 InferHearth contributors",
-    "licenseFile": "../THIRD_PARTY_LICENSES.md",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -53,7 +52,6 @@
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "installMode": "currentUser",
-        "displayLanguageSelector": true,
         "languages": ["English", "SimpChinese"],
         "compression": "lzma"
       }

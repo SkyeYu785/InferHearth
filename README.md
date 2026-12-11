@@ -225,6 +225,13 @@ Output:
 src-tauri\target\release\bundle\nsis\InferHearth_1.0.0_x64-setup.exe
 ```
 
+The Windows installer installs per user and never prompts for administrator rights. It
+targets `%LOCALAPPDATA%\InferHearth` by default; a custom folder must be writable by the
+current user, otherwise the file copy step fails. The installer UI follows the system
+language, while the application language is set in Settings → Language. There is no
+installer license page: `LICENSE` and `THIRD_PARTY_LICENSES.md` are installed with the app
+and can be opened from Settings → Licenses.
+
 macOS (Apple Silicon):
 
 ```bash

@@ -3,7 +3,8 @@ use crate::core::deployment_manager::validate_host;
 use crate::error::{AppError, AppResult};
 use crate::models::{AppInfo, AppPathsInfo, AppSettings, SettingsPatch};
 use crate::state::AppState;
-use tauri::{AppHandle, Emitter, State};
+use std::path::PathBuf;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> AppResult<AppSettings> {
@@ -111,6 +112,46 @@ pub fn update_settings(
 #[tauri::command]
 pub fn get_app_paths(state: State<'_, AppState>) -> AppResult<AppPathsInfo> {
     Ok(state.paths.info())
+}
+
+/// Reads a license document that ships with the application resources.
+#[tauri::command]
+pub fn get_license_text(app: AppHandle, doc: String) -> AppResult<String> {
+    let file_name = match doc.as_str() {
+        "app" => "LICENSE",
+        "thirdParty" => "THIRD_PARTY_LICENSES.md",
+        _ => {
+            return Err(AppError::new(
+                "invalid_license_doc",
+                "License document must be 'app' or 'thirdParty'.",
+            ))
+        }
+    };
+    let path = license_candidates(&app, file_name)
+        .into_iter()
+        .find(|candidate| candidate.is_file())
+        .ok_or_else(|| {
+            AppError::new(
+                "license_not_found",
+                format!("The bundled license file {file_name} could not be found."),
+            )
+        })?;
+    Ok(std::fs::read_to_string(path)?)
+}
+
+fn license_candidates(app: &AppHandle, file_name: &str) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        // Files outside `src-tauri` are bundled under `_up_`.
+        candidates.push(resource_dir.join("_up_").join(file_name));
+        candidates.push(resource_dir.join(file_name));
+    }
+    candidates.push(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(file_name),
+    );
+    candidates
 }
 
 #[tauri::command]
