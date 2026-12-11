@@ -30,6 +30,8 @@ pub struct DeploymentManager {
     pub paths: AppPaths,
     /// Chat-template reasoning capability per model file, invalidated by mtime and size.
     reasoning_cache: Mutex<HashMap<PathBuf, (SystemTime, u64, bool)>>,
+    /// Embedding dimension per model file, invalidated by mtime and size.
+    embedding_cache: Mutex<HashMap<PathBuf, (SystemTime, u64, Option<u32>)>>,
 }
 
 impl DeploymentManager {
@@ -47,6 +49,7 @@ impl DeploymentManager {
             hardware,
             paths,
             reasoning_cache: Mutex::new(HashMap::new()),
+            embedding_cache: Mutex::new(HashMap::new()),
         }
     }
 
@@ -343,13 +346,10 @@ impl DeploymentManager {
     fn view(&self, deployment: Deployment) -> AppResult<DeploymentView> {
         let model = self.db.model(&deployment.model_id)?;
         let api_key_set = self.db.deployment_api_key_set(&deployment.id)?;
-        let gguf_info = || {
-            model.as_ref().and_then(|model| {
-                crate::core::gguf_parser::parse_gguf(std::path::Path::new(&model.path)).ok()
-            })
-        };
         let embedding_dimension = if deployment.service_type == ServiceType::Embedding {
-            gguf_info().and_then(|info| info.embedding_length)
+            model
+                .as_ref()
+                .and_then(|model| self.model_embedding_dimension(Path::new(&model.path)))
         } else {
             None
         };
@@ -406,6 +406,30 @@ impl DeploymentManager {
             cache.insert(path.to_path_buf(), (modified, size, supported));
         }
         Some(supported)
+    }
+
+    /// The same reasoning applies to embedding dimensions: the deployment list and the detail
+    /// page poll views while a service is starting or stopping, and every poll would
+    /// otherwise re-read the GGUF metadata — including the tokenizer arrays. Cache the
+    /// dimension per model file and invalidate it when the file's mtime or size changes.
+    fn model_embedding_dimension(&self, path: &Path) -> Option<u32> {
+        let metadata = fs::metadata(path).ok()?;
+        let modified = metadata.modified().ok()?;
+        let size = metadata.len();
+        if let Ok(cache) = self.embedding_cache.lock() {
+            if let Some((cached_modified, cached_size, dimension)) = cache.get(path) {
+                if *cached_modified == modified && *cached_size == size {
+                    return *dimension;
+                }
+            }
+        }
+        let dimension = crate::core::gguf_parser::parse_gguf(path)
+            .ok()
+            .and_then(|info| info.embedding_length);
+        if let Ok(mut cache) = self.embedding_cache.lock() {
+            cache.insert(path.to_path_buf(), (modified, size, dimension));
+        }
+        dimension
     }
 
     fn validate_input(&self, input: &DeploymentInput) -> AppResult<()> {
