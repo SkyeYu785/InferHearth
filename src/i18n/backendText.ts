@@ -73,6 +73,13 @@ const exact: Record<string, string> = {
     "GGUF 元数据中缺少模型架构信息。",
 };
 
+/**
+ * llama.cpp answers any backend compute failure with this bare sentence, which
+ * names neither the likely cause nor the next step. Replace it in both
+ * languages instead of passing the raw wording through.
+ */
+const computeErrorText = "Compute error.";
+
 const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
   // Chat streaming
   [/^Unable to reach llama-server: ([\s\S]*)$/, "无法连接 llama-server：$1"],
@@ -209,9 +216,12 @@ export function translateBackendText(
 export function translateBackendText(
   text: string | null | undefined,
 ): string | null | undefined {
-  if (text == null || currentLanguage() !== "zh") return text;
+  if (text == null) return text;
 
+  const language = currentLanguage();
   const trimmed = text.trim();
+  if (trimmed === computeErrorText) return translate(language, "chat.computeError");
+  if (language !== "zh") return text;
   if (exact[trimmed]) return exact[trimmed];
 
   let result = text.replace(endpointHint, endpointHintZh);

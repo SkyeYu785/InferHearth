@@ -407,6 +407,8 @@ const en = {
   "chat.outputLimitHint": "Token cap for one reply, inside the {context} token context window",
   "chat.truncatedOutput": "Stopped at the {tokens} token output limit. The reply is incomplete.",
   "chat.truncatedContext": "The context window is full. The reply is incomplete.",
+  "chat.computeError":
+    "Compute failed (llama.cpp returned “Compute error”). If memory ran short, lower the output limit or context, or restart the deployment and retry.",
 
   "settings.title": "Settings",
   "settings.subtitle": "Runtime, model library and application preferences.",
@@ -899,6 +901,8 @@ const zh: Record<Keys, string> = {
   "chat.outputLimitHint": "单次回复的 Token 上限，需小于 {context} 的上下文窗口",
   "chat.truncatedOutput": "已达输出上限（{tokens} Token），回复未完成。",
   "chat.truncatedContext": "上下文窗口已用满，回复未完成。",
+  "chat.computeError":
+    "计算失败（llama.cpp 返回 Compute error）。若为显存不足，请降低输出上限或上下文，或重启运行实例后重试。",
 
   "settings.title": "系统设置",
   "settings.subtitle": "运行时、模型库与应用偏好。",

@@ -12,6 +12,8 @@ export interface ChatUiMessage {
   /** Why the reply stopped short, when the server ended it early. */
   truncated?: "output" | "context";
   truncatedLimit?: number;
+  /** Why this turn failed; shown under the reply instead of a separate banner. */
+  error?: string;
 }
 
 export interface ChatStats {
@@ -34,7 +36,6 @@ export interface ChatSession {
   /** Unsent composer text, kept beside the transcript so a tab switch never loses it. */
   draft: string;
   stats: ChatStats | null;
-  error: string | null;
   streaming: boolean;
   /** The assistant message being generated; null when no turn is live. */
   activeAssistantId: string | null;
@@ -51,7 +52,6 @@ const EMPTY_SESSION: ChatSession = {
   messages: [],
   draft: "",
   stats: null,
-  error: null,
   streaming: false,
   activeAssistantId: null,
   reasoningOpen: {},
@@ -178,20 +178,20 @@ export const useChatStore = create<ChatStore>((set, get) => {
             } else if (event.type === "stopped") {
               patch(deploymentId, () => ({ streaming: false, activeAssistantId: null }));
             } else if (event.type === "error") {
-              patch(deploymentId, () => ({
+              patchMessage(deploymentId, assistantId, (message) => ({
+                ...message,
                 error: translateBackendText(event.message),
-                streaming: false,
-                activeAssistantId: null,
               }));
+              patch(deploymentId, () => ({ streaming: false, activeAssistantId: null }));
             }
           },
         );
       } catch (error) {
-        patch(deploymentId, () => ({
+        patchMessage(deploymentId, assistantId, (message) => ({
+          ...message,
           error: normalizeError(error).message,
-          streaming: false,
-          activeAssistantId: null,
         }));
+        patch(deploymentId, () => ({ streaming: false, activeAssistantId: null }));
       } finally {
         patch(deploymentId, () => ({ streaming: false, activeAssistantId: null }));
       }
@@ -201,7 +201,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
       patch(deploymentId, (session) =>
         session.streaming
           ? {}
-          : { messages: [], stats: null, error: null, reasoningOpen: {}, activeAssistantId: null },
+          : { messages: [], stats: null, reasoningOpen: {}, activeAssistantId: null },
       ),
 
     setDraft: (deploymentId, draft) =>

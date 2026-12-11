@@ -133,7 +133,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   /** Set when the clear dialog is confirmed, so focus lands on a still-usable control. */
   const focusAfterClearRef = useRef(false);
 
-  const { messages, draft, streaming, error, stats, activeAssistantId, reasoningOpen } = session;
+  const { messages, draft, streaming, stats, activeAssistantId, reasoningOpen } = session;
 
   const running = deployment.status === "running";
   const contextSize = deployment.serverContextSize ?? deployment.contextSize;
@@ -371,7 +371,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                         {message.reasoning ? t("chat.thinking") : null}
                       </span>
                     ) : null
-                  ) : (
+                  ) : message.error ? null : (
                     <span className="text-xs text-subtle">{t("chat.noReply")}</span>
                   )}
                   {message.truncated ? (
@@ -386,19 +386,23 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                       </span>
                     </div>
                   ) : null}
+                  {message.error ? (
+                    // The failure belongs to this turn: keep the cause under the reply
+                    // instead of repeating it in a separate banner above the composer.
+                    <div
+                      role="alert"
+                      className="mt-2 flex items-start gap-1.5 rounded-md border border-danger/30 bg-danger/10 px-2 py-1.5 text-[11px] leading-relaxed text-danger"
+                    >
+                      <AlertCircle className="mt-px size-3 shrink-0" aria-hidden="true" />
+                      <span className="break-words">{message.error}</span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
-
-      {error ? (
-        <div className="mx-4 mb-2 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
-          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-          <span className="break-words">{error}</span>
-        </div>
-      ) : null}
 
       {running || messages.length > 0 ? (
         <div className="border-t border-border p-3">
