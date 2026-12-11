@@ -7,11 +7,11 @@ import type {
   DeploymentStatusEvent,
   DeploymentView,
   Model,
-  RunUsage,
   RuntimeInfo,
   ScanProgress,
   SettingsPatch,
   SystemInfo,
+  TokenUsage,
 } from "@/types";
 import * as modelsService from "@/services/models";
 import * as deploymentsService from "@/services/deployments";
@@ -42,7 +42,7 @@ interface AppStore {
   deploymentsLoaded: boolean;
   metrics: Record<string, DeploymentMetrics>;
   /** Token totals of the last stopped run, keyed by deployment id. Session state only. */
-  lastRunUsage: Record<string, RunUsage>;
+  lastRunUsage: Record<string, TokenUsage>;
   logs: Record<string, DeploymentLog[]>;
   /** Output cap sent with every chat request. A per-request limit, not the context window. */
   chatMaxTokens: number;
@@ -64,7 +64,7 @@ interface AppStore {
   removeDeployment: (deploymentId: string) => void;
   applyStatus: (event: DeploymentStatusEvent) => void;
   setMetrics: (metrics: DeploymentMetrics) => void;
-  rememberRunUsage: (metrics: DeploymentMetrics) => void;
+  rememberRunUsage: (deploymentId: string, usage: TokenUsage) => void;
   appendLog: (log: DeploymentLog) => void;
   setLogs: (deploymentId: string, logs: DeploymentLog[]) => void;
   clearLogsLocal: (deploymentId: string) => void;
@@ -319,19 +319,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
       };
     }),
 
-  rememberRunUsage: (metrics) => {
+  rememberRunUsage: (deploymentId, usage) => {
     // Only the cumulative token counters stay meaningful once the process is gone;
     // CPU, memory, and GPU samples describe a live process and are not kept.
-    if (metrics.promptTokens == null && metrics.generatedTokens == null) return;
+    if (usage.promptTokens == null && usage.generatedTokens == null) return;
     set((state) => ({
       lastRunUsage: {
         ...state.lastRunUsage,
-        [metrics.deploymentId]: {
-          endedAt: metrics.timestamp,
-          promptTokens: metrics.promptTokens,
-          promptCachedTokens: metrics.promptCachedTokens,
-          generatedTokens: metrics.generatedTokens,
-          tokensPerSecond: metrics.tokensPerSecond,
+        [deploymentId]: {
+          promptTokens: usage.promptTokens,
+          promptCachedTokens: usage.promptCachedTokens,
+          generatedTokens: usage.generatedTokens,
+          tokensPerSecond: usage.tokensPerSecond,
         },
       },
     }));

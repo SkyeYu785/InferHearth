@@ -1,11 +1,13 @@
 use crate::core::process_manager::api_base_url;
+use serde::Serialize;
 use std::time::Duration;
 
 /// Cumulative token counters reported by llama-server through `--metrics`.
 ///
 /// These numbers cover the lifetime of the current server process; restarting a
 /// deployment starts them again from zero. The UI labels the scope accordingly.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TokenUsage {
     /// Prompt tokens, including prompt tokens reused from the KV cache.
     pub prompt_tokens: Option<u64>,
@@ -49,9 +51,15 @@ fn counter_delta(after: Option<u64>, before: Option<u64>) -> Option<u64> {
 const METRICS_TIMEOUT: Duration = Duration::from_millis(900);
 
 pub fn client() -> Option<reqwest::Client> {
+    client_with_timeout(METRICS_TIMEOUT)
+}
+
+/// A client bounded by the caller's deadline. Stopping a service only needs the token
+/// counters, so it must not wait as long as a background metrics poll.
+pub fn client_with_timeout(timeout: Duration) -> Option<reqwest::Client> {
     reqwest::Client::builder()
         .no_proxy()
-        .timeout(METRICS_TIMEOUT)
+        .timeout(timeout)
         .build()
         .ok()
 }

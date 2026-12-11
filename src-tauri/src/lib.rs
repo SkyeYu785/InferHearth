@@ -357,6 +357,7 @@ pub fn run() {
             commands::deployments::get_deployment_api_info,
             commands::deployments::get_deployment_api_key,
             commands::deployments::get_deployment_metrics,
+            commands::deployments::get_deployment_token_usage,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_paths,

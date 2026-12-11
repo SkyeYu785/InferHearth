@@ -2,7 +2,7 @@ use crate::core::deployment_manager::find_available_port;
 use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot, primary_gpu_hint};
 use crate::core::process_manager::{log_path_for, read_log_file};
 use crate::core::security::unprotect_secret;
-use crate::core::token_usage;
+use crate::core::token_usage::{self, TokenUsage};
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
@@ -293,4 +293,28 @@ pub async fn get_deployment_metrics(
         metrics.tokens_per_second = usage.tokens_per_second;
     }
     Ok(Some(metrics))
+}
+
+/// Final token counters for a run that is about to be stopped. Unlike
+/// [`get_deployment_metrics`] this skips CPU and GPU sampling, so a stop only pays for
+/// one local `/metrics` read with a tight deadline.
+#[tauri::command]
+pub async fn get_deployment_token_usage(
+    state: State<'_, AppState>,
+    deployment_id: String,
+) -> AppResult<Option<TokenUsage>> {
+    const SNAPSHOT_TIMEOUT: Duration = Duration::from_millis(300);
+    let Some(process) = state.processes.get(&deployment_id) else {
+        return Ok(None);
+    };
+    if !process.is_active() {
+        return Ok(None);
+    }
+    let host = process.host.clone();
+    let port = process.port;
+    let api_key = process.api_key.clone();
+    let Some(client) = token_usage::client_with_timeout(SNAPSHOT_TIMEOUT) else {
+        return Ok(None);
+    };
+    Ok(token_usage::fetch(&client, &host, port, api_key.as_deref()).await)
 }

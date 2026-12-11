@@ -47,6 +47,7 @@ import {
   getDeployment,
   getDeploymentApiKey,
   getDeploymentMetrics,
+  getDeploymentTokenUsage,
   restartDeployment,
   startDeployment,
   stopDeployment,
@@ -288,10 +289,10 @@ export default function DeploymentDetailPage() {
     setBusy(action);
     try {
       if (action === "stop") {
-        // Scrape one last time while the server is still alive: the 2-second monitor loop
-        // can miss the final tokens, and the counters disappear with the process.
-        const snapshot = await getDeploymentMetrics(id).catch(() => null);
-        if (snapshot) rememberRunUsage(snapshot);
+        // Snapshot the counters with a token-only read: it must not delay the stop with
+        // CPU or GPU sampling, and the counters disappear with the process.
+        const snapshot = await getDeploymentTokenUsage(id).catch(() => null);
+        if (snapshot) rememberRunUsage(id, snapshot);
       }
       const result =
         action === "start"

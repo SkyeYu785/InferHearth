@@ -25,8 +25,8 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { CopyButton } from "@/components/common/CopyButton";
 import { DeploymentStatusBadge } from "@/components/common/StatusBadge";
 import {
-  getDeploymentMetrics,
   getDeployments,
+  getDeploymentTokenUsage,
   startDeployment,
   stopDeployment,
 } from "@/services/deployments";
@@ -56,8 +56,8 @@ export default function DeploymentsPage() {
     try {
       if (action === "stop") {
         // Keep the final token totals: they are only readable while the process lives.
-        const snapshot = await getDeploymentMetrics(id).catch(() => null);
-        if (snapshot) rememberRunUsage(snapshot);
+        const snapshot = await getDeploymentTokenUsage(id).catch(() => null);
+        if (snapshot) rememberRunUsage(id, snapshot);
       }
       const result =
         action === "start" ? await startDeployment(id) : await stopDeployment(id);

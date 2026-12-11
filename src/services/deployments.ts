@@ -5,6 +5,7 @@ import type {
   DeploymentLog,
   DeploymentMetrics,
   DeploymentView,
+  TokenUsage,
 } from "@/types";
 
 export const getDeployments = () => call<DeploymentView[]>("get_deployments");
@@ -36,3 +37,5 @@ export const getDeploymentApiKey = (deploymentId: string) =>
   call<string>("get_deployment_api_key", { deploymentId });
 export const getDeploymentMetrics = (deploymentId: string) =>
   call<DeploymentMetrics | null>("get_deployment_metrics", { deploymentId });
+export const getDeploymentTokenUsage = (deploymentId: string) =>
+  call<TokenUsage | null>("get_deployment_token_usage", { deploymentId });
