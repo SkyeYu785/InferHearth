@@ -50,6 +50,8 @@
     ],
     "windows": {
       "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "installMode": "currentUser",
         "displayLanguageSelector": true,
         "languages": ["English", "SimpChinese"],
