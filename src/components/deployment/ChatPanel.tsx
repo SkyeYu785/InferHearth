@@ -82,12 +82,14 @@ function ReasoningPanel({
 
   return (
     <>
+      {/* Block-level toggle: an inline toggle would let the collapsed panel's sibling
+          (no-reply text, pending hint) flow onto the same line. */}
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => onToggle(id, open)}
-        className="group mb-2 inline-flex items-center gap-1 py-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="group mb-2 flex w-fit items-center gap-1 py-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span className="text-[11px] font-semibold uppercase tracking-wide text-subtle transition-colors group-hover:text-muted-foreground">
           {t("chat.reasoning")}
