@@ -80,6 +80,13 @@ const exact: Record<string, string> = {
  */
 const computeErrorText = "Compute error.";
 
+/** Backend messages name the service type in lowercase; the UI uses the proper noun. */
+const serviceNames: Record<string, string> = {
+  chat: "Chat",
+  embedding: "Embedding",
+  rerank: "Rerank",
+};
+
 const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
   // Chat streaming
   [/^Unable to reach llama-server: ([\s\S]*)$/, "无法连接 llama-server：$1"],
@@ -116,9 +123,9 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
     "内置 CUDA 13.5 构建不包含计算能力 $1 的原生内核。此显卡依赖 PTX JIT，需要 NVIDIA 驱动 R$2 或更高版本；在 R580–R615 上可能无法初始化 CUDA。请更新驱动或使用 CPU 运行时。",
   ],
   [
-    /^(Embedding|Rerank) endpoint check failed(?: \(HTTP (\d+)\))?: ([\s\S]*)$/,
+    /^(chat|embedding|rerank) endpoint check failed(?: \(HTTP (\d+)\))?: ([\s\S]*)$/i,
     (match) =>
-      `${match[1]} 接口检查失败${match[2] ? `（HTTP ${match[2]}）` : ""}：${match[3]}`,
+      `${serviceNames[match[1].toLowerCase()]} 接口检查失败${match[2] ? `（HTTP ${match[2]}）` : ""}：${translateBackendText(match[3])}`,
   ],
   [
     /^Unable to create API probe client: ([\s\S]*)$/,

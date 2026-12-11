@@ -657,13 +657,14 @@ fn process_api_key(process: &ManagedProcess) -> AppResult<Option<String>> {
     }
 }
 
-/// A healthy process is not enough: embedding/rerank deployments must also prove their
-/// specific endpoint works. This catches reranker models used as embedding models,
-/// incompatible pooling modes and API-key mistakes before we report Running.
+/// A healthy process is not enough: every deployment must also prove it can actually run
+/// a request before we report Running. Embedding/rerank deployments exercise their
+/// endpoint, which catches reranker models used as embedding models, incompatible pooling
+/// modes and API-key mistakes. Chat deployments run a one-token completion because
+/// llama.cpp keeps serving after a failed warmup compute: the model loads, `/health`
+/// reports OK, and only the first real request exposes the broken backend (for example a
+/// Metal device that ran out of memory and stays in an error state).
 async fn probe_service_api(process: &ManagedProcess, api_key: Option<&str>) -> Result<(), String> {
-    if process.service_type == ServiceType::Chat {
-        return Ok(());
-    }
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(60))
@@ -671,6 +672,13 @@ async fn probe_service_api(process: &ManagedProcess, api_key: Option<&str>) -> R
         .map_err(|err| format!("Unable to create API probe client: {err}"))?;
     let base = format!("http://{}:{}", connect_host(&process.host), process.port);
     let payload = match process.service_type {
+        ServiceType::Chat => serde_json::json!({
+            "prompt": "InferHearth chat health probe",
+            "n_predict": 1,
+            "temperature": 0.0,
+            "stream": false,
+            "cache_prompt": false,
+        }),
         ServiceType::Embedding => serde_json::json!({
             "model": process.alias,
             "input": "InferHearth embedding health probe",
@@ -679,12 +687,11 @@ async fn probe_service_api(process: &ManagedProcess, api_key: Option<&str>) -> R
             "query": "InferHearth rerank health probe",
             "documents": ["InferHearth rerank probe document."],
         }),
-        ServiceType::Chat => return Ok(()),
     };
     let paths: &[&str] = match process.service_type {
+        ServiceType::Chat => &["/completion"],
         ServiceType::Embedding => &["/v1/embeddings"],
         ServiceType::Rerank => &["/rerank", "/v1/rerank"],
-        ServiceType::Chat => &[],
     };
     let mut last_error = None;
     for path in paths {

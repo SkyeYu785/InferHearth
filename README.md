@@ -57,7 +57,10 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   assigned to a job object, so it is terminated by the OS even if the app crashes or is
   force-killed.
 - **Health checks** — polls `GET /health`; a process is only marked **Running** after the
-  server responds. `/props` is used to read the actual context size.
+  server responds and a startup probe proves it can serve its own endpoint: a one-token
+  completion for chat, an embedding or rerank request for the other service types. The
+  chat probe matters because llama.cpp keeps serving after a failed warmup compute and
+  only fails on the first real request. `/props` is used to read the actual context size.
 - **Monitoring** — CPU/RAM from the host OS. On Windows, device GPU utilization and memory
   come from `nvidia-smi` on NVIDIA adapters and from the Windows GPU performance counters
   (the source behind Task Manager) on Intel and AMD adapters, including integrated GPUs;
