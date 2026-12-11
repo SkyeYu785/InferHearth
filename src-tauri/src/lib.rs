@@ -289,7 +289,7 @@ pub fn run() {
                 app.set_menu(tauri::menu::Menu::default(app.handle())?)?;
             }
 
-            monitor_manager::start(app.handle().clone(), processes.clone());
+            monitor_manager::start(app.handle().clone(), processes.clone(), hardware.clone());
 
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {

@@ -58,9 +58,12 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
   force-killed.
 - **Health checks** — polls `GET /health`; a process is only marked **Running** after the
   server responds. `/props` is used to read the actual context size.
-- **Monitoring** — CPU/RAM from the host OS, device GPU utilization from `nvidia-smi`
-  on Windows (per-process VRAM when the driver exposes it, otherwise device-wide VRAM),
-  plus system memory. Metrics that cannot be measured are shown as **N/A**, never
+- **Monitoring** — CPU/RAM from the host OS. On Windows, device GPU utilization and memory
+  come from `nvidia-smi` on NVIDIA adapters and from the Windows GPU performance counters
+  (the source behind Task Manager) on Intel and AMD adapters, including integrated GPUs;
+  integrated GPUs report their shared-memory working set because dedicated usage alone is
+  near zero. Per-process VRAM is used when the driver exposes it, otherwise device-wide
+  VRAM, plus system memory. Metrics that cannot be measured are shown as **N/A**, never
   fabricated. macOS reports device-wide GPU utilization and in-use unified memory from
   the AGX driver via `ioreg`, holding the last non-zero sample for about 6 seconds to
   avoid 0%/peak flicker; per-process GPU attribution is not available
@@ -134,9 +137,12 @@ No Python, Docker or separate Node backend is required at runtime.
 
 On Windows, InferHearth enumerates every adapter via `nvidia-smi` and Windows WMI, labels
 each as integrated/discrete/unknown where possible, and classifies the host as a laptop,
-desktop or mini PC. CUDA is preferred on NVIDIA; AMD and Intel GPUs use the bundled Vulkan
-build, which also covers NVIDIA systems whose driver is too old for CUDA 13.5. When no
-usable GPU backend is detected, deployments use the CPU runtime.
+desktop or mini PC. GPU utilization and in-use memory for AMD and Intel adapters (including
+integrated GPUs) are read from the Windows GPU performance counters, so the hardware panel
+and service metrics show live figures without `nvidia-smi`. CUDA is preferred on NVIDIA;
+AMD and Intel GPUs use the bundled Vulkan build, which also covers NVIDIA systems whose
+driver is too old for CUDA 13.5. When no usable GPU backend is detected, deployments use
+the CPU runtime.
 On macOS, InferHearth reports the Apple GPU, its Metal family, device-wide GPU utilization
 and unified memory, so the hardware panel shows a real load figure instead of **N/A**. The
 Metal option is selected by default when the Metal runtime is available.

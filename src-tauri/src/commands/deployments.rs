@@ -1,5 +1,5 @@
 use crate::core::deployment_manager::find_available_port;
-use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot};
+use crate::core::hardware_manager::{gpu_process_memory_map, gpu_snapshot, primary_gpu_hint};
 use crate::core::process_manager::{log_path_for, read_log_file};
 use crate::core::security::unprotect_secret;
 use crate::core::token_usage;
@@ -199,6 +199,13 @@ pub async fn get_deployment_metrics(
         let client = token_usage::client()?;
         token_usage::fetch(&client, &host, port, api_key.as_deref()).await
     };
+    // Windows GPU counters report usage but not adapter capacity; the total comes from
+    // the last hardware detection pass.
+    let (hardware_gpu_name, hardware_gpu_total) = state
+        .hardware
+        .read()
+        .map(|info| primary_gpu_hint(&info))
+        .unwrap_or((None, None));
     let deployment_id_for_task = deployment_id.clone();
     let metrics_task = tokio::task::spawn_blocking(move || {
         let sys_pid = Pid::from_u32(pid);
@@ -229,6 +236,15 @@ pub async fn get_deployment_metrics(
         let gpu_process_memory = gpu_process_memory_map();
         let process_vram = gpu_process_memory.get(&pid).copied();
         let device_vram = gpu.as_ref().and_then(|gpu| gpu.memory_used);
+        let gpu_name = gpu
+            .as_ref()
+            .map(|gpu| gpu.name.clone())
+            .filter(|name| !name.is_empty())
+            .or(hardware_gpu_name);
+        let gpu_memory_total = gpu
+            .as_ref()
+            .and_then(|gpu| gpu.memory_total)
+            .or(hardware_gpu_total);
         DeploymentMetrics {
             deployment_id: deployment_id_for_task,
             timestamp: now_rfc3339(),
@@ -244,10 +260,10 @@ pub async fn get_deployment_metrics(
             prompt_tokens: None,
             generated_tokens: None,
             tokens_per_second: None,
-            gpu_name: gpu.as_ref().map(|gpu| gpu.name.clone()),
+            gpu_name,
             gpu_utilization: gpu.as_ref().and_then(|gpu| gpu.utilization),
             gpu_memory_used: process_vram.or(device_vram),
-            gpu_memory_total: gpu.as_ref().and_then(|gpu| gpu.memory_total),
+            gpu_memory_total,
             gpu_memory_scope: if process_vram.is_some() {
                 Some("process".into())
             } else if device_vram.is_some() {

@@ -52,7 +52,18 @@ pub fn detect_system_info(runtime: Option<&RuntimeManager>) -> AppResult<SystemI
     let memory_total = system.total_memory();
 
     #[cfg(windows)]
-    let (gpus, cuda, metal) = detect_windows_acceleration(memory_total);
+    let mut windows_usage = windows_gpu_usage();
+    #[cfg(windows)]
+    if windows_usage.utilization.is_none() {
+        // The GPU engine counters begin reporting shortly after the performance provider
+        // is first queried. Sample once more so the hardware card does not open on N/A.
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        windows_usage = windows_gpu_usage();
+    }
+    #[cfg(windows)]
+    let (mut gpus, cuda, metal) = detect_windows_acceleration(memory_total);
+    #[cfg(windows)]
+    apply_windows_gpu_usage(&mut gpus, &windows_usage);
     #[cfg(target_os = "macos")]
     let (gpus, cuda, metal) = detect_macos_acceleration(memory_total);
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -75,7 +86,7 @@ pub fn detect_system_info(runtime: Option<&RuntimeManager>) -> AppResult<SystemI
     // counters so the estimate, the hardware panel and the OS agree.
     #[cfg(windows)]
     if let Some(info) = vulkan.as_mut() {
-        apply_system_gpu_memory(info, &gpus);
+        apply_system_gpu_memory(info, &gpus, &windows_usage);
     }
 
     Ok(SystemInfo {
@@ -98,6 +109,30 @@ pub fn detect_system_info(runtime: Option<&RuntimeManager>) -> AppResult<SystemI
     })
 }
 
+/// Adapter name and memory capacity of the GPU the bundled runtime targets. The Windows
+/// GPU counters expose usage but not capacity, so the monitor pairs them with this
+/// snapshot from hardware detection.
+pub fn primary_gpu_hint(info: &SystemInfo) -> (Option<String>, Option<u64>) {
+    #[cfg(windows)]
+    if let Some(vulkan) = info.vulkan.as_ref().filter(|vulkan| vulkan.available) {
+        return (vulkan.device_name.clone(), vulkan.device_memory_total);
+    }
+    let gpu = info
+        .gpus
+        .iter()
+        .find(|gpu| gpu.vendor.eq_ignore_ascii_case("Apple"))
+        .or_else(|| {
+            info.gpus
+                .iter()
+                .find(|gpu| gpu.vendor.eq_ignore_ascii_case("NVIDIA"))
+        })
+        .or_else(|| info.gpus.first());
+    (
+        gpu.map(|gpu| gpu.name.clone()),
+        gpu.and_then(|gpu| gpu.vram_total),
+    )
+}
+
 #[cfg(windows)]
 fn unprobed_vulkan_info() -> VulkanInfo {
     VulkanInfo {
@@ -118,11 +153,15 @@ fn unprobed_vulkan_info() -> VulkanInfo {
 /// NVIDIA: `nvidia-smi` is the same source as the NVIDIA app and Task Manager's dedicated
 /// VRAM, so use it whenever the selected Vulkan device is an NVIDIA adapter.
 ///
-/// AMD/Intel: Windows exposes dedicated usage through the GPU performance counters, but
-/// the counter instances are keyed by LUID and cannot be mapped to a Vulkan device name
-/// reliably. The total is therefore only trusted when there is a single physical adapter.
+/// AMD/Intel: Windows exposes usage through the GPU performance counters, but the counter
+/// instances are keyed by LUID and cannot be mapped to a Vulkan device name reliably. The
+/// figures are therefore only trusted when there is a single physical adapter.
 #[cfg(windows)]
-fn apply_system_gpu_memory(vulkan: &mut VulkanInfo, gpus: &[GpuInfo]) {
+fn apply_system_gpu_memory(
+    vulkan: &mut VulkanInfo,
+    gpus: &[GpuInfo],
+    usage: &WindowsGpuUsage,
+) {
     if !vulkan.available {
         return;
     }
@@ -142,11 +181,124 @@ fn apply_system_gpu_memory(vulkan: &mut VulkanInfo, gpus: &[GpuInfo]) {
     if gpus.len() != 1 {
         return;
     }
-    let (Some(used), Some(total)) = (windows_dedicated_vram_usage(), vulkan.device_memory_total)
-    else {
+    let (Some(total), Some(used)) = (
+        vulkan.device_memory_total,
+        usage.memory_used(is_integrated(gpus.first())),
+    ) else {
         return;
     };
     vulkan.device_memory_free = Some(total.saturating_sub(used));
+}
+
+#[cfg(windows)]
+fn is_integrated(gpu: Option<&GpuInfo>) -> bool {
+    gpu.map(|gpu| gpu.adapter_type == "integrated")
+        .unwrap_or(false)
+}
+
+/// Fill the fields only the Windows counters can supply. Counters aggregate every adapter,
+/// so they are attributed only when the machine exposes a single physical GPU.
+#[cfg(windows)]
+fn apply_windows_gpu_usage(gpus: &mut [GpuInfo], usage: &WindowsGpuUsage) {
+    if gpus.len() != 1 {
+        return;
+    }
+    let gpu = &mut gpus[0];
+    if gpu.utilization.is_none() {
+        gpu.utilization = usage.utilization;
+    }
+    if gpu.vram_used.is_none() {
+        gpu.vram_used = usage.memory_used(is_integrated(Some(gpu)));
+    }
+}
+
+/// Device-wide GPU telemetry from the Windows performance counters that back Task
+/// Manager. nvidia-smi covers NVIDIA adapters only; these counters also cover Intel and
+/// AMD integrated GPUs.
+#[cfg(windows)]
+#[derive(Debug, Default)]
+struct WindowsGpuUsage {
+    /// Busiest engine, as a percentage of one engine's capacity.
+    utilization: Option<f32>,
+    dedicated_used: Option<u64>,
+    shared_used: Option<u64>,
+}
+
+#[cfg(windows)]
+impl WindowsGpuUsage {
+    /// Memory in use on this adapter. Integrated GPUs keep their working set in shared
+    /// system memory, so dedicated usage alone reads as 0 B on Intel and AMD iGPUs.
+    fn memory_used(&self, integrated: bool) -> Option<u64> {
+        if integrated {
+            match (self.dedicated_used, self.shared_used) {
+                (None, None) => None,
+                (dedicated, shared) => {
+                    Some(dedicated.unwrap_or(0).saturating_add(shared.unwrap_or(0)))
+                }
+            }
+        } else {
+            self.dedicated_used
+        }
+    }
+}
+
+#[cfg(windows)]
+fn windows_gpu_usage() -> WindowsGpuUsage {
+    #[derive(Debug, serde::Deserialize)]
+    struct GpuEngine {
+        #[serde(rename = "UtilizationPercentage")]
+        utilization: Option<u32>,
+    }
+    #[derive(Debug, serde::Deserialize)]
+    struct GpuAdapterMemory {
+        #[serde(rename = "DedicatedUsage")]
+        dedicated_usage: Option<u64>,
+        #[serde(rename = "SharedUsage")]
+        shared_usage: Option<u64>,
+    }
+    let Ok(connection) = wmi::WMIConnection::new() else {
+        return WindowsGpuUsage::default();
+    };
+    let engines: Vec<GpuEngine> = connection
+        .raw_query(
+            "SELECT UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine",
+        )
+        .unwrap_or_default();
+    let memories: Vec<GpuAdapterMemory> = connection
+        .raw_query(
+            "SELECT DedicatedUsage, SharedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory",
+        )
+        .unwrap_or_default();
+    WindowsGpuUsage {
+        utilization: max_engine_utilization(
+            &engines
+                .iter()
+                .filter_map(|engine| engine.utilization)
+                .collect::<Vec<_>>(),
+        ),
+        dedicated_used: sum_counter(memories.iter().filter_map(|row| row.dedicated_usage)),
+        shared_used: sum_counter(memories.iter().filter_map(|row| row.shared_usage)),
+    }
+}
+
+/// Each `GPUEngine` instance is one engine of one process; the busiest engine is the
+/// device-wide load Task Manager reports.
+#[cfg(any(windows, test))]
+fn max_engine_utilization(values: &[u32]) -> Option<f32> {
+    values
+        .iter()
+        .copied()
+        .max()
+        .map(|value| value.min(100) as f32)
+}
+
+#[cfg(any(windows, test))]
+fn sum_counter(values: impl Iterator<Item = u64>) -> Option<u64> {
+    let mut total: Option<u64> = None;
+    for value in values {
+        total = Some(total.unwrap_or(0).saturating_add(value));
+    }
+    total
 }
 
 #[cfg(windows)]
@@ -165,28 +317,6 @@ fn gpu_names_match(left: &str, right: &str) -> bool {
     !left.is_empty()
         && !right.is_empty()
         && (left == right || left.contains(&right) || right.contains(&left))
-}
-
-/// Total dedicated VRAM in use, from the Windows GPU performance counters that back
-/// Task Manager's "Dedicated GPU memory" reading.
-#[cfg(windows)]
-fn windows_dedicated_vram_usage() -> Option<u64> {
-    #[derive(Debug, serde::Deserialize)]
-    struct GpuAdapterMemory {
-        #[serde(rename = "DedicatedUsage")]
-        dedicated_usage: Option<u64>,
-    }
-    let connection = wmi::WMIConnection::new().ok()?;
-    let rows: Vec<GpuAdapterMemory> = connection
-        .raw_query(
-            "SELECT DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory",
-        )
-        .ok()?;
-    let values: Vec<u64> = rows.iter().filter_map(|row| row.dedicated_usage).collect();
-    if values.is_empty() {
-        return None;
-    }
-    Some(values.iter().sum())
 }
 
 fn platform_name() -> &'static str {
@@ -826,6 +956,33 @@ pub struct GpuSnapshot {
 
 #[cfg(windows)]
 pub fn gpu_snapshot() -> Option<GpuSnapshot> {
+    if let Some(snapshot) = nvidia_smi_snapshot() {
+        return Some(snapshot);
+    }
+    // Integrated and non-NVIDIA adapters have no nvidia-smi. The Windows counters still
+    // report device-wide load and memory; the adapter capacity comes from the hardware
+    // detection snapshot because the counters expose usage only.
+    let usage = windows_gpu_usage();
+    if usage.utilization.is_none() && usage.dedicated_used.is_none() && usage.shared_used.is_none()
+    {
+        return None;
+    }
+    let primary = primary_windows_gpu();
+    let integrated = primary.map(|gpu| gpu.adapter_type == "integrated").unwrap_or(false);
+    Some(GpuSnapshot {
+        name: primary.map(|gpu| gpu.name.clone()).unwrap_or_default(),
+        utilization: usage.utilization,
+        memory_used: usage.memory_used(integrated),
+        memory_total: if integrated {
+            None
+        } else {
+            primary.and_then(|gpu| gpu.vram_total)
+        },
+    })
+}
+
+#[cfg(windows)]
+fn nvidia_smi_snapshot() -> Option<GpuSnapshot> {
     let output = run_nvidia_smi(&[
         "--query-gpu=name,utilization.gpu,memory.used,memory.total",
         "--format=csv,noheader,nounits",
@@ -847,6 +1004,16 @@ pub fn gpu_snapshot() -> Option<GpuSnapshot> {
         memory_used: to_bytes(parts[2]),
         memory_total: to_bytes(parts[3]),
     })
+}
+
+/// The WMI adapter list never changes while the app runs, so query it once and reuse it
+/// for the monitor loop.
+#[cfg(windows)]
+fn primary_windows_gpu() -> Option<&'static GpuInfo> {
+    static PRIMARY: std::sync::OnceLock<Option<GpuInfo>> = std::sync::OnceLock::new();
+    PRIMARY
+        .get_or_init(|| detect_wmi_gpus().into_iter().next())
+        .as_ref()
 }
 
 /// Apple Silicon exposes device-wide GPU statistics through the AGXAccelerator
@@ -1071,12 +1238,48 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn reads_windows_dedicated_vram_usage() {
-        // The GPU performance counter class exists on Windows 10+; absence is tolerated
+    fn reads_windows_gpu_counters() {
+        // The GPU performance counter classes exist on Windows 10+; absence is tolerated
         // so the app still builds and runs in minimal VMs.
-        if let Some(used) = windows_dedicated_vram_usage() {
-            println!("dedicated VRAM in use: {used} bytes");
+        let usage = windows_gpu_usage();
+        if let Some(utilization) = usage.utilization {
+            assert!((0.0..=100.0).contains(&utilization));
         }
+        println!(
+            "gpu counters: utilization={:?} dedicated={:?} shared={:?}",
+            usage.utilization, usage.dedicated_used, usage.shared_used
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reports_busiest_engine_as_device_utilization() {
+        assert_eq!(max_engine_utilization(&[]), None);
+        assert_eq!(max_engine_utilization(&[0]), Some(0.0));
+        assert_eq!(max_engine_utilization(&[3, 42, 7]), Some(42.0));
+        assert_eq!(max_engine_utilization(&[120]), Some(100.0));
+    }
+
+    #[test]
+    fn sums_counter_rows() {
+        assert_eq!(sum_counter([].into_iter()), None);
+        assert_eq!(sum_counter([0u64].into_iter()), Some(0));
+        assert_eq!(sum_counter([1u64, 2, 3].into_iter()), Some(6));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn includes_shared_memory_on_integrated_gpus() {
+        let usage = WindowsGpuUsage {
+            utilization: Some(12.0),
+            dedicated_used: Some(128 * 1024 * 1024),
+            shared_used: Some(512 * 1024 * 1024),
+        };
+        assert_eq!(usage.memory_used(true), Some(640 * 1024 * 1024));
+        assert_eq!(usage.memory_used(false), Some(128 * 1024 * 1024));
+        let empty = WindowsGpuUsage::default();
+        assert_eq!(empty.memory_used(true), None);
+        assert_eq!(empty.memory_used(false), None);
     }
 
     #[cfg(windows)]
