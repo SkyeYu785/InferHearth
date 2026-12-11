@@ -258,6 +258,7 @@ pub async fn get_deployment_metrics(
                     .max(0) as u64,
             ),
             prompt_tokens: None,
+            prompt_cached_tokens: None,
             generated_tokens: None,
             tokens_per_second: None,
             gpu_name,
@@ -287,6 +288,7 @@ pub async fn get_deployment_metrics(
     let mut metrics = metrics.map_err(|err| AppError::new("metrics_failed", err.to_string()))?;
     if let Some(usage) = usage {
         metrics.prompt_tokens = usage.prompt_tokens;
+        metrics.prompt_cached_tokens = usage.prompt_cached_tokens;
         metrics.generated_tokens = usage.generated_tokens;
         metrics.tokens_per_second = usage.tokens_per_second;
     }

@@ -132,6 +132,7 @@ pub fn start(
                             .max(0) as u64,
                     ),
                     prompt_tokens: usage.prompt_tokens,
+                    prompt_cached_tokens: usage.prompt_cached_tokens,
                     generated_tokens: usage.generated_tokens,
                     tokens_per_second: usage.tokens_per_second,
                     gpu_name: gpu_name.clone(),

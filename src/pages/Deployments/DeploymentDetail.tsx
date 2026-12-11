@@ -697,17 +697,28 @@ export default function DeploymentDetailPage() {
                     </span>
                   </span>
                   {isChatService ? (
-                    <>
-                      <span>
-                        {t("deployments.tokenOutput")}{" "}
-                        <span className="font-mono text-foreground tabular-nums">
-                          {formatTokenCount(metric?.generatedTokens)}
-                        </span>
+                    <span>
+                      {t("deployments.tokenOutput")}{" "}
+                      <span className="font-mono text-foreground tabular-nums">
+                        {formatTokenCount(metric?.generatedTokens)}
                       </span>
-                      <span className="ml-auto font-mono text-muted-foreground tabular-nums">
-                        {formatTokenRate(metric?.tokensPerSecond)}
-                      </span>
-                    </>
+                    </span>
+                  ) : null}
+                  {metric?.promptCachedTokens != null && (metric.promptTokens ?? 0) > 0 ? (
+                    <span>
+                      {t("deployments.cacheHit", {
+                        percent: formatPercent(
+                          (metric.promptCachedTokens / (metric.promptTokens ?? 1)) * 100,
+                        ),
+                      })}
+                    </span>
+                  ) : null}
+                  {isChatService ? (
+                    <span className="ml-auto font-mono text-muted-foreground tabular-nums">
+                      {t("deployments.tokenRateAverage", {
+                        rate: formatTokenRate(metric?.tokensPerSecond),
+                      })}
+                    </span>
                   ) : null}
                 </div>
               ) : null}

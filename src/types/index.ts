@@ -172,6 +172,8 @@ export interface DeploymentMetrics {
   uptimeSeconds?: number | null;
   /** Cumulative prompt tokens for the current server process. */
   promptTokens?: number | null;
+  /** Cumulative prompt tokens reused from the KV cache for the current server process. */
+  promptCachedTokens?: number | null;
   /** Cumulative generated tokens for the current server process. */
   generatedTokens?: number | null;
   /** Average generation throughput in tokens per second. */
@@ -359,6 +361,8 @@ export type ChatEvent =
       type: "done";
       completionTokens?: number;
       promptTokens?: number;
+      /** Share of this reply's prompt tokens served from the KV cache, 0–1. */
+      cacheHitRatio?: number;
       firstTokenMs?: number;
       tokensPerSecond?: number;
       totalMs: number;

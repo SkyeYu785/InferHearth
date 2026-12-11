@@ -26,7 +26,7 @@ import { Button } from "@/components/common/Button";
 import { Textarea } from "@/components/common/Input";
 import { ConfirmDialog } from "@/components/common/Dialog";
 import { Select } from "@/components/common/Select";
-import { formatTokenCount } from "@/utils/format";
+import { formatPercent, formatTokenCount, formatTokenRate } from "@/utils/format";
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/utils/cn";
 
@@ -221,12 +221,18 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
 
   const usageLabel = useMemo(() => {
     if (!stats || (stats.completionTokens == null && stats.promptTokens == null)) return null;
-    const usage = t("chat.usage", {
-      completion:
-        stats.completionTokens != null ? formatTokenCount(stats.completionTokens) : "—",
-      prompt: stats.promptTokens != null ? formatTokenCount(stats.promptTokens) : "—",
-    });
-    return stats.totalMs ? `${usage} · ${(stats.totalMs / 1000).toFixed(2)}s` : usage;
+    const parts = [
+      t("chat.usage", {
+        completion:
+          stats.completionTokens != null ? formatTokenCount(stats.completionTokens) : "—",
+        prompt: stats.promptTokens != null ? formatTokenCount(stats.promptTokens) : "—",
+      }),
+    ];
+    if (stats.cacheHitRatio != null) {
+      parts.push(t("chat.cacheHit", { percent: formatPercent(stats.cacheHitRatio * 100) }));
+    }
+    if (stats.totalMs) parts.push(`${(stats.totalMs / 1000).toFixed(2)}s`);
+    return parts.join(" · ");
   }, [stats, t]);
 
   return (
@@ -254,7 +260,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
               <Badge variant={stats.tokensPerSecond ? "accent" : "default"}>
                 <Gauge className="size-3" />
                 {stats.tokensPerSecond != null
-                  ? `${stats.tokensPerSecond.toFixed(1)} tok/s`
+                  ? t("chat.replyRate", { rate: formatTokenRate(stats.tokensPerSecond) })
                   : t("common.na")}
               </Badge>
             </>

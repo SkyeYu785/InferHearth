@@ -104,6 +104,25 @@ pub async fn chat_completion(
         deployment.port
     );
 
+    // llama.cpp only publishes cumulative cache counters, so this reply's own reuse
+    // is the difference between two `/metrics` samples taken around the request.
+    let cache_probe = match crate::core::token_usage::client() {
+        Some(client) => {
+            let host = connect_host(&deployment.host);
+            let before =
+                crate::core::token_usage::fetch(&client, &host, deployment.port, api_key.as_deref())
+                    .await;
+            before.map(|before| CacheProbe {
+                client,
+                host,
+                port: deployment.port,
+                api_key: api_key.clone(),
+                before,
+            })
+        }
+        None => None,
+    };
+
     let flag = state.chat.begin(&request.deployment_id);
     let result = run_chat(
         &on_event,
@@ -111,6 +130,7 @@ pub async fn chat_completion(
         &url,
         &alias,
         api_key.as_deref(),
+        cache_probe.as_ref(),
         flag.clone(),
     )
     .await;
@@ -124,6 +144,7 @@ async fn run_chat(
     url: &str,
     alias: &str,
     api_key: Option<&str>,
+    cache_probe: Option<&CacheProbe>,
     cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) -> AppResult<()> {
     use std::sync::atomic::Ordering;
@@ -349,10 +370,36 @@ async fn run_chat(
     let _ = channel.send(ChatEvent::Done {
         completion_tokens,
         prompt_tokens,
+        cache_hit_ratio: match cache_probe {
+            Some(probe) => probe.hit_ratio().await,
+            None => None,
+        },
         first_token_ms,
         tokens_per_second,
         total_ms,
         finish_reason,
     });
     Ok(())
+}
+
+/// One-request view of the cumulative KV cache counters exposed by `/metrics`.
+struct CacheProbe {
+    client: reqwest::Client,
+    host: String,
+    port: u16,
+    api_key: Option<String>,
+    before: crate::core::token_usage::TokenUsage,
+}
+
+impl CacheProbe {
+    async fn hit_ratio(&self) -> Option<f64> {
+        let after = crate::core::token_usage::fetch(
+            &self.client,
+            &self.host,
+            self.port,
+            self.api_key.as_deref(),
+        )
+        .await?;
+        after.cache_hit_ratio_since(&self.before)
+    }
 }

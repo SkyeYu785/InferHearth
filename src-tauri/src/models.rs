@@ -375,6 +375,8 @@ pub struct DeploymentMetrics {
     pub uptime_seconds: Option<u64>,
     /// Cumulative prompt tokens for the current server process, including cached tokens.
     pub prompt_tokens: Option<u64>,
+    /// Cumulative prompt tokens reused from the KV cache for the current server process.
+    pub prompt_cached_tokens: Option<u64>,
     /// Cumulative generated tokens for the current server process.
     pub generated_tokens: Option<u64>,
     /// Average generation throughput in tokens per second.
@@ -648,6 +650,9 @@ pub enum ChatEvent {
     Done {
         completion_tokens: Option<u64>,
         prompt_tokens: Option<u64>,
+        /// Share of this request's prompt tokens served from the KV cache.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cache_hit_ratio: Option<f64>,
         first_token_ms: Option<u64>,
         tokens_per_second: Option<f64>,
         total_ms: u64,

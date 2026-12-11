@@ -19,6 +19,8 @@ export interface ChatStats {
   tokensPerSecond?: number;
   completionTokens?: number;
   promptTokens?: number;
+  /** Share of this reply's prompt tokens served from the KV cache, 0–1. */
+  cacheHitRatio?: number;
   totalMs?: number;
 }
 
@@ -158,6 +160,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
                   tokensPerSecond: event.tokensPerSecond ?? undefined,
                   completionTokens: event.completionTokens ?? undefined,
                   promptTokens: event.promptTokens ?? undefined,
+                  cacheHitRatio: event.cacheHitRatio ?? undefined,
                   totalMs: event.totalMs,
                 },
                 streaming: false,
