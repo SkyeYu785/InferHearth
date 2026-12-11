@@ -36,8 +36,9 @@ import {
   type MemorySeverity,
 } from "@/utils/memoryEstimate";
 import {
-  gpuRuntimeAvailable,
-  gpuRuntimeType,
+  gpuRuntimeTypes,
+  preferredRuntimeType,
+  runtimeHardwareAvailable,
 } from "@/utils/runtime";
 import { createDeployment, getAvailablePort, updateDeployment } from "@/services/deployments";
 import { getModelDetail } from "@/services/models";
@@ -174,9 +175,13 @@ export function DeploymentFormDialog({
   );
   const showAllActive = showAllModels || compatibleModels.length === 0;
   const selectableModels = showAllActive ? deployableModels : compatibleModels;
-  const gpuType = gpuRuntimeType(runtime);
-  const gpuAvailable = gpuRuntimeAvailable(runtime, hardware);
-  const gpuLabel = gpuType === "metal" ? "Metal" : "CUDA";
+  const gpuTypes = gpuRuntimeTypes(runtime);
+  const preferredRuntime = preferredRuntimeType(runtime, hardware);
+  const gpuUnavailableHint = runtime?.metal
+    ? t("deployments.runtimeMetalUnavailable")
+    : gpuTypes.includes("vulkan")
+      ? t("deployments.runtimeGpuUnavailable")
+      : t("deployments.runtimeCudaUnavailable");
   const selectedModel = models.find((model) => model.id === form.modelId);
   const looksLikeReranker = /rerank/i.test(
     `${selectedModel?.name ?? ""} ${selectedModel?.path ?? ""}`,
@@ -212,7 +217,7 @@ export function DeploymentFormDialog({
         apiKeyEnabled: deployment.apiKeyEnabled,
       });
     } else {
-      const useGpu = gpuAvailable && gpuType !== null;
+      const useGpu = preferredRuntime !== "cpu";
       setForm({
         ...emptyForm,
         host: settings?.defaultHost ?? "127.0.0.1",
@@ -221,7 +226,7 @@ export function DeploymentFormDialog({
         modelId: defaultModel?.id ?? "",
         name: defaultModel?.name ?? "",
         gpuLayers: useGpu ? -1 : 0,
-        runtimeType: useGpu && gpuType ? gpuType : "cpu",
+        runtimeType: preferredRuntime,
         serviceType: "chat",
         apiKeyEnabled: false,
       });
@@ -233,8 +238,7 @@ export function DeploymentFormDialog({
     models,
     deployableModels,
     defaultModel,
-    gpuAvailable,
-    gpuType,
+    preferredRuntime,
   ]);
 
   useEffect(() => {
@@ -309,6 +313,7 @@ export function DeploymentFormDialog({
     setRecommending(true);
     getGpuLayerRecommendation(
       form.modelId,
+      form.runtimeType,
       form.contextSize,
       form.kvCacheType,
       form.kvCacheOffload,
@@ -486,6 +491,7 @@ export function DeploymentFormDialog({
     try {
       const result = await getGpuLayerRecommendation(
         form.modelId,
+        runtimeType,
         form.contextSize,
         form.kvCacheType,
         form.kvCacheOffload,
@@ -738,7 +744,12 @@ export function DeploymentFormDialog({
               label={t("deployments.runtime")}
               hint={t("deployments.runtimeHint")}
             >
-              <div className="grid grid-cols-2 gap-2">
+              <div
+                className={cn(
+                  "grid gap-2",
+                  gpuTypes.length > 1 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2",
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => onRuntimeChange("cpu")}
@@ -751,25 +762,32 @@ export function DeploymentFormDialog({
                   <Cpu className="size-3.5" />
                   CPU
                 </button>
-                <button
-                  type="button"
-                  onClick={() => gpuAvailable && gpuType && onRuntimeChange(gpuType)}
-                  disabled={!gpuAvailable || !gpuType}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    form.runtimeType === gpuType
-                      ? "border-accent/50 bg-accent/10 text-foreground"
-                      : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright"
-                  }`}
-                >
-                  <Zap className="size-3.5" />
-                  {gpuLabel}
-                </button>
+                {gpuTypes.map((type) => {
+                  const available = runtimeHardwareAvailable(runtime, hardware, type);
+                  const selected = form.runtimeType === type;
+                  const label =
+                    type === "metal" ? "Metal" : type === "vulkan" ? "Vulkan" : "CUDA";
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => available && onRuntimeChange(type)}
+                      disabled={!available}
+                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                        selected
+                          ? "border-accent/50 bg-accent/10 text-foreground"
+                          : "border-border bg-surface-1 text-muted-foreground hover:border-border-bright"
+                      }`}
+                    >
+                      <Zap className="size-3.5" />
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
-              {!gpuAvailable ? (
+              {gpuTypes.every((type) => !runtimeHardwareAvailable(runtime, hardware, type)) ? (
                 <p className="mt-1.5 text-xs leading-relaxed text-warning">
-                  {gpuType === "metal"
-                    ? t("deployments.runtimeMetalUnavailable")
-                    : t("deployments.runtimeCudaUnavailable")}
+                  {gpuUnavailableHint}
                 </p>
               ) : null}
             </Field>

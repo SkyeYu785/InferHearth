@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("all", "cpu", "cuda")]
+    [ValidateSet("all", "cpu", "cuda", "vulkan")]
     [string]$Runtime = "all",
     [switch]$Force,
     [switch]$SkipHashCheck
@@ -28,6 +28,12 @@ $Assets = @{
         ExtraArchive = "cudart-llama-bin-win-cuda-13.5-x64.zip"
         ExtraUrl = "https://github.com/ggml-org/llama.cpp/releases/download/$Version/cudart-llama-bin-win-cuda-13.5-x64.zip"
         ExtraSha256 = "C2BF4CC202BFBAAA7A0B75F5082457C3811326947BB216059B72839D844E9CBA"
+    }
+    vulkan = @{
+        Archive = "llama-$Version-bin-win-vulkan-x64.zip"
+        Url = "https://github.com/ggml-org/llama.cpp/releases/download/$Version/llama-$Version-bin-win-vulkan-x64.zip"
+        Sha256 = "5DB8455B6047FC7A17524B5244C9E1F5A3855BFEFF9E889A4C4B7EEB37EA4A95"
+        Target = Join-Path $RuntimeRoot "vulkan"
     }
 }
 
@@ -80,6 +86,9 @@ $CudaKeepPatterns = @(
     "cublas64_*.dll",
     "cublasLt64_*.dll"
 )
+# The Vulkan build is the same server with the cross-vendor backend. The Vulkan loader
+# (vulkan-1.dll) is installed by the graphics driver and is intentionally not copied.
+$VulkanKeepFiles = @("ggml-vulkan.dll")
 
 function Copy-RuntimeFiles {
     param(
@@ -133,6 +142,9 @@ function Install-Runtime {
         $files += $CudaKeepFiles
         $patterns += $CudaKeepPatterns
     }
+    if ($Kind -eq "vulkan") {
+        $files += $VulkanKeepFiles
+    }
     Copy-RuntimeFiles -SourceRoot $ExtractRoot -Target $Target -Files $files -Patterns $patterns
 
     if ($Spec.ExtraArchive) {
@@ -162,6 +174,13 @@ function Install-Runtime {
             }
         }
     }
+    if ($Kind -eq "vulkan") {
+        foreach ($name in $VulkanKeepFiles) {
+            if (-not (Test-Path (Join-Path $Target $name))) {
+                throw "Vulkan runtime installation failed: $name was not found in $Target"
+            }
+        }
+    }
     $cpuBackends = Get-ChildItem -Path $Target -Filter "ggml-cpu-*.dll" -File -ErrorAction SilentlyContinue
     if (-not $cpuBackends) {
         throw "Runtime installation failed: no ggml-cpu-*.dll backend was found in $Target"
@@ -178,13 +197,16 @@ if ($Runtime -eq "all" -or $Runtime -eq "cpu") {
 if ($Runtime -eq "all" -or $Runtime -eq "cuda") {
     Install-Runtime -Kind "cuda" -Spec $Assets.cuda
 }
+if ($Runtime -eq "all" -or $Runtime -eq "vulkan") {
+    Install-Runtime -Kind "vulkan" -Spec $Assets.vulkan
+}
 
 $manifest = Join-Path $RuntimeRoot "manifest.json"
 if (-not (Test-Path $manifest)) {
     Write-Warning "The runtime manifest.json was not found at $manifest"
 }
 
-foreach ($kind in @("cpu", "cuda")) {
+foreach ($kind in @("cpu", "cuda", "vulkan")) {
     $server = Join-Path $RuntimeRoot "$kind\llama-server.exe"
     if (Test-Path $server) {
         Write-Host "`n$($kind.ToUpper()) runtime version:" -ForegroundColor Cyan

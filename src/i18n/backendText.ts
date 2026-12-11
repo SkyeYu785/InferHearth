@@ -10,8 +10,8 @@ const exact: Record<string, string> = {
   // Hardware detection
   "No GPU was detected. The CPU runtime works on any Windows x64 machine.":
     "未检测到显卡。CPU 运行时可在任何 Windows x64 设备上使用。",
-  "No NVIDIA GPU was detected. CUDA requires an NVIDIA GPU; Intel and AMD GPUs use the CPU runtime.":
-    "未检测到 NVIDIA 显卡。CUDA 需要 NVIDIA 显卡；Intel 和 AMD 显卡请使用 CPU 运行时。",
+  "No NVIDIA GPU was detected. CUDA requires an NVIDIA GPU; AMD and Intel GPUs can use the Vulkan runtime.":
+    "未检测到 NVIDIA 显卡。CUDA 需要 NVIDIA 显卡；AMD 和 Intel 显卡可使用 Vulkan 运行时。",
   "An NVIDIA GPU was detected, but nvidia-smi was not found. Update or reinstall the NVIDIA driver; CUDA requires a working NVIDIA driver.":
     "检测到 NVIDIA 显卡，但未找到 nvidia-smi。请更新或重新安装 NVIDIA 驱动；CUDA 需要可用的 NVIDIA 驱动。",
   "nvidia-smi is available but the CUDA version could not be parsed.":
@@ -26,6 +26,13 @@ const exact: Record<string, string> = {
   "Hardware detection did not complete.": "硬件检测未完成。",
   "Unknown CPU": "未知 CPU",
   "Apple GPU": "Apple 显卡",
+  "The Vulkan loader (vulkan-1.dll) was not found. Update or reinstall the graphics driver, or use the CPU Runtime.":
+    "未找到 Vulkan 加载器（vulkan-1.dll）。请更新或重新安装显卡驱动，或使用 CPU 运行时。",
+  "No Vulkan-capable GPU was detected. Update the graphics driver, or use the CPU Runtime.":
+    "未检测到支持 Vulkan 的显卡。请更新显卡驱动，或使用 CPU 运行时。",
+  "Vulkan was selected but no usable Vulkan GPU / driver was detected. Switch this deployment to the CPU Runtime.":
+    "已选择 Vulkan，但未检测到可用的 Vulkan 显卡或驱动。请将该推理服务切换为 CPU 运行时。",
+  "The Vulkan Runtime is not installed.": "未安装 Vulkan 运行时。",
 
   // llama.cpp runtime
   "CUDA Runtime dependencies are missing. Install the full pinned CUDA runtime package before starting CUDA deployments.":
@@ -35,6 +42,8 @@ const exact: Record<string, string> = {
   "The CPU backend library is missing. Reinstall the pinned macOS runtime with scripts/fetch-runtime-macos.sh.":
     "缺少 CPU 后端库。请使用 scripts/fetch-runtime-macos.sh 重新安装内置 macOS 运行时。",
   "One or more CPU backend DLLs are missing.": "缺少一个或多个 CPU 后端 DLL。",
+  "The Vulkan backend library is missing. Reinstall the pinned runtime with scripts/fetch-runtime.ps1 -Runtime vulkan.":
+    "缺少 Vulkan 后端库。请使用 scripts/fetch-runtime.ps1 -Runtime vulkan 重新安装内置运行时。",
 
   // Deployment health
   "llama-server exited unexpectedly.": "llama-server 意外退出。",
@@ -86,6 +95,10 @@ const rules: Array<[RegExp, string | ((match: RegExpMatchArray) => string)]> = [
   [
     /^(llama-server(?:\.exe)?) exists but failed to start: ([\s\S]*)$/,
     "$1 存在但启动失败：$2",
+  ],
+  [
+    /^The Vulkan runtime failed to enumerate devices: ([\s\S]*)$/,
+    "Vulkan 运行时枚举设备失败：$1",
   ],
   [
     /^The bundled CUDA 13\.5 runtime requires NVIDIA driver R(\d+) or newer\. Detected driver (.+?)\. Update the NVIDIA driver or switch this deployment to the CPU Runtime\.$/,

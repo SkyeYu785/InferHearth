@@ -15,6 +15,7 @@ export const validateRuntime = (runtimeType: RuntimeType) =>
 export const getRuntimeVersion = () => call<string>("get_runtime_version");
 export const getGpuLayerRecommendation = (
   modelId: string,
+  runtimeType: RuntimeType,
   contextSize: number,
   kvCacheType: KvCacheType = "f16",
   kvCacheOffload = true,
@@ -23,6 +24,7 @@ export const getGpuLayerRecommendation = (
 ) =>
   call<GpuLayerRecommendation>("get_gpu_layer_recommendation", {
     modelId,
+    runtimeType,
     contextSize,
     kvCacheType,
     kvCacheOffload,

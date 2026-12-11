@@ -169,6 +169,23 @@ impl DeploymentManager {
                     ));
                 }
             }
+            RuntimeType::Vulkan => {
+                let hardware = self.hardware.read().unwrap();
+                let vulkan = hardware.vulkan.as_ref();
+                if !vulkan.map(|vulkan| vulkan.available).unwrap_or(false) {
+                    return Err(AppError::new(
+                        "vulkan_unavailable",
+                        "Vulkan was selected but no usable Vulkan GPU / driver was detected. Switch this deployment to the CPU Runtime.",
+                    )
+                    .with_details(
+                        vulkan
+                            .and_then(|vulkan| vulkan.error.clone())
+                            .unwrap_or_else(|| {
+                                "The Vulkan loader or a Vulkan-capable GPU is missing.".into()
+                            }),
+                    ));
+                }
+            }
             RuntimeType::Metal => {
                 let hardware = self.hardware.read().unwrap();
                 let metal = hardware.metal.as_ref();
@@ -233,6 +250,7 @@ impl DeploymentManager {
             recommend_gpu_layers(
                 &model,
                 &hardware,
+                deployment.runtime_type,
                 deployment.context_size,
                 deployment.kv_cache_type,
                 deployment.kv_cache_offload,
@@ -243,12 +261,25 @@ impl DeploymentManager {
         } else {
             None
         };
+        // Pin Vulkan to the device the probe selected: laptops expose both the iGPU and
+        // the dGPU, and letting llama.cpp pick can put a model on the weak adapter.
+        let vulkan_device = if deployment.runtime_type == RuntimeType::Vulkan {
+            self.hardware
+                .read()
+                .unwrap()
+                .vulkan
+                .as_ref()
+                .and_then(|vulkan| vulkan.selected_device_index)
+        } else {
+            None
+        };
         let args = build_server_args(
             &deployment,
             &model.path,
             &alias,
             api_key_file.as_deref(),
             cpu_moe_layers,
+            vulkan_device,
         );
         let spec = LaunchSpec {
             deployment_id: deployment.id.clone(),
@@ -418,7 +449,14 @@ impl DeploymentManager {
         if input.runtime_type == RuntimeType::Metal {
             return Err(AppError::new(
                 "runtime_unsupported",
-                "Metal is not available on Windows. Choose the CUDA or CPU Runtime.",
+                "Metal is not available on Windows. Choose the CUDA, Vulkan or CPU Runtime.",
+            ));
+        }
+        #[cfg(target_os = "macos")]
+        if input.runtime_type == RuntimeType::Vulkan {
+            return Err(AppError::new(
+                "runtime_unsupported",
+                "Vulkan is not available on macOS. Choose the Metal or CPU Runtime.",
             ));
         }
         Ok(())
@@ -491,6 +529,7 @@ pub fn build_server_args(
     alias: &str,
     api_key_file: Option<&std::path::Path>,
     cpu_moe_layers: Option<u32>,
+    vulkan_device: Option<u32>,
 ) -> Vec<String> {
     let mut args = vec![
         "-m".into(),
@@ -525,13 +564,19 @@ pub fn build_server_args(
             args.push("-ngl".into());
             args.push("0".into());
         }
-        RuntimeType::Cuda | RuntimeType::Metal => {
+        RuntimeType::Cuda | RuntimeType::Vulkan | RuntimeType::Metal => {
             args.push("-ngl".into());
             args.push(if deployment.gpu_layers < 0 {
                 "auto".into()
             } else {
                 deployment.gpu_layers.to_string()
             });
+        }
+    }
+    if deployment.runtime_type == RuntimeType::Vulkan {
+        if let Some(index) = vulkan_device {
+            args.push("--device".into());
+            args.push(format!("Vulkan{index}"));
         }
     }
     match deployment.service_type {
@@ -843,6 +888,7 @@ mod tests {
             "inferhearth-abc",
             Some(std::path::Path::new("C:\\Temp\\key.txt")),
             None,
+            None,
         );
         assert!(args
             .windows(2)
@@ -897,7 +943,7 @@ mod tests {
         let mut config = deployment();
         config.runtime_type = RuntimeType::Cpu;
         config.gpu_layers = 0;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "0"]));
     }
 
@@ -906,23 +952,35 @@ mod tests {
         let mut config = deployment();
         config.runtime_type = RuntimeType::Metal;
         config.gpu_layers = 33;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "33"]));
 
         config.gpu_layers = -1;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(args.windows(2).any(|pair| pair == ["-ngl", "auto"]));
     }
 
     #[test]
+    fn vulkan_pins_the_probed_device() {
+        let mut config = deployment();
+        config.runtime_type = RuntimeType::Vulkan;
+        config.gpu_layers = 32;
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, Some(1));
+        assert!(args.windows(2).any(|pair| pair == ["-ngl", "32"]));
+        assert!(args.windows(2).any(|pair| pair == ["--device", "Vulkan1"]));
+
+        // Without a probed device the flag is omitted and llama.cpp picks the default.
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
+        assert!(!args.iter().any(|arg| arg == "--device"));
+    }
+
+    #[test]
     fn moe_experts_stay_on_cpu_when_requested() {
-        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(12));
-        assert!(args
-            .windows(2)
-            .any(|pair| pair == ["--n-cpu-moe", "12"]));
+        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(12), None);
+        assert!(args.windows(2).any(|pair| pair == ["--n-cpu-moe", "12"]));
 
         // Zero means every expert layer fits in VRAM, so no flag is emitted.
-        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(0));
+        let args = build_server_args(&deployment(), "model.gguf", "alias", None, Some(0), None);
         assert!(!args.iter().any(|arg| arg == "--n-cpu-moe"));
     }
 
@@ -930,7 +988,7 @@ mod tests {
     fn passes_kv_cache_type_and_offload() {
         let mut config = deployment();
         config.kv_cache_type = KvCacheType::Q8_0;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(args
             .windows(2)
             .any(|pair| pair == ["--cache-type-k", "q8_0"]));
@@ -940,13 +998,13 @@ mod tests {
         assert!(!args.iter().any(|arg| arg == "-nkvo"));
 
         config.kv_cache_offload = false;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(args.iter().any(|arg| arg == "-nkvo"));
 
         // CPU deployments have no GPU KV cache to offload.
         config.runtime_type = RuntimeType::Cpu;
         config.gpu_layers = 0;
-        let args = build_server_args(&config, "model.gguf", "alias", None, None);
+        let args = build_server_args(&config, "model.gguf", "alias", None, None, None);
         assert!(!args.iter().any(|arg| arg == "-nkvo"));
     }
 
@@ -962,7 +1020,7 @@ mod tests {
     fn embedding_service_enables_embedding_endpoint() {
         let mut config = deployment();
         config.service_type = ServiceType::Embedding;
-        let args = build_server_args(&config, "embed.gguf", "alias", None, None);
+        let args = build_server_args(&config, "embed.gguf", "alias", None, None, None);
         assert!(args.contains(&"--embeddings".to_string()));
         assert!(!args.contains(&"--reranking".to_string()));
         assert!(!args.contains(&"-c".to_string()));
@@ -972,7 +1030,7 @@ mod tests {
     fn rerank_service_enables_rerank_endpoint() {
         let mut config = deployment();
         config.service_type = ServiceType::Rerank;
-        let args = build_server_args(&config, "rerank.gguf", "alias", None, None);
+        let args = build_server_args(&config, "rerank.gguf", "alias", None, None, None);
         assert!(args.contains(&"--reranking".to_string()));
         assert!(!args.contains(&"--embeddings".to_string()));
         assert!(!args.contains(&"-c".to_string()));

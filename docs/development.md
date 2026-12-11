@@ -151,7 +151,8 @@ On macOS, use the Web Inspector from the app's context menu, or run the Tauri ap
 | Symptom | Cause / fix |
 | --- | --- |
 | `Runtime missing` | Run the platform runtime script; check `src-tauri/resources/runtime/llama.cpp/manifest.json` |
-| CUDA unavailable | NVIDIA driver missing or older than R580; use the CPU runtime |
+| CUDA unavailable | NVIDIA driver missing or older than R580; use Vulkan, or the CPU runtime |
+| Vulkan unavailable | Graphics driver without a Vulkan 1.2 loader/device; run `pnpm runtime:fetch -Runtime vulkan`, then the CPU runtime as fallback |
 | Metal unavailable | Non-Apple-Silicon Mac, or the Metal runtime was not installed; run `pnpm runtime:fetch:macos` |
 | `port_unavailable` | Another process owns the port; pick another (1024–65535) |
 | `model_incomplete` | Multi-shard model is missing files or has inconsistent numbering |

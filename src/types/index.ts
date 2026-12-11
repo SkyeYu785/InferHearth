@@ -1,4 +1,4 @@
-export type RuntimeType = "cpu" | "cuda" | "metal";
+export type RuntimeType = "cpu" | "cuda" | "vulkan" | "metal";
 export type ServiceType = "chat" | "embedding" | "rerank";
 export type FlashAttention = "auto" | "on" | "off";
 export type KvCacheType = "f16" | "q8_0" | "q4_0";
@@ -240,6 +240,27 @@ export interface MetalInfo {
   error?: string | null;
 }
 
+export interface VulkanDevice {
+  index: number;
+  name: string;
+  memoryTotal?: number | null;
+  memoryFree?: number | null;
+}
+
+/** Cross-vendor Vulkan acceleration, bundled on Windows. */
+export interface VulkanInfo {
+  available: boolean;
+  loaderAvailable: boolean;
+  devices: VulkanDevice[];
+  /** Device llama.cpp is pointed at with `--device Vulkan{n}`. */
+  selectedDeviceIndex?: number | null;
+  deviceName?: string | null;
+  deviceMemoryTotal?: number | null;
+  deviceMemoryFree?: number | null;
+  warning?: string | null;
+  error?: string | null;
+}
+
 export interface SystemInfo {
   osName: string;
   osVersion: string;
@@ -252,6 +273,7 @@ export interface SystemInfo {
   memoryAvailable: number;
   gpus: GpuInfo[];
   cuda: CudaInfo;
+  vulkan?: VulkanInfo | null;
   metal?: MetalInfo | null;
   detectedAt: string;
 }
@@ -284,6 +306,7 @@ export interface RuntimeInfo {
   checkedAt: string;
   cpu: RuntimeBuildInfo;
   cuda?: RuntimeBuildInfo | null;
+  vulkan?: RuntimeBuildInfo | null;
   metal?: RuntimeBuildInfo | null;
   recommended: RuntimeType;
 }

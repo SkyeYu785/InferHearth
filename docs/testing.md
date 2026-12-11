@@ -150,9 +150,13 @@ the pinned Metal runtime. It is ad-hoc signed and not notarized.
 11. Copy the API URL; run the displayed curl command.
 12. Open Logs; verify llama-server output and auto-scroll.
 13. Stop the deployment; verify status Stopped and no process remains.
-14. Repeat with CUDA on Windows if an NVIDIA GPU is available, or Metal on Apple Silicon.
-15. On an Intel/AMD-only Windows machine, verify the CUDA option is disabled; on macOS
-    verify the Metal option is selected by default and the CPU option still works.
+14. Repeat with CUDA and Vulkan on Windows if the GPUs are available, or Metal on Apple
+    Silicon.
+15. On an Intel/AMD-only Windows machine, verify the Vulkan option is enabled and the CUDA
+    option is disabled; on macOS verify the Metal option is selected by default and the
+    CPU option still works.
+16. Verify a Vulkan deployment starts with `--device Vulkan0` and that the Overview card
+    reports the Vulkan device and its memory.
 16. Close InferHearth; verify no managed `llama-server` / `llama-server.exe` remains.
 
 ## Security checks
@@ -181,8 +185,8 @@ the pinned Metal runtime. It is ad-hoc signed and not notarized.
 
 - No automated UI-level test (Tauri webview); manual E2E is required.
 - Clean-VM testing should be repeated on a fresh Windows installation, an Intel/AMD-only
-  machine, a laptop or mini PC (integrated + optional NVIDIA Optimus GPU), and a clean
-  Apple Silicon Mac.
+  machine validating Vulkan, a laptop or mini PC (integrated + optional NVIDIA Optimus
+  GPU), and a clean Apple Silicon Mac.
 - Token throughput comes from llama.cpp timings/usage when available; otherwise N/A.
 - Context **usage** is not exposed by llama-server, so it is not shown; only context size.
 - Per-process VRAM is read from `nvidia-smi --query-compute-apps`; on some WDDM drivers

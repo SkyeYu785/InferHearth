@@ -17,6 +17,8 @@ use crate::core::runtime_manager::RuntimeManager;
 use crate::database::Database;
 #[cfg(target_os = "macos")]
 use crate::models::MetalInfo;
+#[cfg(windows)]
+use crate::models::VulkanInfo;
 use crate::models::{CloseRequest, CudaInfo, SystemInfo};
 use crate::state::AppState;
 use std::sync::atomic::Ordering;
@@ -56,6 +58,20 @@ fn fallback_system_info() -> SystemInfo {
             warning: None,
             error: Some("Hardware detection did not complete.".into()),
         },
+        #[cfg(windows)]
+        vulkan: Some(VulkanInfo {
+            available: false,
+            loader_available: false,
+            devices: Vec::new(),
+            selected_device_index: None,
+            device_name: None,
+            device_memory_total: None,
+            device_memory_free: None,
+            warning: None,
+            error: Some("Hardware detection did not complete.".into()),
+        }),
+        #[cfg(not(windows))]
+        vulkan: None,
         #[cfg(target_os = "macos")]
         metal: Some(MetalInfo {
             available: false,
@@ -235,7 +251,7 @@ pub fn run() {
     );
     db.ensure_default_settings(&paths.models_dir.display().to_string())
         .expect("InferHearth default settings could not be written");
-    let system_info = detect_system_info().unwrap_or_else(|err| {
+    let system_info = detect_system_info(None).unwrap_or_else(|err| {
         append_log(&paths, &format!("Initial hardware detection failed: {err}"));
         fallback_system_info()
     });
@@ -289,7 +305,11 @@ pub fn run() {
                         append_log(&state.paths, &format!("Startup model scan failed: {err}"));
                     }
                 }
-                let detection = tokio::task::spawn_blocking(detect_system_info).await;
+                let detection = {
+                    let state = handle.state::<AppState>();
+                    let runtime = state.runtime.clone();
+                    tokio::task::spawn_blocking(move || detect_system_info(Some(&runtime))).await
+                };
                 if let Ok(Ok(info)) = detection {
                     let state = handle.state::<AppState>();
                     *state.hardware.write().unwrap() = info.clone();

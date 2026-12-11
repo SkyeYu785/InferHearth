@@ -61,13 +61,41 @@ function HardwareCard() {
     hardware?.gpus[0];
   const otherGpus = hardware?.gpus.filter((item) => item !== gpu) ?? [];
   const metal = hardware?.metal ?? null;
-  const gpuHardware = metal ?? hardware?.cuda ?? null;
-  const gpuWarning = metal ? null : hardware?.cuda?.warning ?? null;
+  const vulkan = hardware?.vulkan ?? null;
+  const cuda = hardware?.cuda ?? null;
+  const cudaActive = Boolean(cuda?.available);
+  const vulkanActive = !metal?.available && !cudaActive && Boolean(vulkan?.available);
+  const activeGpu = metal?.available
+    ? metal
+    : cudaActive && cuda
+      ? cuda
+      : vulkan?.available
+        ? vulkan
+        : cuda?.deviceName
+          ? cuda
+          : vulkan;
+  const gpuWarning = metal
+    ? null
+    : cudaActive
+      ? cuda?.warning ?? null
+      : null;
   const appleGpu = gpu?.vendor === "Apple";
   const gpuCores = metal?.gpuCores;
   const memoryUsed = hardware ? hardware.memoryTotal - hardware.memoryAvailable : 0;
   const memoryPercent = percentOf(memoryUsed, hardware?.memoryTotal);
-  const vramPercent = percentOf(gpu?.vramUsed, gpu?.vramTotal);
+  // Vulkan reports real device memory; WMI often under-reports VRAM on AMD/Intel.
+  const displayGpuName = vulkanActive ? vulkan?.deviceName ?? gpu?.name : gpu?.name;
+  const vramTotal = vulkanActive
+    ? vulkan?.deviceMemoryTotal ?? null
+    : gpu?.vramTotal ?? null;
+  const vramUsed = vulkanActive
+    ? Math.max(
+        0,
+        (vulkan?.deviceMemoryTotal ?? 0) -
+          (vulkan?.deviceMemoryFree ?? vulkan?.deviceMemoryTotal ?? 0),
+      )
+    : gpu?.vramUsed ?? 0;
+  const vramPercent = percentOf(vramUsed, vramTotal);
   const deviceLabel =
     hardware?.deviceType === "laptop"
       ? t("overview.deviceLaptop")
@@ -182,12 +210,17 @@ function HardwareCard() {
                       <Zap className="size-3" />
                       {metal.metalFamily ?? t("overview.metal")}
                     </Badge>
-                  ) : hardware.cuda.available ? (
+                  ) : cudaActive ? (
                     <Badge variant="success">
                       <Zap className="size-3" />
                       {t("overview.cudaVersion", {
-                        version: hardware.cuda.driverCudaVersion ?? "",
+                        version: cuda?.driverCudaVersion ?? "",
                       })}
+                    </Badge>
+                  ) : vulkan?.available ? (
+                    <Badge variant="success">
+                      <Zap className="size-3" />
+                      {t("overview.vulkan")}
                     </Badge>
                   ) : (
                     <Badge variant="muted">{t("overview.gpuUnavailable")}</Badge>
@@ -198,7 +231,7 @@ function HardwareCard() {
                     <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                       <div className="min-w-0 sm:col-span-2 xl:col-span-1">
                         <p className="text-sm font-medium text-foreground">
-                          {translateBackendText(gpu.name)}
+                          {translateBackendText(displayGpuName)}
                         </p>
                         <p className="mt-1 text-[11px] text-subtle">
                           {gpu.vendor}
@@ -227,11 +260,11 @@ function HardwareCard() {
                           </span>
                           <span className="shrink-0 tabular-nums text-foreground">
                             {appleGpu
-                              ? formatBytes(gpu.vramTotal)
-                              : gpu.vramTotal
+                              ? formatBytes(vramTotal)
+                              : vramTotal
                                 ? t("overview.vramUsed", {
-                                    used: formatBytes(gpu.vramUsed),
-                                    total: formatBytes(gpu.vramTotal),
+                                    used: formatBytes(vramUsed),
+                                    total: formatBytes(vramTotal),
                                   })
                                 : t("common.na")}
                           </span>
@@ -243,14 +276,12 @@ function HardwareCard() {
                             indicatorClassName={pressureTone(vramPercent)}
                           />
                         )}
-                        {gpu.vramTotal ? (
+                        {vramTotal ? (
                           <p className="mt-2 text-xs text-subtle">
                             {appleGpu
                               ? t("overview.unifiedMemoryHint")
                               : t("overview.vramFree", {
-                                  free: formatBytes(
-                                    Math.max(0, gpu.vramTotal - (gpu.vramUsed ?? 0)),
-                                  ),
+                                  free: formatBytes(Math.max(0, vramTotal - vramUsed)),
                                 })}
                           </p>
                         ) : null}
@@ -301,16 +332,16 @@ function HardwareCard() {
                 {translateBackendText(gpuWarning)}
               </div>
             ) : null}
-            {!gpuHardware?.available && gpuHardware?.error ? (
+            {!activeGpu?.available && activeGpu?.error ? (
               <div
                 className={cn(
                   "rounded-lg border p-3 text-[11px] leading-relaxed",
-                  !metal && hardware.cuda.driverCompatible === false
+                  !metal && cudaActive && cuda?.driverCompatible === false
                     ? "border-warning/20 bg-warning/5 text-warning"
                     : "border-border bg-surface-1/60 text-muted-foreground",
                 )}
               >
-                {translateBackendText(gpuHardware.error)}
+                {translateBackendText(activeGpu.error)}
               </div>
             ) : null}
           </>

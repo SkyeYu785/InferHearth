@@ -37,16 +37,18 @@ work.
 
 | GPU vendor | Examples | Bundled acceleration | Notes |
 | --- | --- | --- | --- |
-| NVIDIA | GeForce RTX 50/40/30, RTX 20, GTX 16 | **CUDA 13.5** | See the NVIDIA matrix below |
-| AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | **CPU only** | ROCm is not bundled |
-| Intel | UHD/Iris Xe integrated graphics, Arc A/B discrete | **CPU only** | SYCL/Vulkan are not bundled |
+| NVIDIA | GeForce RTX 50/40/30, RTX 20, GTX 16 | **CUDA 13.5**, **Vulkan** | CUDA preferred when usable; Vulkan for older drivers |
+| AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | **Vulkan** | ROCm is not bundled |
+| Intel | UHD/Iris Xe integrated graphics, Arc A/B discrete | **Vulkan** | SYCL is not bundled |
 | Other / virtual | Microsoft Basic Display Adapter, remote display drivers | **CPU only** | Filtered out of the GPU list |
 | Apple | M1/M2/M3/M4 Apple Silicon | **Metal** | macOS only; unified memory |
 
-The CPU runtime works on any Windows x64 CPU. It is the correct choice for Intel,
-AMD, integrated graphics, Pascal/Maxwell NVIDIA GPUs and NVIDIA systems with an
-unsupported driver. V1.0 does not bundle Vulkan, ROCm, SYCL or CUDA on macOS; Metal is
-the only GPU backend on macOS.
+The CPU runtime works on any Windows x64 CPU. On Windows, the Vulkan build is the
+cross-vendor GPU option for NVIDIA, AMD and Intel; it is enabled when the graphics driver
+provides the Vulkan loader (`vulkan-1.dll`) and reports at least one Vulkan device. NVIDIA
+systems still prefer CUDA when the driver satisfies the CUDA 13.5 requirement, and fall
+back to Vulkan otherwise. ROCm, SYCL and CUDA on macOS are not bundled; Metal is the only
+GPU backend on macOS.
 
 ## Machine types
 
@@ -67,6 +69,8 @@ shown on the Overview hardware card and is informational only:
 ## Driver requirement
 
 - **CUDA 13.x minimum: NVIDIA driver R580** (Windows).
+- **Vulkan minimum: a Vulkan 1.2 capable driver** (Windows). The loader is installed by
+  the graphics driver; InferHearth never redistributes `vulkan-1.dll`.
 - **CUDA 13.5 branch: R620**. R620 is the driver branch that ships alongside CUDA 13.5,
   but it is not the hard minimum for the runtime.
 - Drivers R580–R615 run CUDA 13.x applications through **CUDA minor version
@@ -107,32 +111,37 @@ Because the PTX was produced by CUDA 13.5, that fallback requires **R620 or newe
 | GeForce RTX 50 | Blackwell `12.0 / 12.1` | **CUDA** (native) | **CUDA** |
 | GeForce RTX 40 | Ada `8.9` | **CUDA** (native) | **CUDA** |
 | GeForce RTX 30 | Ampere `8.6` | **CUDA** (native) | **CUDA** |
-| GeForce RTX 20 / GTX 16 | Turing `7.5` | CPU recommended* | **CUDA** (PTX) |
-| GeForce GTX 10 | Pascal `6.1` | CPU only** | CPU only** |
-| GeForce GTX 900 | Maxwell `5.x` | CPU only** | CPU only** |
+| GeForce RTX 20 / GTX 16 | Turing `7.5` | **Vulkan** recommended* | **CUDA** (PTX) |
+| GeForce GTX 10 | Pascal `6.1` | **Vulkan** (driver permitting)** | **Vulkan** / CPU** |
+| GeForce GTX 900 | Maxwell `5.x` | **Vulkan** (driver permitting)** | **Vulkan** / CPU** |
 | A100 / H100 (data center) | Ampere `8.0` / Hopper `9.0` | CPU recommended* | **CUDA** (PTX) |
 
-\* No native kernels in the pinned build. The GPU may fail to initialize with CUDA on
-R580–R615 because the CUDA 13.5 PTX cannot be JIT-compiled by those drivers. Update to
-R620+ or use the CPU runtime.
+\* No native kernels in the pinned CUDA build. The GPU may fail to initialize with CUDA
+on R580–R615 because the CUDA 13.5 PTX cannot be JIT-compiled by those drivers. Use
+Vulkan, update to R620+ for CUDA, or use the CPU runtime.
 
 \** CUDA 13 dropped Maxwell, Pascal and Volta support. These GPUs cannot use the bundled
-CUDA 13.5 runtime even with a newer driver. Use the CPU runtime.
+CUDA 13.5 runtime even with a newer driver. They can use the Vulkan build when the
+installed NVIDIA driver exposes a Vulkan 1.2+ device; otherwise use the CPU runtime.
 
 ## Integrated and discrete GPUs
 
 - Standard desktop PCs do not have NVIDIA integrated graphics. Intel and AMD integrated
-  GPUs are not CUDA devices and always use the CPU runtime.
-- Intel Arc A/B and AMD Radeon RX/Pro discrete GPUs are detected, but V1.0 does not
-  bundle an Intel SYCL, AMD ROCm or Vulkan backend; they use the CPU runtime.
+  GPUs are not CUDA devices; they use the Vulkan runtime when the driver exposes
+  Vulkan 1.2+, otherwise the CPU runtime.
+- Intel Arc A/B and AMD Radeon RX/Pro discrete GPUs use the Vulkan runtime. Intel SYCL
+  and AMD ROCm are not bundled.
 - Laptops with **NVIDIA Optimus** have both an integrated GPU and a discrete NVIDIA GPU.
-  CUDA uses the discrete GPU; the support matrix above applies to that dGPU.
+  CUDA uses the discrete GPU; Vulkan pins the device with the most free memory and passes
+  `--device Vulkan{n}`, so a deployment does not silently land on the integrated GPU.
 - Windows may report the integrated GPU first. InferHearth selects the NVIDIA device
-  reported by `nvidia-smi` for CUDA, while still listing every GPU, its vendor and
-  best-effort integrated/discrete classification on the Overview card.
-- Integrated GPU memory is shared with system RAM. WMI VRAM values for Intel/AMD
-  integrated adapters are best-effort and may be missing or rounded; they are shown for
-  information, not used to plan inference.
+  reported by `nvidia-smi` for CUDA, the Vulkan device with the most free memory for
+  Vulkan, while still listing every GPU, its vendor and best-effort
+  integrated/discrete classification on the Overview card.
+- Integrated GPU memory is shared with system RAM. For a single AMD/Intel adapter the
+  app reads dedicated usage from the Windows GPU performance counters and keeps the
+  Vulkan device total, so the figure matches Task Manager; WMI `AdapterRAM` is no longer
+  used for planning.
 - Software/virtual display adapters (for example remote-desktop or screen-sharing
   drivers) are filtered out and never selected for inference.
 
@@ -144,15 +153,20 @@ CUDA 13.5 runtime even with a newer driver. Use the CPU runtime.
 - Host class (`laptop`, `desktop`, `mini_pc`, `unknown`) from Windows
   `Win32_ComputerSystem` and `Win32_SystemEnclosure`.
 - NVIDIA driver branch, CUDA version and compute capability.
+- Vulkan availability, the device list reported by `llama-server --list-devices`, and the
+  selected device's memory.
 - A clear reason when CUDA is disabled: no NVIDIA GPU, no `nvidia-smi`, driver older
   than R580, or a PTX-only architecture below R620.
+- A clear reason when Vulkan is disabled: runtime files missing, no `vulkan-1.dll`, or no
+  Vulkan-capable device.
 
 ## What to do if CUDA is unavailable
 
 1. Update the NVIDIA driver to R580 or newer. For Turing, Ampere data-center or Hopper
    GPUs, use R620 or newer to enable the PTX fallback.
 2. If the GPU is Pascal/Maxwell, or an Intel/AMD GPU (integrated or discrete), use the
-   **CPU** runtime.
+   **Vulkan** runtime; it needs a Vulkan 1.2+ driver.
+3. If Vulkan is also unavailable, use the **CPU** runtime.
 3. Check **Settings → Runtime** and the **Overview → Hardware** card. InferHearth shows
    the detected driver, CUDA version, compute capability and a reason when CUDA is
    disabled.

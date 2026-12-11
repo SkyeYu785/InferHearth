@@ -4,7 +4,7 @@ use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
 use crate::models::{
     FlashAttention, GgufInfo, GpuLayerNote, GpuLayerRecommendation, KvCacheType, Model,
-    RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo,
+    RuntimeBuildInfo, RuntimeInfo, RuntimeType, SystemInfo, VulkanDevice, VulkanInfo,
 };
 use serde::Deserialize;
 #[cfg(windows)]
@@ -17,7 +17,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MIB: u64 = 1024 * 1024;
 /// llama.cpp graph scratch buffer allocated on top of the weights.
 const GPU_COMPUTE_BUFFER: u64 = 512 * MIB;
-/// CUDA context and driver allocations every GPU process pays.
+/// GPU backend context and driver allocations every GPU process pays.
 const GPU_CONTEXT_BYTES: u64 = 320 * MIB;
 /// f32 logits for one batch token at roughly a 160k vocabulary.
 const LOGITS_BYTES_PER_TOKEN: u64 = 640 * 1024;
@@ -54,6 +54,8 @@ struct RequiredFiles {
     cpu_patterns: Vec<String>,
     #[serde(default, rename = "cudaPatterns")]
     cuda_patterns: Vec<String>,
+    #[serde(default, rename = "vulkanPatterns")]
+    vulkan_patterns: Vec<String>,
     #[serde(default, rename = "metalPatterns")]
     metal_patterns: Vec<String>,
 }
@@ -82,6 +84,7 @@ impl Default for RequiredFiles {
                     "cublas64_*.dll".into(),
                     "cublasLt64_*.dll".into(),
                 ],
+                vulkan_patterns: vec!["ggml-vulkan.dll".into()],
                 metal_patterns: Vec::new(),
             }
         } else {
@@ -104,6 +107,7 @@ impl Default for RequiredFiles {
                 .collect(),
                 cpu_patterns: vec!["libggml-cpu.1.dylib".into()],
                 cuda_patterns: Vec::new(),
+                vulkan_patterns: Vec::new(),
                 metal_patterns: vec!["libggml-metal.1.dylib".into()],
             }
         }
@@ -162,6 +166,7 @@ impl RuntimeManager {
     fn runtime_dir_name(runtime_type: RuntimeType) -> &'static str {
         match runtime_type {
             RuntimeType::Cuda => "cuda",
+            RuntimeType::Vulkan => "vulkan",
             RuntimeType::Metal => "metal",
             RuntimeType::Cpu => {
                 if cfg!(target_os = "macos") {
@@ -194,8 +199,11 @@ impl RuntimeManager {
         #[cfg(windows)]
         {
             let cuda = self.inspect(RuntimeType::Cuda, false);
+            let vulkan = self.inspect(RuntimeType::Vulkan, false);
             let recommended = if cuda.available {
                 RuntimeType::Cuda
+            } else if vulkan.available {
+                RuntimeType::Vulkan
             } else {
                 RuntimeType::Cpu
             };
@@ -206,6 +214,7 @@ impl RuntimeManager {
                 checked_at: now_rfc3339(),
                 cpu,
                 cuda: Some(cuda),
+                vulkan: Some(vulkan),
                 metal: None,
                 recommended,
             }
@@ -225,6 +234,7 @@ impl RuntimeManager {
                 checked_at: now_rfc3339(),
                 cpu,
                 cuda: None,
+                vulkan: None,
                 metal: Some(metal),
                 recommended,
             }
@@ -238,6 +248,7 @@ impl RuntimeManager {
                 checked_at: now_rfc3339(),
                 cpu,
                 cuda: None,
+                vulkan: None,
                 metal: None,
                 recommended: RuntimeType::Cpu,
             }
@@ -253,6 +264,7 @@ impl RuntimeManager {
         let display_name = match runtime_type {
             RuntimeType::Cpu => "CPU",
             RuntimeType::Cuda => "CUDA",
+            RuntimeType::Vulkan => "Vulkan",
             RuntimeType::Metal => "Metal",
         };
         let required = self.required_files();
@@ -267,6 +279,7 @@ impl RuntimeManager {
         let patterns = match runtime_type {
             RuntimeType::Cpu => &required.cpu_patterns,
             RuntimeType::Cuda => &required.cuda_patterns,
+            RuntimeType::Vulkan => &required.vulkan_patterns,
             RuntimeType::Metal => &required.metal_patterns,
         };
         if dir.is_dir() {
@@ -333,6 +346,9 @@ impl RuntimeManager {
                 RuntimeType::Cuda => {
                     "CUDA Runtime dependencies are missing. Install the full pinned CUDA runtime package before starting CUDA deployments.".into()
                 }
+                RuntimeType::Vulkan => {
+                    "The Vulkan backend library is missing. Reinstall the pinned runtime with scripts/fetch-runtime.ps1 -Runtime vulkan.".into()
+                }
                 RuntimeType::Metal => {
                     "The Metal backend library is missing. Reinstall the pinned macOS runtime with scripts/fetch-runtime-macos.sh.".into()
                 }
@@ -361,6 +377,138 @@ impl RuntimeManager {
             size_bytes,
         }
     }
+
+    /// Probe the bundled Vulkan build for usable devices.
+    ///
+    /// `llama-server --list-devices` reports the Vulkan device order and memory. That is
+    /// both a driver compatibility check and the source for `--device Vulkan{n}`. Hardware
+    /// detection later aligns the displayed memory with the OS counters where possible.
+    #[cfg(windows)]
+    pub fn vulkan_info(&self) -> VulkanInfo {
+        let build = self.inspect(RuntimeType::Vulkan, false);
+        let loader_available = vulkan_loader_available();
+        let unavailable = |error: String| VulkanInfo {
+            available: false,
+            loader_available,
+            devices: Vec::new(),
+            selected_device_index: None,
+            device_name: None,
+            device_memory_total: None,
+            device_memory_free: None,
+            warning: None,
+            error: Some(error),
+        };
+        if !build.available {
+            return unavailable(
+                build
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| "The Vulkan Runtime is not installed.".into()),
+            );
+        }
+        if !loader_available {
+            return unavailable(
+                "The Vulkan loader (vulkan-1.dll) was not found. Update or reinstall the graphics driver, or use the CPU Runtime."
+                    .into(),
+            );
+        }
+        let devices = match run_list_devices(&self.build_dir(RuntimeType::Vulkan)) {
+            Ok(output) => parse_vulkan_devices(&output),
+            Err(err) => {
+                return unavailable(format!(
+                    "The Vulkan runtime failed to enumerate devices: {err}"
+                ))
+            }
+        };
+        if devices.is_empty() {
+            return unavailable(
+                "No Vulkan-capable GPU was detected. Update the graphics driver, or use the CPU Runtime."
+                    .into(),
+            );
+        }
+        let selected = devices
+            .iter()
+            .max_by_key(|device| device.memory_free.or(device.memory_total).unwrap_or(0))
+            .expect("vulkan device list is not empty");
+        VulkanInfo {
+            available: true,
+            loader_available,
+            selected_device_index: Some(selected.index),
+            device_name: Some(selected.name.clone()),
+            device_memory_total: selected.memory_total,
+            device_memory_free: selected.memory_free,
+            devices,
+            warning: None,
+            error: None,
+        }
+    }
+}
+
+#[cfg(windows)]
+fn vulkan_loader_available() -> bool {
+    std::env::var_os("SystemRoot")
+        .map(|root| {
+            Path::new(&root)
+                .join("System32")
+                .join("vulkan-1.dll")
+                .is_file()
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(windows)]
+fn run_list_devices(dir: &Path) -> AppResult<String> {
+    let exe = dir.join(RuntimeManager::server_file_name());
+    let mut command = Command::new(&exe);
+    command.arg("--list-devices").current_dir(dir);
+    command.creation_flags(CREATE_NO_WINDOW);
+    let output = command.output().map_err(|err| {
+        AppError::new(
+            "runtime_execute_failed",
+            format!("Unable to execute {}: {err}", exe.display()),
+        )
+    })?;
+    Ok(format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    ))
+}
+
+/// Parse `llama-server --list-devices` output, for example:
+///
+/// ```text
+/// Available devices:
+///   Vulkan0: NVIDIA GeForce RTX 4060 (7956 MiB, 7188 MiB free)
+/// ```
+#[cfg(any(windows, test))]
+fn parse_vulkan_devices(output: &str) -> Vec<VulkanDevice> {
+    let Ok(re) =
+        regex::Regex::new(r"(?m)^\s*Vulkan(\d+):\s*(.+?)\s*\((\d+) MiB(?:,\s*(\d+) MiB free)?\)")
+    else {
+        return Vec::new();
+    };
+    const MIB: u64 = 1024 * 1024;
+    re.captures_iter(output)
+        .filter_map(|caps| {
+            let index = caps.get(1)?.as_str().parse().ok()?;
+            let name = caps.get(2)?.as_str().trim().to_string();
+            let memory_total = caps
+                .get(3)
+                .and_then(|value| value.as_str().parse::<u64>().ok())
+                .map(|mib| mib * MIB);
+            let memory_free = caps
+                .get(4)
+                .and_then(|value| value.as_str().parse::<u64>().ok())
+                .map(|mib| mib * MIB);
+            Some(VulkanDevice {
+                index,
+                name,
+                memory_total,
+                memory_free,
+            })
+        })
+        .collect()
 }
 
 fn resolve_runtime_root(resource_dir: Option<&Path>) -> PathBuf {
@@ -477,6 +625,7 @@ fn parse_version_line(output: &str) -> Option<(String, String)> {
 pub fn recommend_gpu_layers(
     model: &Model,
     system: &SystemInfo,
+    runtime_type: RuntimeType,
     context_size: u32,
     kv_cache_type: KvCacheType,
     kv_cache_offload: bool,
@@ -487,12 +636,32 @@ pub fn recommend_gpu_layers(
         code: code.into(),
         value: None,
     };
+    // The Vulkan memory figures are aligned with the OS counters during hardware
+    // detection, so prefer them when this deployment runs on Vulkan.
+    let vulkan_budget = if runtime_type == RuntimeType::Vulkan {
+        system.vulkan.as_ref().and_then(|vulkan| {
+            vulkan.device_memory_total.map(|total| {
+                let free = vulkan.device_memory_free.unwrap_or(total);
+                (total, total.saturating_sub(free))
+            })
+        })
+    } else {
+        None
+    };
     let gpu = system
         .gpus
         .iter()
         .filter(|gpu| gpu.vram_total.unwrap_or(0) > 0)
         .max_by_key(|gpu| gpu.vram_total.unwrap_or(0));
-    let Some(gpu) = gpu else {
+    let (total, used, unified_memory) = if let Some((total, used)) = vulkan_budget {
+        (total, used, false)
+    } else if let Some(gpu) = gpu {
+        (
+            gpu.vram_total.unwrap_or(0),
+            gpu.vram_used.unwrap_or(0),
+            gpu.vendor.eq_ignore_ascii_case("Apple"),
+        )
+    } else {
         return GpuLayerRecommendation {
             recommended_layers: 0,
             total_layers: None,
@@ -509,11 +678,8 @@ pub fn recommend_gpu_layers(
             notes: vec![note("no_gpu")],
         };
     };
-    let total = gpu.vram_total.unwrap_or(0);
-    let used = gpu.vram_used.unwrap_or(0);
     // Apple Silicon shares RAM between the CPU and GPU; leave more headroom than
     // on a dedicated GPU so macOS does not start swapping immediately.
-    let unified_memory = gpu.vendor.eq_ignore_ascii_case("Apple");
     let budget = if unified_memory {
         total.saturating_mul(2) / 3
     } else {
@@ -813,6 +979,62 @@ mod tests {
         let mut info = moe_info();
         info.expert_feed_forward_length = None;
         assert!(moe_weight_split(&info, 18_000_000_000).is_none());
+    }
+
+    #[test]
+    fn parses_vulkan_device_listing() {
+        let sample = "Available devices:\n  Vulkan0: NVIDIA GeForce RTX 4060 (7956 MiB, 7188 MiB free)\n  Vulkan1: AMD Radeon(TM) Graphics (512 MiB, 500 MiB free)\n";
+        let devices = parse_vulkan_devices(sample);
+        assert_eq!(devices.len(), 2);
+        assert_eq!(devices[0].index, 0);
+        assert_eq!(devices[0].name, "NVIDIA GeForce RTX 4060");
+        assert_eq!(devices[0].memory_total, Some(7956 * 1024 * 1024));
+        assert_eq!(devices[0].memory_free, Some(7188 * 1024 * 1024));
+        assert_eq!(devices[1].index, 1);
+        assert_eq!(devices[1].name, "AMD Radeon(TM) Graphics");
+    }
+
+    #[test]
+    fn ignores_device_lines_without_vulkan_prefix() {
+        let sample = "Available devices:\n  Vulkan0: Intel(R) Arc(TM) A770 Graphics (16384 MiB, 16000 MiB free)\n  CPU: 32 threads\n";
+        let devices = parse_vulkan_devices(sample);
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0].index, 0);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn manifest_declares_vulkan_patterns() {
+        let required = manager().required_files();
+        assert!(required
+            .vulkan_patterns
+            .iter()
+            .any(|pattern| pattern.contains("ggml-vulkan")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn bundled_vulkan_runtime_reports_devices() {
+        let manager = manager();
+        if !manager
+            .build_dir(RuntimeType::Vulkan)
+            .join("llama-server.exe")
+            .is_file()
+        {
+            // The runtime is not committed to source control; `pnpm runtime:fetch`
+            // installs it before packaging.
+            return;
+        }
+        let info = manager.vulkan_info();
+        if !info.loader_available || info.devices.is_empty() {
+            // Machines without a Vulkan-capable driver still compile and run the app;
+            // they simply fall back to the CPU runtime.
+            return;
+        }
+        assert!(info.available);
+        assert!(info.selected_device_index.is_some());
+        assert!(info.device_name.is_some());
+        assert!(info.error.is_none());
     }
 
     #[test]

@@ -34,8 +34,8 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 
 ## What V1.0 does
 
-- **Bundled llama.cpp Runtime** — pinned **b13098**: CPU and CUDA 13.5 Windows x64
-  builds, plus the universal macOS arm64 build with the Metal backend. Only the files
+- **Bundled llama.cpp Runtime** — pinned **b13098**: CPU, CUDA 13.5 and Vulkan Windows
+  x64 builds, plus the universal macOS arm64 build with the Metal backend. Only the files
   required by `llama-server` are installed; the bundled CLI tools and RPC backend are
   omitted.
 - **Model library** — scans `%LOCALAPPDATA%\InferHearth\models` (Windows) or
@@ -48,7 +48,7 @@ GitHub Release; update the `REPO` constant in `website/main.js` if the repositor
 - **Multiple concurrent services** — every service has its own port, logs, process,
   API key and metrics. New deployments automatically pick a free port.
 - **Deployments** — visual llama-server configuration: model, service type,
-  CPU/CUDA/Metal runtime, host, port, context, GPU layers, threads, batch size,
+  CPU/CUDA/Vulkan/Metal runtime, host, port, context, GPU layers, threads, batch size,
   Flash Attention, API key.
   Enabling API-key auth generates a strong random key automatically; copy it from the
   deployment detail page without restarting the service.
@@ -126,16 +126,17 @@ No Python, Docker or separate Node backend is required at runtime.
 
 | Vendor | Examples | Bundled acceleration |
 | --- | --- | --- |
-| NVIDIA | GeForce RTX 50/40/30, RTX 20, GTX 16 | CUDA 13.5 (driver R580+) |
-| AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | CPU runtime (ROCm is not bundled) |
-| Intel | UHD/Iris Xe integrated, Arc A/B discrete | CPU runtime (SYCL/Vulkan are not bundled) |
+| NVIDIA | GeForce RTX 50/40/30, RTX 20, GTX 16 | CUDA 13.5 (driver R580+), Vulkan |
+| AMD | Radeon RX, Radeon Pro, Ryzen APU graphics | Vulkan (ROCm is not bundled) |
+| Intel | UHD/Iris Xe integrated, Arc A/B discrete | Vulkan (SYCL is not bundled) |
 | Other | Microsoft Basic Display Adapter, remote displays | CPU runtime |
 | Apple | M1/M2/M3/M4 (all Apple Silicon Macs) | Metal (llama.cpp Metal backend) |
 
 On Windows, InferHearth enumerates every adapter via `nvidia-smi` and Windows WMI, labels
 each as integrated/discrete/unknown where possible, and classifies the host as a laptop,
-desktop or mini PC. The CUDA option is only enabled for a supported NVIDIA GPU; Intel,
-AMD and integrated graphics show a clear message and use the CPU runtime.
+desktop or mini PC. CUDA is preferred on NVIDIA; AMD and Intel GPUs use the bundled Vulkan
+build, which also covers NVIDIA systems whose driver is too old for CUDA 13.5. When no
+usable GPU backend is detected, deployments use the CPU runtime.
 On macOS, InferHearth reports the Apple GPU, its Metal family, device-wide GPU utilization
 and unified memory, so the hardware panel shows a real load figure instead of **N/A**. The
 Metal option is selected by default when the Metal runtime is available.
@@ -151,20 +152,21 @@ The pinned build contains native kernels for these architectures:
 | GeForce RTX 50 (Blackwell) | 12.0 / 12.1 | CUDA (native) | CUDA |
 | GeForce RTX 40 (Ada) | 8.9 | CUDA (native) | CUDA |
 | GeForce RTX 30 (Ampere) | 8.6 | CUDA (native) | CUDA |
-| GeForce RTX 20 / GTX 16 (Turing) | 7.5 | CPU recommended* | CUDA (PTX) |
-| GeForce GTX 10 (Pascal) and older | ≤ 6.1 | CPU only** | CPU only** |
+| GeForce RTX 20 / GTX 16 (Turing) | 7.5 | Vulkan recommended* | CUDA (PTX) |
+| GeForce GTX 10 (Pascal) and older | ≤ 6.1 | Vulkan / CPU** | Vulkan / CPU** |
 | Data center A100 / H100 | 8.0 / 9.0 | CPU recommended* | CUDA (PTX) |
 
 \* These architectures have no native SASS in the pinned `ggml-cuda.dll`. They rely on
 PTX JIT, and the CUDA 13.5 PTX ISA requires R620 or newer. See
 [GPU compatibility](docs/gpu-compatibility.md).
 
-\** CUDA 13 dropped Maxwell, Pascal and Volta support. Use the CPU runtime.
+\** CUDA 13 dropped Maxwell, Pascal and Volta support. Use the Vulkan runtime when the
+driver exposes a Vulkan 1.2+ device, or the CPU runtime.
 
 Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the table above.
-Intel/AMD integrated graphics, Intel Arc and AMD Radeon dGPUs are detected but use the
-CPU runtime. InferHearth disables the CUDA option and shows a clear reason when there is
-no NVIDIA GPU, the driver is older than R580, or the architecture needs R620+.
+Intel/AMD integrated graphics, Intel Arc and AMD Radeon dGPUs use the Vulkan runtime.
+InferHearth disables the CUDA option and shows a clear reason when there is no NVIDIA
+GPU, the driver is older than R580, or the architecture needs R620+.
 
 ## Quick start (development)
 
@@ -317,9 +319,10 @@ website/                     Official static website (landing + download)
 
 - Windows x64 and Apple Silicon macOS only. Intel Macs are not supported.
 - llama.cpp is the only runtime.
-- GPU acceleration is CUDA-only on Windows and Metal-only on macOS. Intel and AMD GPUs
-  on Windows, including integrated graphics, run on the CPU runtime; Vulkan, SYCL, ROCm
-  and CUDA on macOS are not bundled in V1.0.
+- GPU acceleration uses CUDA, Vulkan or Metal. On Windows, NVIDIA prefers CUDA when the
+  driver supports it and otherwise falls back to Vulkan; AMD and Intel GPUs use Vulkan.
+  ROCm, SYCL and CUDA on macOS are not bundled. Machines without a usable Vulkan 1.2+
+  driver fall back to the CPU runtime.
 - Multiple services are supported, but the host machine's RAM/VRAM is the practical
   limit; InferHearth does not pre-flight a full VRAM budget across all services.
 - No model download marketplace, training, RAG or agents.

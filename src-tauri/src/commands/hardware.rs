@@ -14,7 +14,8 @@ pub async fn refresh_system_info(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<SystemInfo> {
-    let info = tokio::task::spawn_blocking(detect_system_info)
+    let runtime = state.runtime.clone();
+    let info = tokio::task::spawn_blocking(move || detect_system_info(Some(&runtime)))
         .await
         .map_err(|err| AppError::new("hardware_detection_failed", err.to_string()))??;
     *state.hardware.write().unwrap() = info.clone();

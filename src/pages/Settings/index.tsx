@@ -28,7 +28,7 @@ import { validateRuntime } from "@/services/runtime";
 import { normalizeError } from "@/utils/errors";
 import { formatBytes } from "@/utils/format";
 import {
-  gpuRuntimeType,
+  gpuRuntimeTypes,
   runtimeBuildFor,
 } from "@/utils/runtime";
 import { cn } from "@/utils/cn";
@@ -47,7 +47,7 @@ export default function SettingsPage() {
 
   const [checking, setChecking] = useState(false);
   const [validating, setValidating] = useState<RuntimeType | null>(null);
-  const gpuType = gpuRuntimeType(runtime);
+  const runtimeRows: RuntimeType[] = ["cpu", ...gpuRuntimeTypes(runtime)];
   const [dirBusy, setDirBusy] = useState(false);
 
   const changeDirectory = async () => {
@@ -89,14 +89,12 @@ export default function SettingsPage() {
       const build = await validateRuntime(runtimeType);
       const current = useAppStore.getState().runtime;
       if (current) {
-        useAppStore.setState({
-          runtime:
-            runtimeType === "cpu"
-              ? { ...current, cpu: build }
-              : runtimeType === "metal"
-                ? { ...current, metal: build }
-                : { ...current, cuda: build },
-        });
+        const next = { ...current };
+        if (runtimeType === "cpu") next.cpu = build;
+        else if (runtimeType === "cuda") next.cuda = build;
+        else if (runtimeType === "vulkan") next.vulkan = build;
+        else next.metal = build;
+        useAppStore.setState({ runtime: next });
       }
       if (build.available) {
         toast.success(t("settings.validateOk"), `${build.displayName} ${build.version ?? ""}`);
@@ -123,7 +121,9 @@ export default function SettingsPage() {
         ? t("settings.runtimeCpu")
         : type === "metal"
           ? t("settings.runtimeMetal")
-          : t("settings.runtimeCuda");
+          : type === "vulkan"
+            ? t("settings.runtimeVulkan")
+            : t("settings.runtimeCuda");
     return (
       <div className="px-3.5 py-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -349,8 +349,7 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="divide-y divide-border rounded-lg border border-border bg-surface-1/40">
-            {runtimeRow("cpu")}
-            {gpuType ? runtimeRow(gpuType) : null}
+            {runtimeRows.map((type) => runtimeRow(type))}
           </div>
         </CardContent>
       </Card>

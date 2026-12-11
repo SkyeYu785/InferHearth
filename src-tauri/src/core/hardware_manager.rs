@@ -1,5 +1,9 @@
+#[cfg(windows)]
+use crate::core::runtime_manager::RuntimeManager;
 use crate::database::now_rfc3339;
 use crate::error::{AppError, AppResult};
+#[cfg(windows)]
+use crate::models::VulkanInfo;
 use crate::models::{CudaInfo, GpuInfo, MetalInfo, SystemInfo};
 #[cfg(windows)]
 use std::collections::HashMap;
@@ -32,7 +36,7 @@ const APPLE_UNIFIED_MEMORY_BUDGET_NUMERATOR: u64 = 2;
 #[cfg(target_os = "macos")]
 const APPLE_UNIFIED_MEMORY_BUDGET_DENOMINATOR: u64 = 3;
 
-pub fn detect_system_info() -> AppResult<SystemInfo> {
+pub fn detect_system_info(runtime: Option<&RuntimeManager>) -> AppResult<SystemInfo> {
     let mut system = System::new_all()
         .map_err(|err| AppError::new("hardware_detection_failed", err.to_string()))?;
     system.refresh_all();
@@ -56,6 +60,23 @@ pub fn detect_system_info() -> AppResult<SystemInfo> {
         let _ = &mut system;
         (Vec::new(), unsupported_cuda_info(), None)
     };
+    // The Vulkan build itself enumerates devices, so detection needs the runtime. Before
+    // the runtime manager exists (the very first startup pass) skip the probe and let the
+    // refresh after startup fill it in.
+    #[cfg(windows)]
+    let mut vulkan = Some(match runtime {
+        Some(runtime) => runtime.vulkan_info(),
+        None => unprobed_vulkan_info(),
+    });
+    #[cfg(not(windows))]
+    let vulkan = None;
+    // The Vulkan probe reports a driver memory budget, which is not the same metric as
+    // the dedicated VRAM figure Task Manager and the NVIDIA app show. Prefer the system
+    // counters so the estimate, the hardware panel and the OS agree.
+    #[cfg(windows)]
+    if let Some(info) = vulkan.as_mut() {
+        apply_system_gpu_memory(info, &gpus);
+    }
 
     Ok(SystemInfo {
         os_name: System::name().unwrap_or_else(|_| platform_name().into()),
@@ -71,9 +92,101 @@ pub fn detect_system_info() -> AppResult<SystemInfo> {
         memory_available: system.available_memory(),
         gpus,
         cuda,
+        vulkan,
         metal,
         detected_at: now_rfc3339(),
     })
+}
+
+#[cfg(windows)]
+fn unprobed_vulkan_info() -> VulkanInfo {
+    VulkanInfo {
+        available: false,
+        loader_available: false,
+        devices: Vec::new(),
+        selected_device_index: None,
+        device_name: None,
+        device_memory_total: None,
+        device_memory_free: None,
+        warning: None,
+        error: None,
+    }
+}
+
+/// Align the Vulkan memory figures with the numbers the operating system reports.
+///
+/// NVIDIA: `nvidia-smi` is the same source as the NVIDIA app and Task Manager's dedicated
+/// VRAM, so use it whenever the selected Vulkan device is an NVIDIA adapter.
+///
+/// AMD/Intel: Windows exposes dedicated usage through the GPU performance counters, but
+/// the counter instances are keyed by LUID and cannot be mapped to a Vulkan device name
+/// reliably. The total is therefore only trusted when there is a single physical adapter.
+#[cfg(windows)]
+fn apply_system_gpu_memory(vulkan: &mut VulkanInfo, gpus: &[GpuInfo]) {
+    if !vulkan.available {
+        return;
+    }
+    let Some(device_name) = vulkan.device_name.as_deref() else {
+        return;
+    };
+    if let Some(gpu) = gpus
+        .iter()
+        .find(|gpu| gpu.source == "nvidia-smi" && gpu_names_match(&gpu.name, device_name))
+    {
+        if let Some(total) = gpu.vram_total {
+            vulkan.device_memory_total = Some(total);
+            vulkan.device_memory_free = Some(total.saturating_sub(gpu.vram_used.unwrap_or(0)));
+        }
+        return;
+    }
+    if gpus.len() != 1 {
+        return;
+    }
+    let (Some(used), Some(total)) = (windows_dedicated_vram_usage(), vulkan.device_memory_total)
+    else {
+        return;
+    };
+    vulkan.device_memory_free = Some(total.saturating_sub(used));
+}
+
+#[cfg(windows)]
+fn gpu_names_match(left: &str, right: &str) -> bool {
+    fn normalize(value: &str) -> String {
+        value
+            .to_ascii_lowercase()
+            .replace("(r)", "")
+            .replace("(tm)", "")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+    let left = normalize(left);
+    let right = normalize(right);
+    !left.is_empty()
+        && !right.is_empty()
+        && (left == right || left.contains(&right) || right.contains(&left))
+}
+
+/// Total dedicated VRAM in use, from the Windows GPU performance counters that back
+/// Task Manager's "Dedicated GPU memory" reading.
+#[cfg(windows)]
+fn windows_dedicated_vram_usage() -> Option<u64> {
+    #[derive(Debug, serde::Deserialize)]
+    struct GpuAdapterMemory {
+        #[serde(rename = "DedicatedUsage")]
+        dedicated_usage: Option<u64>,
+    }
+    let connection = wmi::WMIConnection::new().ok()?;
+    let rows: Vec<GpuAdapterMemory> = connection
+        .raw_query(
+            "SELECT DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory",
+        )
+        .ok()?;
+    let values: Vec<u64> = rows.iter().filter_map(|row| row.dedicated_usage).collect();
+    if values.is_empty() {
+        return None;
+    }
+    Some(values.iter().sum())
 }
 
 fn platform_name() -> &'static str {
@@ -122,7 +235,7 @@ fn detect_windows_acceleration(_memory_total: u64) -> (Vec<GpuInfo>, CudaInfo, O
         Some(if gpus.is_empty() {
             "No GPU was detected. The CPU runtime works on any Windows x64 machine.".into()
         } else {
-            "No NVIDIA GPU was detected. CUDA requires an NVIDIA GPU; Intel and AMD GPUs use the CPU runtime."
+            "No NVIDIA GPU was detected. CUDA requires an NVIDIA GPU; AMD and Intel GPUs can use the Vulkan runtime."
                 .into()
         })
     } else if !nvidia_smi_available {
@@ -890,7 +1003,7 @@ mod tests {
 
     #[test]
     fn detects_basic_system_information() {
-        let info = detect_system_info().expect("hardware detection");
+        let info = detect_system_info(None).expect("hardware detection");
         assert!(info.memory_total > 0);
         assert!(!info.cpu_brand.is_empty());
         assert!(info.cpu_threads > 0);
@@ -916,6 +1029,75 @@ mod tests {
         assert_eq!(parse_driver_major("580.196.07"), Some(580));
         assert_eq!(parse_driver_major(" 610.60 "), Some(610));
         assert_eq!(parse_driver_major("unknown"), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn aligns_vulkan_memory_with_nvidia_smi() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let manager = RuntimeManager::new(Some(&root));
+        if !manager
+            .build_dir(crate::models::RuntimeType::Vulkan)
+            .join("llama-server.exe")
+            .is_file()
+        {
+            return;
+        }
+        let info = detect_system_info(Some(&manager)).expect("hardware detection");
+        let Some(vulkan) = info.vulkan else {
+            return;
+        };
+        if !vulkan.available {
+            return;
+        }
+        let Some(nvidia) = info.gpus.iter().find(|gpu| gpu.source == "nvidia-smi") else {
+            return;
+        };
+        let device_name = vulkan.device_name.as_deref().unwrap_or_default();
+        if !gpu_names_match(&nvidia.name, device_name) {
+            return;
+        }
+        assert_eq!(vulkan.device_memory_total, nvidia.vram_total);
+        assert_eq!(
+            vulkan.device_memory_free,
+            Some(
+                nvidia
+                    .vram_total
+                    .unwrap_or(0)
+                    .saturating_sub(nvidia.vram_used.unwrap_or(0))
+            )
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reads_windows_dedicated_vram_usage() {
+        // The GPU performance counter class exists on Windows 10+; absence is tolerated
+        // so the app still builds and runs in minimal VMs.
+        if let Some(used) = windows_dedicated_vram_usage() {
+            println!("dedicated VRAM in use: {used} bytes");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn matches_vulkan_and_nvidia_smi_device_names() {
+        assert!(gpu_names_match(
+            "NVIDIA GeForce RTX 4060",
+            "NVIDIA GeForce RTX 4060"
+        ));
+        assert!(gpu_names_match(
+            "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "NVIDIA GeForce RTX 4060"
+        ));
+        assert!(gpu_names_match(
+            "AMD Radeon(TM) Graphics",
+            "AMD Radeon Graphics"
+        ));
+        assert!(!gpu_names_match(
+            "Intel(R) Arc(TM) A770 Graphics",
+            "NVIDIA GeForce RTX 4060"
+        ));
     }
 
     #[cfg(windows)]
@@ -1044,7 +1226,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn detects_apple_silicon_metal() {
-        let info = detect_system_info().expect("hardware detection");
+        let info = detect_system_info(None).expect("hardware detection");
         let metal = info.metal.expect("macOS system info must include Metal");
         if cfg!(target_arch = "aarch64") {
             assert!(metal.available);
@@ -1061,7 +1243,7 @@ mod tests {
         if !cfg!(target_arch = "aarch64") {
             return;
         }
-        let info = detect_system_info().expect("hardware detection");
+        let info = detect_system_info(None).expect("hardware detection");
         let gpu = info
             .gpus
             .iter()

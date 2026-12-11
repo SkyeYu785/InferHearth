@@ -22,6 +22,13 @@
       "cudartSizeBytes": 426314199,
       "note": "The CUDA build requires the matching cudart archive. Both archives are extracted into the cuda runtime directory. NVIDIA display drivers are never redistributed."
     },
+    "vulkan": {
+      "archive": "llama-b13098-bin-win-vulkan-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/llama-b13098-bin-win-vulkan-x64.zip",
+      "sha256": "5DB8455B6047FC7A17524B5244C9E1F5A3855BFEFF9E889A4C4B7EEB37EA4A95",
+      "sizeBytes": 38725587,
+      "note": "Cross-vendor Windows build for NVIDIA, AMD and Intel GPUs. It contains ggml-vulkan.dll but not the Vulkan loader (vulkan-1.dll), which the graphics driver installs into System32."
+    },
     "macos": {
       "archive": "llama-b13098-bin-macos-arm64.tar.gz",
       "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13098/llama-b13098-bin-macos-arm64.tar.gz",
@@ -52,6 +59,9 @@
       "cublas64_*.dll",
       "cublasLt64_*.dll"
     ],
+    "vulkanPatterns": [
+      "ggml-vulkan.dll"
+    ],
     "cudaOptionalPatterns": [
       "cudart64_*.dll"
     ]
@@ -71,6 +81,7 @@
   "packaging": {
     "cpuDirectory": "src-tauri/resources/runtime/llama.cpp/cpu",
     "cudaDirectory": "src-tauri/resources/runtime/llama.cpp/cuda",
+    "vulkanDirectory": "src-tauri/resources/runtime/llama.cpp/vulkan",
     "fetchScript": "scripts/fetch-runtime.ps1",
     "documentation": "docs/runtime-packaging.md",
     "macosDirectory": "src-tauri/resources/runtime/llama.cpp/metal",

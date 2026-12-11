@@ -13,6 +13,8 @@ const zh: Record<string, string> = {
   chat_in_progress: "该运行实例正在生成回复，请先停止后再发送新消息。",
   cuda_unavailable:
     "已选择 CUDA，但未检测到可用的 NVIDIA GPU 或驱动。请将该推理服务切换为 CPU 运行时。",
+  vulkan_unavailable:
+    "已选择 Vulkan，但未检测到可用的 Vulkan GPU 或驱动。请更新显卡驱动，或将该推理服务切换为 CPU 运行时。",
   data_dir_unavailable: "无法确定应用数据目录。",
   deployment_active: "运行实例仍在运行，请先停止再执行此操作。",
   deployment_already_active: "该运行实例正在启动或运行中。",

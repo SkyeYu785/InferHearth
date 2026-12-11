@@ -42,7 +42,7 @@ Supporting terms:
 | Term | 中文 | Meaning |
 | --- | --- | --- |
 | Model library | 模型库 | The collection of discovered models and the directory that holds them. Not a page name. |
-| Runtime | 运行时 | The bundled llama.cpp builds (CPU, CUDA, Metal) pinned to a version. |
+| Runtime | 运行时 | The bundled llama.cpp builds (CPU, CUDA, Vulkan, Metal) pinned to a version. |
 | Inference API | 推理接口 | The OpenAI-compatible HTTP endpoint exposed by a running service. |
 | Scan | 扫描 | Discover model files that already exist in the library directory. |
 | Validate | 校验 | Verify that runtime files and dependencies are present and usable. |

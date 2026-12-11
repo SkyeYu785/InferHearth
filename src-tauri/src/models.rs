@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub enum RuntimeType {
     Cpu,
     Cuda,
+    /// llama.cpp's cross-vendor Vulkan backend, used for AMD and Intel GPUs on Windows.
+    Vulkan,
     /// llama.cpp's Metal backend, used on Apple Silicon macOS.
     Metal,
 }
@@ -14,6 +16,7 @@ impl RuntimeType {
         match self {
             Self::Cpu => "cpu",
             Self::Cuda => "cuda",
+            Self::Vulkan => "vulkan",
             Self::Metal => "metal",
         }
     }
@@ -22,6 +25,7 @@ impl RuntimeType {
         match value.to_ascii_lowercase().as_str() {
             "cpu" => Some(Self::Cpu),
             "cuda" => Some(Self::Cuda),
+            "vulkan" => Some(Self::Vulkan),
             "metal" => Some(Self::Metal),
             _ => None,
         }
@@ -29,7 +33,7 @@ impl RuntimeType {
 
     /// Runtime types that use GPU layers. CPU intentionally does not.
     pub fn is_gpu(self) -> bool {
-        matches!(self, Self::Cuda | Self::Metal)
+        matches!(self, Self::Cuda | Self::Vulkan | Self::Metal)
     }
 }
 
@@ -462,6 +466,31 @@ pub struct CudaInfo {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct VulkanInfo {
+    pub available: bool,
+    /// The Vulkan loader (`vulkan-1.dll`) shipped by the graphics driver.
+    pub loader_available: bool,
+    pub devices: Vec<VulkanDevice>,
+    /// Device llama.cpp will be pointed at with `--device Vulkan{n}`.
+    pub selected_device_index: Option<u32>,
+    pub device_name: Option<String>,
+    pub device_memory_total: Option<u64>,
+    pub device_memory_free: Option<u64>,
+    pub warning: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VulkanDevice {
+    pub index: u32,
+    pub name: String,
+    pub memory_total: Option<u64>,
+    pub memory_free: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SystemInfo {
     pub os_name: String,
     pub os_version: String,
@@ -475,6 +504,8 @@ pub struct SystemInfo {
     pub memory_available: u64,
     pub gpus: Vec<GpuInfo>,
     pub cuda: CudaInfo,
+    /// Cross-vendor Vulkan acceleration. Present on Windows only.
+    pub vulkan: Option<VulkanInfo>,
     /// Apple Silicon Metal acceleration. Only present on macOS.
     pub metal: Option<MetalInfo>,
     pub detected_at: String,
@@ -523,6 +554,8 @@ pub struct RuntimeInfo {
     pub cpu: RuntimeBuildInfo,
     /// CUDA build. Present on Windows only.
     pub cuda: Option<RuntimeBuildInfo>,
+    /// Vulkan build. Present on Windows only.
+    pub vulkan: Option<RuntimeBuildInfo>,
     /// Metal build. Present on macOS only.
     pub metal: Option<RuntimeBuildInfo>,
     pub recommended: RuntimeType,

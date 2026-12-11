@@ -41,6 +41,7 @@ pub fn get_runtime_version(state: State<'_, AppState>) -> AppResult<String> {
 pub async fn get_gpu_layer_recommendation(
     state: State<'_, AppState>,
     model_id: String,
+    runtime_type: Option<RuntimeType>,
     context_size: Option<u32>,
     kv_cache_type: Option<KvCacheType>,
     kv_cache_offload: Option<bool>,
@@ -56,6 +57,7 @@ pub async fn get_gpu_layer_recommendation(
         Ok(recommend_gpu_layers(
             &model,
             &hardware,
+            runtime_type.unwrap_or(RuntimeType::Cuda),
             context_size.unwrap_or(8192).max(256),
             kv_cache_type.unwrap_or_default(),
             kv_cache_offload.unwrap_or(true),

@@ -10,7 +10,7 @@ const MIB = 1024 * 1024;
 /** llama.cpp allocates transient graph/scratch buffers on top of the weights. */
 const GPU_COMPUTE_BUFFER_BYTES = 512 * MIB;
 const RAM_WORKING_BUFFER_BYTES = 256 * MIB;
-/** CUDA context and driver allocations that every GPU process pays. */
+/** GPU backend context and driver allocations that every GPU process pays. */
 const GPU_CONTEXT_BYTES = 320 * MIB;
 /** f32 logits for one batch token at roughly a 160k vocabulary. */
 const LOGITS_BYTES_PER_TOKEN = 640 * 1024;
@@ -84,7 +84,7 @@ function tighterContext(a: number | null, b: number | null): number | null {
  * Estimates the VRAM and system RAM a deployment needs for the selected model,
  * context size, GPU layer count, KV cache type, and batch settings. Mirrors the
  * backend recommendation math: per-layer weights, KV cache, and the runtime
- * buffers llama.cpp allocates (CUDA context, logits, and graph memory).
+ * buffers llama.cpp allocates (GPU context, logits, and graph memory).
  */
 export function estimateDeploymentMemory({
   modelSizeBytes,
@@ -128,21 +128,31 @@ export function estimateDeploymentMemory({
   const gpu = hardware?.gpus
     .filter((item) => (item.vramTotal ?? 0) > 0)
     .sort((a, b) => (b.vramTotal ?? 0) - (a.vramTotal ?? 0))[0];
+  // Vulkan reports device memory directly, which is more reliable than WMI for AMD and
+  // Intel adapters, so prefer it when this deployment runs on Vulkan.
+  const vulkan = runtimeType === "vulkan" ? hardware?.vulkan : undefined;
+  const vramTotal = vulkan?.deviceMemoryTotal ?? gpu?.vramTotal ?? null;
+  const vramUsed =
+    vulkan?.deviceMemoryTotal != null
+      ? Math.max(
+          0,
+          vulkan.deviceMemoryTotal -
+            (vulkan.deviceMemoryFree ?? vulkan.deviceMemoryTotal),
+        )
+      : gpu?.vramUsed ?? 0;
   const unified = runtimeType !== "cpu" && gpu?.vendor === "Apple";
-  const canOffload = runtimeType !== "cpu" && gpu !== undefined;
+  const canOffload = runtimeType !== "cpu" && (vramTotal ?? 0) > 0;
   // Budget the app is willing to fill, leaving the desktop and driver headroom.
-  const vramBudget = gpu
-    ? unified
-      ? ((gpu.vramTotal ?? 0) * 2) / 3
-      : Math.max(0, (gpu.vramTotal ?? 0) - (gpu.vramUsed ?? 0) - GPU_RESERVE_BYTES)
-    : 0;
+  const vramBudget = unified
+    ? ((vramTotal ?? 0) * 2) / 3
+    : Math.max(0, (vramTotal ?? 0) - vramUsed - GPU_RESERVE_BYTES);
   const offloadedLayers = !canOffload
     ? 0
     : gpuLayers < 0
       ? totalLayers
       : Math.max(0, Math.min(Math.floor(gpuLayers), totalLayers));
 
-  // llama.cpp keeps CUDA context, logits, and the graph scratch buffer on the GPU.
+  // llama.cpp keeps the GPU context, logits, and the graph scratch buffer on the GPU.
   // Without flash attention the attention scores dominate and scale with the context.
   const ubatch = Math.max(1, Math.min(Math.floor(batchSize || MAX_UBATCH), MAX_UBATCH));
   const attentionBytes =
@@ -180,7 +190,7 @@ export function estimateDeploymentMemory({
   const expertPerLayer = expertBytes / totalLayers;
 
   let cpuMoeLayers = 0;
-  if (moe && expertBytes > 0 && canOffload && gpu) {
+  if (moe && expertBytes > 0 && canOffload) {
     const denseOnGpu = densePerLayer * offloadedLayers;
     const kvOnGpu = kvCacheOffload ? kvBytesPerLayer * offloadedLayers : 0;
     const available = Math.max(
@@ -236,9 +246,9 @@ export function estimateDeploymentMemory({
       kvBytesPerLayerToken * totalLayers,
     );
   } else {
-    if (offloadedLayers > 0 && gpu) {
-      const total = gpu.vramTotal ?? null;
-      const used = gpu.vramUsed ?? 0;
+    if (offloadedLayers > 0 && canOffload) {
+      const total = vramTotal;
+      const used = vramUsed;
       const available = total !== null ? Math.max(0, total - used) : null;
       const required = weightsGpu + kvGpu + gpuBufferBytes;
       pools.push({
