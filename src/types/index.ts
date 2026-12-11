@@ -49,6 +49,8 @@ export interface GgufInfo {
   expertFeedForwardLength?: number | null;
   /** Feed-forward width of always-active shared experts (dense weights). */
   expertSharedFeedForwardLength?: number | null;
+  /** True when the chat template exposes a thinking switch, so a reply can skip reasoning. */
+  supportsReasoning: boolean;
   warnings: string[];
 }
 
@@ -118,6 +120,8 @@ export interface DeploymentView extends Deployment {
   modelStatus?: ModelStatus | null;
   apiKeySet: boolean;
   embeddingDimension?: number | null;
+  /** Whether the chat template can skip reasoning per request; null for non-chat services. */
+  supportsReasoning?: boolean | null;
 }
 
 export interface DeploymentInput {
@@ -344,6 +348,8 @@ export interface ChatRequest {
   temperature: number;
   maxTokens: number;
   topP: number;
+  /** False asks llama-server to skip reasoning for this turn. */
+  enableThinking?: boolean;
 }
 
 export type ChatEvent =

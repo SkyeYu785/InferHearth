@@ -336,13 +336,18 @@ impl DeploymentManager {
     fn view(&self, deployment: Deployment) -> AppResult<DeploymentView> {
         let model = self.db.model(&deployment.model_id)?;
         let api_key_set = self.db.deployment_api_key_set(&deployment.id)?;
+        let gguf_info = || {
+            model.as_ref().and_then(|model| {
+                crate::core::gguf_parser::parse_gguf(std::path::Path::new(&model.path)).ok()
+            })
+        };
         let embedding_dimension = if deployment.service_type == ServiceType::Embedding {
-            model
-                .as_ref()
-                .and_then(|model| {
-                    crate::core::gguf_parser::parse_gguf(std::path::Path::new(&model.path)).ok()
-                })
-                .and_then(|info| info.embedding_length)
+            gguf_info().and_then(|info| info.embedding_length)
+        } else {
+            None
+        };
+        let supports_reasoning = if deployment.service_type == ServiceType::Chat {
+            gguf_info().map(|info| info.supports_reasoning)
         } else {
             None
         };
@@ -365,6 +370,7 @@ impl DeploymentManager {
             runtime,
             api_key_set,
             embedding_dimension,
+            supports_reasoning,
         })
     }
 

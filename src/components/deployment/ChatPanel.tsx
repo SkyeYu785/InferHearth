@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Bot,
+  Brain,
   ChevronDown,
   CircleStop,
   Eraser,
@@ -130,6 +131,8 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
   const upsertDeployment = useAppStore((state) => state.upsertDeployment);
   const chatMaxTokens = useAppStore((state) => state.chatMaxTokens);
   const setChatMaxTokens = useAppStore((state) => state.setChatMaxTokens);
+  const chatReasoning = useAppStore((state) => state.chatReasoning);
+  const setChatReasoning = useAppStore((state) => state.setChatReasoning);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -244,6 +247,7 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
           temperature: 0.7,
           maxTokens: requestMaxTokens,
           topP: 0.95,
+          enableThinking: deployment.supportsReasoning ? chatReasoning : undefined,
         },
         (event) => {
           if (event.type === "delta") {
@@ -533,6 +537,28 @@ export function ChatPanel({ deployment }: { deployment: DeploymentView }) {
                   </option>
                 ))}
               </Select>
+              {deployment.supportsReasoning ? (
+                <>
+                  <span aria-hidden="true" className="h-4 w-px bg-border" />
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-pressed={chatReasoning}
+                    aria-label={t("chat.reasoningToggle")}
+                    title={
+                      chatReasoning ? t("chat.reasoningDisable") : t("chat.reasoningEnable")
+                    }
+                    onClick={() => setChatReasoning(!chatReasoning)}
+                    disabled={!running || streaming}
+                    className={cn(
+                      chatReasoning &&
+                        "border border-accent/30 bg-accent/10 text-accent hover:border-accent/45 hover:bg-accent/15 hover:text-accent",
+                    )}
+                  >
+                    <Brain className="size-4" aria-hidden="true" />
+                  </Button>
+                </>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               {streaming ? (

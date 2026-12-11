@@ -953,6 +953,7 @@ mod tests {
             expert_used_count: Some(8),
             expert_feed_forward_length: Some(768),
             expert_shared_feed_forward_length: None,
+            supports_reasoning: false,
             warnings: Vec::new(),
         }
     }

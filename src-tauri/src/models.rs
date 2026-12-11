@@ -233,6 +233,8 @@ pub struct GgufInfo {
     pub expert_feed_forward_length: Option<u32>,
     /// Feed-forward width of always-active shared experts, which stay dense.
     pub expert_shared_feed_forward_length: Option<u32>,
+    /// True when the chat template exposes a thinking switch, so a reply can skip reasoning.
+    pub supports_reasoning: bool,
     pub warnings: Vec<String>,
 }
 
@@ -349,6 +351,8 @@ pub struct DeploymentView {
     pub model_status: Option<ModelStatus>,
     pub api_key_set: bool,
     pub embedding_dimension: Option<u32>,
+    /// Whether the chat template can skip reasoning per request; `None` for non-chat services.
+    pub supports_reasoning: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -610,6 +614,9 @@ pub struct ChatRequest {
     pub max_tokens: u32,
     #[serde(default = "default_top_p")]
     pub top_p: f32,
+    /// `Some(false)` asks llama-server to skip reasoning for this turn only.
+    #[serde(default)]
+    pub enable_thinking: Option<bool>,
 }
 
 fn default_temperature() -> f32 {

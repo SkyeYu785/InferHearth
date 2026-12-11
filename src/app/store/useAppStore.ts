@@ -42,6 +42,8 @@ interface AppStore {
   logs: Record<string, DeploymentLog[]>;
   /** Output cap sent with every chat request. A per-request limit, not the context window. */
   chatMaxTokens: number;
+  /** Whether chat requests ask the model to think first; only used by reasoning models. */
+  chatReasoning: boolean;
   bootstrap: () => Promise<void>;
   refreshModels: () => Promise<void>;
   scanModels: () => Promise<void>;
@@ -62,6 +64,7 @@ interface AppStore {
   setLogs: (deploymentId: string, logs: DeploymentLog[]) => void;
   clearLogsLocal: (deploymentId: string) => void;
   setChatMaxTokens: (tokens: number) => void;
+  setChatReasoning: (enabled: boolean) => void;
 }
 
 function resolveLanguage(settings: AppSettings): Language {
@@ -121,6 +124,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   metrics: {},
   logs: {},
   chatMaxTokens: 4096,
+  chatReasoning: true,
 
   bootstrap: async () => {
     if (get().bootstrapping) return;
@@ -312,6 +316,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => ({ logs: { ...state.logs, [deploymentId]: [] } })),
 
   setChatMaxTokens: (tokens) => set({ chatMaxTokens: tokens }),
+
+  setChatReasoning: (enabled) => set({ chatReasoning: enabled }),
 }));
 
 applyAppearance(useAppStore.getState().lang, useAppStore.getState().theme);

@@ -80,6 +80,7 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
         expert_used_count: None,
         expert_feed_forward_length: None,
         expert_shared_feed_forward_length: None,
+        supports_reasoning: false,
         warnings: Vec::new(),
     };
 
@@ -112,6 +113,10 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
                 _ => None,
             };
             info.quantization = info.file_type.and_then(quantization_from_file_type);
+            info.supports_reasoning = match values.get("tokenizer.chat_template") {
+                Some(Scalar::Str(template)) => chat_template_supports_reasoning(template),
+                _ => false,
+            };
             if let Some(arch) = &arch {
                 info.block_count =
                     uint_key(&values, &format!("{arch}.block_count")).map(|v| v as u32);
@@ -159,6 +164,15 @@ pub fn parse_gguf(path: &Path) -> Result<GgufInfo, GgufError> {
     Ok(info)
 }
 
+/// llama.cpp exposes the thinking switch to the chat template as a variable. Templates
+/// without one of these markers cannot be asked to skip reasoning per request.
+fn chat_template_supports_reasoning(template: &str) -> bool {
+    let lower = template.to_ascii_lowercase();
+    ["enable_thinking", "thinking", "reasoning_effort", "<|think|>"]
+        .iter()
+        .any(|marker| lower.contains(marker))
+}
+
 fn read_metadata(
     reader: &mut BufReader<File>,
     count: u64,
@@ -180,7 +194,8 @@ fn read_metadata(
             || key.ends_with(".moe_expert_count")
             || key.ends_with(".expert_used_count")
             || key.ends_with(".expert_feed_forward_length")
-            || key.ends_with(".expert_shared_feed_forward_length");
+            || key.ends_with(".expert_shared_feed_forward_length")
+            || key == "tokenizer.chat_template";
         if interesting {
             if let Some(value) = value {
                 values.insert(key, value);
@@ -452,6 +467,25 @@ mod tests {
         assert_eq!(info.expert_feed_forward_length, Some(768));
         assert_eq!(info.expert_shared_feed_forward_length, Some(512));
         assert!(info.warnings.is_empty());
+    }
+
+    #[test]
+    fn detects_reasoning_toggle_in_chat_template() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&GGUF_MAGIC.to_le_bytes());
+        buf.extend_from_slice(&3u32.to_le_bytes());
+        buf.extend_from_slice(&0u64.to_le_bytes());
+        buf.extend_from_slice(&2u64.to_le_bytes());
+        metadata_str(&mut buf, "general.architecture", "qwen3moe");
+        metadata_str(
+            &mut buf,
+            "tokenizer.chat_template",
+            "{%- if enable_thinking is defined and enable_thinking is false %}...{%- endif %}",
+        );
+        let mut file = NamedTempFile::new().unwrap();
+        file.write_all(&buf).unwrap();
+        let info = parse_gguf(file.path()).unwrap();
+        assert!(info.supports_reasoning);
     }
 
     #[test]
