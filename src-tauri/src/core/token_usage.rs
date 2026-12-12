@@ -50,6 +50,12 @@ fn counter_delta(after: Option<u64>, before: Option<u64>) -> Option<u64> {
 /// the process monitor.
 const METRICS_TIMEOUT: Duration = Duration::from_millis(900);
 
+/// Upper bound for a believable run average. llama.cpp floors a sample's generation
+/// time at 1 µs, so a process that generated a single token reports `1e-06` seconds and
+/// the derived average becomes 1 000 000 tok/s. No real build decodes this fast, so a
+/// larger value means the duration counter is a floor rather than a measurement.
+const MAX_PLAUSIBLE_TOKENS_PER_SECOND: f64 = 10_000.0;
+
 pub fn client() -> Option<reqwest::Client> {
     client_with_timeout(METRICS_TIMEOUT)
 }
@@ -106,7 +112,11 @@ pub fn parse(body: &str) -> TokenUsage {
         let averaged = generated_tokens
             .zip(gauge(body, &["llamacpp:tokens_predicted_seconds_total"]))
             .and_then(|(tokens, seconds)| {
-                (seconds.is_finite() && seconds > 0.0).then(|| tokens as f64 / seconds)
+                if !(seconds.is_finite() && seconds > 0.0) {
+                    return None;
+                }
+                let rate = tokens as f64 / seconds;
+                (rate <= MAX_PLAUSIBLE_TOKENS_PER_SECOND).then_some(rate)
             });
         averaged.or_else(|| {
             gauge(
@@ -322,6 +332,18 @@ llamacpp:tokens_predicted_seconds_total 10
 llamacpp:predicted_tokens_seconds 2
 ";
         assert_eq!(parse(body).tokens_per_second, Some(30.0));
+    }
+
+    #[test]
+    fn rejects_average_from_floor_measured_duration() {
+        // A process that generated one token reports the 1 µs floor, which would
+        // otherwise render as "1 000 000.0 tok/s".
+        let body = "\
+llamacpp:tokens_predicted_total 1
+llamacpp:tokens_predicted_seconds_total 1e-06
+llamacpp:predicted_tokens_seconds 0
+";
+        assert_eq!(parse(body).tokens_per_second, None);
     }
 
     #[test]

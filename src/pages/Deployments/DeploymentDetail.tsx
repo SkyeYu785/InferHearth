@@ -725,10 +725,10 @@ export default function DeploymentDetailPage() {
                       })}
                     </span>
                   ) : null}
-                  {isChatService ? (
+                  {isChatService && usage?.tokensPerSecond != null ? (
                     <span className="ml-auto font-mono text-muted-foreground tabular-nums">
                       {t("deployments.tokenRateAverage", {
-                        rate: formatTokenRate(usage?.tokensPerSecond),
+                        rate: formatTokenRate(usage.tokensPerSecond),
                       })}
                     </span>
                   ) : null}

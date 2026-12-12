@@ -159,7 +159,9 @@ pub fn start(
                 };
                 let _ = app.emit("deployment-metrics", metrics);
             }
-            tokio::time::sleep(Duration::from_secs(2)).await;
+            // One sample per second keeps live values, including the uptime clock, in step
+            // instead of advancing two seconds at a time.
+            tokio::time::sleep(Duration::from_secs(1)).await;
         }
     });
 }
