@@ -1,8 +1,26 @@
 {
   "name": "inferhearth",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "InferHearth — Local LLM Deployment Platform",
+  "license": "MIT",
+  "author": "InferHearth contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkyeYu785/InferHearth.git"
+  },
+  "homepage": "https://skyeu785.github.io/InferHearth/",
+  "bugs": {
+    "url": "https://github.com/SkyeYu785/InferHearth/issues"
+  },
+  "keywords": [
+    "llama.cpp",
+    "gguf",
+    "local-llm",
+    "openai-compatible",
+    "tauri",
+    "desktop"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

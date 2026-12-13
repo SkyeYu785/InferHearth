@@ -29,10 +29,10 @@ python -m http.server 4321 --directory website
 2. **下载链接**：所有 `data-download` 链接会自动指向 `${REPO}/releases/latest`。请确保 GitHub Releases 里已经有 Windows 安装包，且文件名类似：
 
    ```text
-   InferHearth_1.0.0_x64-setup.exe
+   InferHearth_1.1.0_x64-setup.exe
    ```
 
-3. **版本 / 大小 / 校验和**：在 `download.html` 中更新版本号、安装包大小；SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
+3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html`（平台卡片版本、校验命令里的文件名）、`index.html` / `zh.html`（快速开始里的安装包文件名）以及根目录 `README.md` 的构建产物路径；安装包大小在 `download.html` 的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
 
    如果默认分支不是 `master`，请同步修改页脚中的 `tree/master/...` 和 `blob/master/...` 链接。
 

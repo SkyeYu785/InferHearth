@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.gguf binary
+*.dll binary
+*.dylib binary
+*.exe binary
+*.zip binary
+*.tar.gz binary
+
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf

@@ -1,10 +1,13 @@
 [package]
 name = "inferhearth"
-version = "1.0.0"
+version = "1.1.0"
 description = "InferHearth — Local LLM Deployment Platform"
 authors = ["InferHearth contributors"]
 edition = "2021"
 rust-version = "1.80"
+license = "MIT"
+repository = "https://github.com/SkyeYu785/InferHearth"
+homepage = "https://skyeu785.github.io/InferHearth/"
 
 [lib]
 name = "inferhearth_lib"

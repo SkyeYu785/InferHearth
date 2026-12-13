@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-InferHearth V1.0 bundles the following third-party components. This file must be
+InferHearth bundles the following third-party components. This file must be
 included in every installer and redistributed alongside the application.
 
 ## llama.cpp
@@ -5403,7 +5403,7 @@ SOFTWARE.
 
 ### MIT License
 
-Used by: inferhearth 1.0.0
+Used by: inferhearth 1.1.0
 
 ```text
 MIT License

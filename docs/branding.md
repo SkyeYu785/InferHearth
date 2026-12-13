@@ -271,8 +271,8 @@
 
 - [x] 数据目录：`%LOCALAPPDATA%\InferHearth`
 - [x] SQLite：`database/inferhearth.db`
-- [x] 进程别名：`inferhearth-<deployment-id>`
-- [x] API 模型别名：`inferhearth-<id>`
+- [x] 进程别名：`inferhearth-<model-slug>`（`inferhearth-` 前缀用于识别自有进程）
+- [x] API 模型别名：`inferhearth-<model-slug>`
 - [x] API Key 前缀：`sk-inferhearth-`
 - [x] 运行时环境变量：`INFERHEARTH_RUNTIME_DIR`
 - 说明：按最终决策不保留旧名称兼容；不读取旧目录、旧数据库、旧别名或旧环境变量。

@@ -1,6 +1,6 @@
 # Architecture
 
-InferHearth V1.0 is a desktop application: a React webview and a Rust core inside a single
+InferHearth 1.1 is a desktop application: a React webview and a Rust core inside a single
 Tauri 2 process, plus one or more managed `llama-server` child processes
 (`llama-server.exe` on Windows, `llama-server` on macOS). A single-instance plugin
 guarantees only one InferHearth backend runs; a second launch focuses the existing
@@ -16,22 +16,22 @@ Rust Core
 ├── HardwareManager      sysinfo + platform probes (WMI/nvidia-smi or system_profiler)
 ├── ModelManager         scan, group shards, import, delete
 ├── GgufParser           header + metadata parser with safety limits
-├── RuntimeManager       bundled CPU/CUDA/Metal inspection and validation
+├── RuntimeManager       bundled CPU/CUDA/Vulkan/Metal inspection and validation
 ├── DeploymentManager    validation, argument generation, lifecycle orchestration
 ├── ProcessManager       child process, logs, health, status events
-├── MonitorManager       2-second process/GPU metrics loop
+├── MonitorManager       1-second process/GPU metrics loop
 ├── ChatManager          cancellation flags for streaming chat
 └── Database (SQLite)    models, ignored_models, deployments, app_settings
         ▼
-llama-server  (CPU/CUDA on Windows, CPU/Metal on macOS, pinned b13098)
+llama-server  (CPU/CUDA/Vulkan on Windows, CPU/Metal on macOS, pinned b13098)
         ▼
 http://127.0.0.1:<port>   OpenAI-compatible API
 ```
 
 ## Frontend
 
-- **React Router** (`HashRouter`) with Overview, Models, Deployments, Deployment detail,
-  Settings and About.
+- **React Router** (`HashRouter`) with Overview, Models, Deployments, Deployment detail
+  and Settings.
 - **Zustand** stores hold server state (`useAppStore`) and transient toasts.
 - **Tailwind CSS 4** with semantic CSS variables for dark/light themes.
 - Typed service wrappers in `src/services` are the only place that calls
@@ -107,7 +107,7 @@ API key and metrics stream. New deployments choose a free port automatically.
 
 PIDs are persisted in `deployments.last_pid`. On startup, WMI (Windows) or `sysinfo`
 (macOS) is queried for llama-server command lines. A process is killed only when its
-command line contains the unique `inferhearth-<deployment-id>` alias. PIDs are then
+command line contains the unique `--alias inferhearth-<slug>` marker. PIDs are then
 cleared.
 This avoids harming manually launched llama.cpp servers.
 

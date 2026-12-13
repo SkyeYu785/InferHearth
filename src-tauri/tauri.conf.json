@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "InferHearth",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "io.inferhearth.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -32,6 +32,8 @@
     "active": true,
     "targets": ["nsis"],
     "category": "DeveloperTool",
+    "publisher": "InferHearth contributors",
+    "homepage": "https://skyeu785.github.io/InferHearth/",
     "shortDescription": "Run local GGUF models with llama.cpp",
     "longDescription": "InferHearth is a desktop platform for discovering local GGUF models, configuring and running llama.cpp inference servers, monitoring them, and testing them through a built-in chat and an OpenAI-compatible API.",
     "copyright": "Copyright © 2026 InferHearth contributors",
