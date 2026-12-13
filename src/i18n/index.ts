@@ -460,7 +460,7 @@ const en = {
   "settings.licenseAppHint": "MIT License.",
   "settings.licenseThirdParty": "Third-party licenses",
   "settings.licenseThirdPartyHint":
-    "llama.cpp, LLVM OpenMP, CUDA runtime, Rust and JavaScript dependencies.",
+    "The llama.cpp runtime, platform-specific native components, Rust and JavaScript dependencies.",
   "settings.viewLicense": "View",
   "settings.licenseLoadFailed": "Could not read the bundled license file.",
 
@@ -948,7 +948,7 @@ const zh: Record<Keys, string> = {
   "settings.licenseAppHint": "MIT 许可。",
   "settings.licenseThirdParty": "第三方许可",
   "settings.licenseThirdPartyHint":
-    "llama.cpp、LLVM OpenMP、CUDA 运行时以及 Rust 与 JavaScript 依赖。",
+    "llama.cpp 运行时、平台原生组件以及 Rust 与 JavaScript 依赖。",
   "settings.viewLicense": "查看",
   "settings.licenseLoadFailed": "无法读取随包许可文件。",
 
