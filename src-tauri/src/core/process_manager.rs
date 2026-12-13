@@ -47,6 +47,7 @@ pub struct ManagedProcess {
     pub exited: AtomicBool,
     pub started_at: DateTime<Utc>,
     pub last_health_at: Mutex<Option<DateTime<Utc>>>,
+    pub exited_at: Mutex<Option<DateTime<Utc>>>,
     pub exit_code: Mutex<Option<i32>>,
     pub error: Mutex<Option<String>>,
     pub log_path: PathBuf,
@@ -157,6 +158,7 @@ impl ProcessManager {
             exited: AtomicBool::new(false),
             started_at: Utc::now(),
             last_health_at: Mutex::new(None),
+            exited_at: Mutex::new(None),
             exit_code: Mutex::new(None),
             error: Mutex::new(None),
             log_path: spec.log_path,
@@ -334,8 +336,21 @@ impl ManagedProcess {
     }
 
     pub fn uptime_seconds(&self) -> u64 {
-        Utc::now()
-            .signed_duration_since(self.started_at)
+        // Freeze the clock once the process is gone; otherwise a stopped deployment would keep
+        // reporting a growing runtime. `exited_at` comes from the exit monitor, and
+        // `last_health_at` only covers an exit we never observed.
+        let exited = self.exited.load(Ordering::SeqCst);
+        let end = if let Some(exited_at) = *self.exited_at.lock().unwrap() {
+            exited_at
+        } else if exited {
+            self.last_health_at
+                .lock()
+                .unwrap()
+                .unwrap_or_else(Utc::now)
+        } else {
+            Utc::now()
+        };
+        end.signed_duration_since(self.started_at)
             .num_seconds()
             .max(0) as u64
     }
@@ -479,6 +494,7 @@ fn spawn_exit_monitor(process: Arc<ManagedProcess>) {
             thread::sleep(Duration::from_millis(250));
         };
         process.exited.store(true, Ordering::SeqCst);
+        *process.exited_at.lock().unwrap() = Some(Utc::now());
         if let Some(file) = &process.api_key_file {
             let _ = std::fs::remove_file(file);
         }
