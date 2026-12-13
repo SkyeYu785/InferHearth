@@ -7,6 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $RuntimeRoot = Join-Path $ProjectRoot "src-tauri\resources\runtime\llama.cpp"
@@ -37,6 +38,29 @@ $Assets = @{
     }
 }
 
+# Hash and unzip through .NET rather than Get-FileHash/Expand-Archive: some hosts
+# (including CI runners) do not load the Utility/Archive modules those cmdlets live in.
+function Get-Sha256Hex {
+    param([string]$Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($stream))).Replace("-", "")
+    }
+    finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
+
+function Expand-ZipArchive {
+    param(
+        [string]$Archive,
+        [string]$Destination
+    )
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($Archive, $Destination)
+}
+
 function Get-Archive {
     param(
         [string]$Url,
@@ -55,7 +79,7 @@ function Get-Archive {
         }
     }
     if (-not $SkipHashCheck) {
-        $actual = (Get-FileHash -Path $Destination -Algorithm SHA256).Hash
+        $actual = Get-Sha256Hex -Path $Destination
         if ($actual -ne $ExpectedSha256) {
             throw "SHA256 mismatch for $Destination. Expected $ExpectedSha256 but got $actual. Refusing to install an unverified runtime."
         }
@@ -135,7 +159,7 @@ function Install-Runtime {
     if (Test-Path $ExtractRoot) { Remove-Item -Recurse -Force $ExtractRoot }
     New-Item -ItemType Directory -Force -Path $ExtractRoot | Out-Null
     Write-Host "Extracting $Kind runtime ..." -ForegroundColor Cyan
-    Expand-Archive -Path $CacheArchive -DestinationPath $ExtractRoot -Force
+    Expand-ZipArchive -Archive $CacheArchive -Destination $ExtractRoot
     $files = @($KeepFiles)
     $patterns = @($KeepPatterns)
     if ($Kind -eq "cuda") {
@@ -154,7 +178,7 @@ function Install-Runtime {
         $ExtraExtract = Join-Path $CacheRoot "extract-$Kind-cudart"
         if (Test-Path $ExtraExtract) { Remove-Item -Recurse -Force $ExtraExtract }
         New-Item -ItemType Directory -Force -Path $ExtraExtract | Out-Null
-        Expand-Archive -Path $ExtraCache -DestinationPath $ExtraExtract -Force
+        Expand-ZipArchive -Archive $ExtraCache -Destination $ExtraExtract
         Copy-RuntimeFiles -SourceRoot $ExtraExtract -Target $Target -Files @() -Patterns $CudaKeepPatterns
     }
 
