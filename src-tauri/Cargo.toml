@@ -46,7 +46,7 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 rand = "0.8"
 
 [dev-dependencies]
