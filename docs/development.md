@@ -52,7 +52,7 @@ pnpm runtime:fetch:macos
 pnpm tauri dev
 ```
 
-- `runtime:fetch` downloads the pinned Windows CPU and CUDA archives.
+- `runtime:fetch` downloads the pinned Windows CPU, CUDA 13.5 and Vulkan archives.
 - `runtime:fetch:macos` downloads the pinned macOS arm64 archive, verifies its SHA-256,
   installs it under `src-tauri/resources/runtime/llama.cpp/metal` and ad-hoc signs the
   bundled dylibs.

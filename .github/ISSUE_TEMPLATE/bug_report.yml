@@ -1,0 +1,103 @@
+name: Bug report
+description: Report a reproducible problem with InferHearth.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please search existing issues first, and remove API keys,
+        private paths and other sensitive details from logs before pasting them.
+        Security problems must be reported privately — see SECURITY.md.
+
+  - type: input
+    id: version
+    attributes:
+      label: InferHearth version
+      description: Shown in Settings, or in the installer file name.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 10 x64
+        - Windows 11 x64
+        - macOS (Apple Silicon)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      description: The runtime selected in the deployment (Settings → Runtime, or the deployment form).
+      options:
+        - CPU
+        - CUDA
+        - Vulkan
+        - Metal
+        - Not applicable / did not reach start
+    validations:
+      required: true
+
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver
+      description: Adapter name and driver version, as shown on the Overview screen.
+      placeholder: "NVIDIA GeForce RTX 4070, driver 581.15"
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Deployments
+        2. Create a chat deployment with model X
+        3. Press Start
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error shown in the UI.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: >
+        Lines from `logs/app.log` or `logs/deployments/*.log` in the platform data
+        directory. The Logs tab on the deployment detail screen shows the same output.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I removed API keys and private information from logs.
+          required: true

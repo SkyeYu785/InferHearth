@@ -175,7 +175,7 @@ the pinned Metal runtime. It is ad-hoc signed and not notarized.
 ## Performance/limits
 
 - Model import streams in 1 MiB chunks; RAM usage stays flat for multi-GB files.
-- Metrics refresh every 2 s for every active deployment.
+- Metrics refresh every second for every active deployment.
 - Logs keep the last 2,000 lines in memory and read the last 4 MiB from disk.
 - Multiple inference servers can run concurrently; each needs its own port and sufficient
   RAM/VRAM. Per-process VRAM is read from nvidia-smi compute apps where supported.

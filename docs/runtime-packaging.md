@@ -1,6 +1,6 @@
 # Runtime Packaging
 
-InferHearth V1.0 bundles a **fixed** llama.cpp runtime on both platforms:
+InferHearth bundles a **fixed** llama.cpp runtime on both platforms:
 
 - Windows x64: CPU, CUDA 13.5 and Vulkan builds (`llama-server.exe` + DLLs).
 - macOS Apple Silicon: the universal arm64 build with the Metal and CPU backends

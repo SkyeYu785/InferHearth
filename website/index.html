@@ -278,7 +278,7 @@
           <span class="trust-item">GGUF</span>
           <span class="trust-item">Tauri 2</span>
           <span class="trust-item">OpenAI-compatible API</span>
-          <span class="trust-item">CPU + CUDA + Metal</span>
+          <span class="trust-item">CPU + CUDA + Vulkan + Metal</span>
           <span class="trust-item">MIT License</span>
         </div>
       </section>
@@ -497,8 +497,8 @@
             <h3>Download &amp; install</h3>
             <p data-os="windows">Run the Windows installer. No Python, Docker or separate backend required.</p>
             <p data-os="macos">Open the macOS DMG and drag it into Applications. No Python, Docker or separate backend required.</p>
-            <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.0.0_x64-setup.exe</div>
-            <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.0.0_aarch64.dmg</div>
+            <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.1.0_x64-setup.exe</div>
+            <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.1.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
@@ -529,7 +529,7 @@
           <div class="roadmap-item done reveal">
             <div class="roadmap-status">Available now</div>
             <h3>Windows x64</h3>
-            <p>Windows 10/11, CPU and CUDA 13.5 runtimes bundled.</p>
+            <p>Windows 10/11, CPU, CUDA 13.5 and Vulkan runtimes bundled.</p>
           </div>
           <div class="roadmap-item done reveal">
             <div class="roadmap-status">Available now</div>
@@ -586,19 +586,20 @@
               desktops and mini PCs with Intel or AMD graphics. The bundled CUDA 13.5
               runtime requires NVIDIA driver R580 or newer and natively supports GeForce
               RTX 50, RTX 40 and RTX 30. RTX 20 / GTX 16 need driver R620+ for the PTX
-              fallback; Pascal and Maxwell are CPU-only. Intel Arc, AMD Radeon and all
-              integrated GPUs use the CPU runtime in V1.0. On Apple Silicon, the bundled
-              Metal runtime uses the integrated GPU and unified memory.
+              fallback; Pascal and Maxwell are CPU-only. AMD and Intel GPUs use the
+              bundled Vulkan runtime, and machines without a usable Vulkan 1.2+ device
+              fall back to the CPU runtime. On Apple Silicon, the bundled Metal runtime
+              uses the integrated GPU and unified memory.
               <a href="download.html#gpu-support">See the GPU support table</a>.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Can I use an AMD or Intel GPU?</summary>
             <p>
-              InferHearth detects AMD Radeon/Ryzen and Intel UHD/Iris/Arc adapters, but
-              V1.0 only bundles CUDA for GPU offloading. Those systems, including
-              integrated-only laptops and mini PCs, use the CPU runtime. Vulkan, ROCm and
-              SYCL backends are not bundled in V1.0.
+              Yes. Windows bundles a cross-vendor Vulkan runtime for AMD Radeon/Ryzen and
+              Intel UHD/Iris/Arc adapters, including integrated graphics. ROCm and SYCL
+              are not bundled; machines without a usable Vulkan 1.2+ device fall back to
+              the CPU runtime. On Apple Silicon, the Metal runtime uses the integrated GPU.
             </p>
           </details>
           <details class="faq-item reveal">
