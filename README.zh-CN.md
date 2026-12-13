@@ -330,8 +330,10 @@ src-tauri/target/release/bundle/dmg/InferHearth_1.1.0_aarch64.dmg
 （对外分发还需公证凭据），否则 DMG 处于未签名状态；签名说明见
 [运行时打包](docs/runtime-packaging.md)。
 
-安装包内含运行时与第三方许可证文件，**不包含**模型权重。构建产物不进入仓库，安装包由维护者
-手动发布。
+安装包内含运行时与第三方许可证文件，**不包含**模型权重。构建产物不进入仓库：推送 `v*`
+标签后，CI 会构建 Windows 与 macOS 安装包并自动发布到 GitHub Releases
+（[`release.yml`](.github/workflows/release.yml)）。标签必须与 `package.json`、`Cargo.toml`
+和 `tauri.conf.json` 中的版本一致。
 
 `THIRD_PARTY_LICENSES.md` 收录了所有 Rust crate 与前端生产依赖的完整许可证文本，并在
 设置 → 许可证 中展示。依赖变化后用 `pnpm licenses:generate` 重新生成；Rust 部分需要先

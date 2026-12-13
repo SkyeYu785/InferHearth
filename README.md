@@ -366,8 +366,10 @@ The DMG is unsigned unless
 see [Runtime packaging](docs/runtime-packaging.md) for signing notes.
 
 The installers bundle the runtime and third-party license files. Model weights are
-**not** bundled. Build artifacts stay out of the repository; installers are distributed
-manually.
+**not** bundled. Build artifacts stay out of the repository: pushing a `v*` tag builds the
+Windows and macOS installers in CI and publishes them to GitHub Releases
+([`release.yml`](.github/workflows/release.yml)). The tag must match the version in
+`package.json`, `Cargo.toml` and `tauri.conf.json`.
 
 `THIRD_PARTY_LICENSES.md` contains the full license text of every bundled Rust crate and
 frontend production dependency, and is shown in Settings → Licenses. Regenerate it with
