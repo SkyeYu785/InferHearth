@@ -549,6 +549,57 @@
         </div>
       </section>
 
+      <section id="gpu-support" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> GPU support</div>
+          <h2 class="section-title">Which GPUs can accelerate inference?</h2>
+          <p class="section-lede">
+            The installer bundles CUDA 13.5 and a cross-vendor Vulkan build. R580 is the
+            minimum driver for CUDA 13.x; R620 is only needed for architectures that rely
+            on PTX JIT. AMD and Intel GPUs use Vulkan; machines without a usable Vulkan
+            1.2+ device fall back to the CPU runtime.
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>RTX 50 / 40 / 30</strong>
+            <span><strong>Native CUDA.</strong> GeForce RTX 50 (Blackwell), RTX 40 (Ada) and RTX 30 (Ampere) work with driver R580 or newer.</span>
+          </div>
+          <div class="check-row">
+            <strong>RTX 20 / GTX 16</strong>
+            <span>Turing has no native kernels in the pinned build. Use driver R620+ for the PTX fallback, or choose the CPU runtime on R580–R615.</span>
+          </div>
+          <div class="check-row">
+            <strong>GTX 10 / GTX 900</strong>
+            <span>Pascal and Maxwell are not supported by CUDA 13. Use the CPU runtime.</span>
+          </div>
+          <div class="check-row">
+            <strong>A100 / H100</strong>
+            <span>Supported through PTX with driver R620+. On older drivers the CPU runtime is recommended.</span>
+          </div>
+          <div class="check-row">
+            <strong>AMD GPUs</strong>
+            <span>Radeon RX, Radeon Pro and Ryzen APU graphics are detected and use the bundled Vulkan runtime. ROCm is not bundled.</span>
+          </div>
+          <div class="check-row">
+            <strong>Intel GPUs</strong>
+            <span>UHD/Iris Xe integrated graphics and Arc A/B discrete GPUs are detected and use the bundled Vulkan runtime. SYCL is not bundled.</span>
+          </div>
+          <div class="check-row">
+            <strong>Laptops / mini PCs</strong>
+            <span>Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the rows above. Integrated-only laptops and mini PCs use Vulkan when the driver exposes a Vulkan 1.2+ device, otherwise the CPU runtime; shared memory and thermals limit sustained speed.</span>
+          </div>
+          <p style="margin-top: 14px">
+            InferHearth lists every detected GPU, labels integrated vs. discrete where
+            possible, identifies laptop / desktop / mini PC, and checks the NVIDIA driver,
+            Vulkan device and compute capability at startup. When the selected backend is
+            unavailable it shows the reason and keeps the CPU runtime available. See the
+            repository's
+            <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a> for the maintained matrix.
+          </p>
+        </div>
+      </section>
+
       <section id="faq" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> FAQ</div>
@@ -590,7 +641,7 @@
               bundled Vulkan runtime, and machines without a usable Vulkan 1.2+ device
               fall back to the CPU runtime. On Apple Silicon, the bundled Metal runtime
               uses the integrated GPU and unified memory.
-              <a href="download.html#gpu-support">See the GPU support table</a>.
+              <a href="#gpu-support">See the GPU support table</a>.
             </p>
           </details>
           <details class="faq-item reveal">

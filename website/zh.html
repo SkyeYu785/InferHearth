@@ -220,8 +220,8 @@
           <div class="eyebrow"><span class="dot"></span> 为什么本地</div>
           <h2 class="section-title">你的机器，你的模型，你的规则。</h2>
           <p class="section-lede">
-            云端 AI 很方便，直到它不再方便。InferHearth 把整条链路放回你能掌控的硬件上，
-            并且让它像一个桌面应用，而不是一个服务器项目。
+            云端 AI 用着确实省心，前提是一切顺利。InferHearth 把整条链路放回你能掌控的硬件上，
+            让它更像一个桌面应用，而不是一个需要照看的服务器项目。
           </p>
         </div>
         <div class="grid-3">
@@ -229,8 +229,7 @@
             <div class="card-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
             <h3>默认私密</h3>
             <p>
-              提示词、文档和向量都不会离开你的电脑。默认绑定 <code>127.0.0.1</code>，
-              数据留在房间里。
+              提示词、文档和向量都不会离开你的电脑。服务默认只在本机监听，数据不出门。
             </p>
           </article>
           <article class="card reveal">
@@ -303,7 +302,7 @@
           <div class="eyebrow"><span class="dot"></span> 安静的控制台</div>
           <h2 class="section-title">为在本机跑模型的人设计。</h2>
           <p class="section-lede">
-            没有 YAML，没有脚本，没有神秘端口。只有模型、服务和能说明它们健康的数字。
+            不用写 YAML，不用写脚本，也没有什么神秘端口。只有模型、服务，和一眼就能看出健康状况的数字。
           </p>
         </div>
         <div class="screens-grid">
@@ -461,7 +460,7 @@
           <div class="eyebrow"><span class="dot"></span> 显卡支持</div>
           <h2 class="section-title">哪些显卡可以加速推理？</h2>
           <p class="section-lede">
-            安装包内置 CUDA 13.5 和跨厂商 Vulkan。CUDA 13.x 的最低驱动是 R580；只有依赖 PTX JIT 的架构<span class="nowrap">才需要 R620</span>。AMD 和 Intel 显卡使用内置 Vulkan 运行时，驱动不满足 Vulkan 1.2+ 时回退 CPU。Apple Silicon Mac 使用<span class="nowrap">内置 Metal 运行时和统一内存</span>。
+            安装包已经带上了 CUDA 13.5 和跨厂商的 Vulkan 运行时。CUDA 13.x 最低需要 R580 驱动，只有依赖 PTX JIT 的架构<span class="nowrap">才需要 R620</span>。AMD 和 Intel 显卡走内置 Vulkan，驱动不支持 Vulkan 1.2+ 时会自动回退到 CPU。Apple Silicon Mac 则使用<span class="nowrap">内置 Metal 运行时和统一内存</span>。
           </p>
         </div>
         <div class="prose reveal">
@@ -494,7 +493,7 @@
             <span>带 NVIDIA Optimus 的笔记本会使用独立 NVIDIA 显卡，并遵循上面的表格。只有集成显卡的笔记本和 Mini PC 在驱动支持 Vulkan 1.2+ 时使用 Vulkan，否则使用 CPU 运行时；共享内存和散热会限制持续速度。</span>
           </div>
           <p style="margin-top: 14px">
-            InferHearth 会列出所有显卡，尽量标注集成/独立，识别笔记本 / 台式机 / Mini PC，并在启动时检查 NVIDIA 驱动、Vulkan 设备和计算能力。所选后端不可用时会显示原因，并始终保留 CPU 运行时。macOS 上会显示 Apple GPU、Metal 版本和统一内存。<span class="nowrap">完整矩阵</span>见仓库的 <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
+            InferHearth 会列出机器上的所有显卡，尽量标明是集成还是独立，并识别笔记本、台式机或 Mini PC。启动时它会检查 NVIDIA 驱动、Vulkan 设备和计算能力；选中的后端不可用时会说明原因，同时始终保留 CPU 运行时兜底。macOS 上还会显示 Apple GPU、Metal 版本和统一内存。完整的兼容性矩阵见仓库里的 <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
           </p>
         </div>
       </section>
@@ -502,59 +501,59 @@
       <section id="faq" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> 常见问题</div>
-          <h2 class="section-title">常见问题，直接回答。</h2>
+          <h2 class="section-title">你可能想先知道的。</h2>
         </div>
         <div class="faq">
           <details class="faq-item reveal">
-            <summary>InferHearth 真的免费吗？</summary>
+            <summary>InferHearth 是免费的吗？</summary>
             <p>
-              是的。InferHearth 以 MIT 许可证开源，你可以使用、修改和再分发。模型权重有各自的许可证，商用前请先确认对应模型。
+              是，完全免费。InferHearth 以 MIT 许可证开源，你可以随意使用、修改和分发。模型文件本身有各自的许可证，商用前记得确认一下。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>会把我的数据发到别处吗？</summary>
+            <summary>我的数据会被上传吗？</summary>
             <p>
-              不会。模型在本机运行，API 默认绑定 <code>127.0.0.1</code>。如果你选择
-              <code>0.0.0.0</code>，InferHearth 会在把服务暴露到局域网之前提醒你。
+              不会。模型只在本机运行，API 默认绑定 <code>127.0.0.1</code>。如果你把它改成
+              <code>0.0.0.0</code>，InferHearth 会在服务暴露到局域网之前提醒你。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>可以运行哪些模型？</summary>
+            <summary>能跑哪些模型？</summary>
             <p>
-              支持 llama.cpp 的单文件和多分片 GGUF 模型：聊天模型、向量模型和重排模型。InferHearth
-              会读取 GGUF 元数据，展示架构、量化方式和上下文长度。
+              llama.cpp 支持的单文件和多分片 GGUF 模型都可以，包括聊天、向量和重排。InferHearth
+              会读取模型里的 GGUF 元数据，把架构、量化方式和上下文长度直接显示出来。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>必须有 NVIDIA 显卡吗？</summary>
+            <summary>一定要有 NVIDIA 显卡吗？</summary>
             <p>
-              不需要。CPU 运行时可以在任何 Windows x64 机器上工作，包括使用 Intel 或 AMD
-              显卡的笔记本、台式机和 Mini PC。内置 CUDA 13.5 运行时需要 NVIDIA R580 或更新驱动，原生支持
-              GeForce RTX 50、RTX 40 和 RTX 30；RTX 20 / GTX 16 需要 R620+ 才能使用 PTX
-              回退；Pascal 和 Maxwell 仅支持 CPU。AMD 和 Intel 显卡使用内置 Vulkan
-              运行时，不支持 Vulkan 1.2+ 的机器会回退到 CPU。Apple Silicon 使用内置 Metal
-              运行时和统一内存。<a class="text-link" href="#gpu-support">查看显卡支持</a>。
+              不一定。只要有 Windows x64 机器，CPU 运行时就能跑，用 Intel 或 AMD
+              核显的笔记本、台式机和 Mini PC 也没问题。内置的 CUDA 13.5 运行时需要 NVIDIA R580 或更新驱动，原生支持
+              GeForce RTX 50、RTX 40 和 RTX 30；RTX 20 / GTX 16 要升到 R620+ 才能用 PTX
+              回退；Pascal 和 Maxwell 只能走 CPU。AMD 和 Intel 显卡用的是内置 Vulkan
+              运行时，没有可用的 Vulkan 1.2+ 设备时会自动回退到 CPU。Apple Silicon 则使用内置 Metal
+              运行时和统一内存。可以对照上面的<a class="text-link" href="#gpu-support">显卡支持表</a>一起看。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>可以用 AMD 或 Intel 显卡吗？</summary>
+            <summary>AMD 或 Intel 显卡能用吗？</summary>
             <p>
-              可以。Windows 版内置跨厂商 Vulkan 运行时，支持 AMD Radeon / Ryzen 和 Intel
-              UHD / Iris / Arc 显卡，包括集成显卡。未内置 ROCm 和 SYCL；不支持 Vulkan 1.2+
-              的机器会回退到 CPU。Apple Silicon 使用 Metal 运行时和集成 GPU。
+              可以。Windows 版内置了跨厂商的 Vulkan 运行时，AMD Radeon / Ryzen 和 Intel
+              UHD / Iris / Arc（包括核显）都能用。我们没有内置 ROCm 和 SYCL；如果机器不支持 Vulkan
+              1.2+，会自动回退到 CPU。Apple Silicon 用的是 Metal 运行时和集成 GPU。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>可以继续用现有的 OpenAI 客户端吗？</summary>
+            <summary>现有的 OpenAI 客户端能直接接进来吗？</summary>
             <p>
-              可以。把 Base URL 指向 <code>http://127.0.0.1:8080/v1</code>，并使用部署详情页显示的模型别名。聊天、向量和重排端点都可用。
+              可以。把 Base URL 指向 <code>http://127.0.0.1:8080/v1</code>，模型名填部署详情页里显示的别名就行。聊天、向量和重排接口都支持。
             </p>
           </details>
           <details class="faq-item reveal">
-            <summary>为什么 Windows SmartScreen 会警告？</summary>
+            <summary>Windows 为什么会弹 SmartScreen 警告？</summary>
             <p>
-              社区构建可能未签名。请核对 GitHub Release 页面公布的 SHA-256，或者直接从源码构建。macOS
-              上首次打开未签名 DMG 需要右键 → 打开（或使用已公证的构建）。签名构建已在路线图中。
+              因为社区构建的安装包可能没有代码签名，SmartScreen 会先拦一下。你可以对照 GitHub Release 页面公布的 SHA-256 做校验，或者干脆从源码自己构建。macOS
+              上第一次打开未签名的 DMG 时，需要右键选择“打开”（或者使用已公证的版本）。签名构建已经在计划里了。
             </p>
           </details>
         </div>
