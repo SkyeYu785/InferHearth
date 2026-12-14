@@ -274,7 +274,7 @@
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-activity" /></svg></div>
             <h3>实时监控</h3>
-            <p>两秒一次的 CPU、内存、GPU 利用率和显存监控，配合健康检查与每个服务的日志。</p>
+            <p>一秒一次的 CPU、内存、GPU 利用率和显存监控，配合健康检查与每个服务的日志。</p>
             <span class="card-tag">健康检查 · 指标 · 日志</span>
           </article>
           <article class="card reveal">
@@ -499,14 +499,75 @@
         </div>
       </section>
 
+      <section id="faq" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 常见问题</div>
+          <h2 class="section-title">常见问题，直接回答。</h2>
+        </div>
+        <div class="faq">
+          <details class="faq-item reveal">
+            <summary>InferHearth 真的免费吗？</summary>
+            <p>
+              是的。InferHearth 以 MIT 许可证开源，你可以使用、修改和再分发。模型权重有各自的许可证，商用前请先确认对应模型。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>会把我的数据发到别处吗？</summary>
+            <p>
+              不会。模型在本机运行，API 默认绑定 <code>127.0.0.1</code>。如果你选择
+              <code>0.0.0.0</code>，InferHearth 会在把服务暴露到局域网之前提醒你。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>可以运行哪些模型？</summary>
+            <p>
+              支持 llama.cpp 的单文件和多分片 GGUF 模型：聊天模型、向量模型和重排模型。InferHearth
+              会读取 GGUF 元数据，展示架构、量化方式和上下文长度。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>必须有 NVIDIA 显卡吗？</summary>
+            <p>
+              不需要。CPU 运行时可以在任何 Windows x64 机器上工作，包括使用 Intel 或 AMD
+              显卡的笔记本、台式机和 Mini PC。内置 CUDA 13.5 运行时需要 NVIDIA R580 或更新驱动，原生支持
+              GeForce RTX 50、RTX 40 和 RTX 30；RTX 20 / GTX 16 需要 R620+ 才能使用 PTX
+              回退；Pascal 和 Maxwell 仅支持 CPU。AMD 和 Intel 显卡使用内置 Vulkan
+              运行时，不支持 Vulkan 1.2+ 的机器会回退到 CPU。Apple Silicon 使用内置 Metal
+              运行时和统一内存。<a class="text-link" href="#gpu-support">查看显卡支持</a>。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>可以用 AMD 或 Intel 显卡吗？</summary>
+            <p>
+              可以。Windows 版内置跨厂商 Vulkan 运行时，支持 AMD Radeon / Ryzen 和 Intel
+              UHD / Iris / Arc 显卡，包括集成显卡。未内置 ROCm 和 SYCL；不支持 Vulkan 1.2+
+              的机器会回退到 CPU。Apple Silicon 使用 Metal 运行时和集成 GPU。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>可以继续用现有的 OpenAI 客户端吗？</summary>
+            <p>
+              可以。把 Base URL 指向 <code>http://127.0.0.1:8080/v1</code>，并使用部署详情页显示的模型别名。聊天、向量和重排端点都可用。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>为什么 Windows SmartScreen 会警告？</summary>
+            <p>
+              社区构建可能未签名。请核对 GitHub Release 页面公布的 SHA-256，或者直接从源码构建。macOS
+              上首次打开未签名 DMG 需要右键 → 打开（或使用已公证的构建）。签名构建已在路线图中。
+            </p>
+          </details>
+        </div>
+      </section>
+
       <section class="cta container">
         <div class="cta-panel reveal">
           <div class="eyebrow" style="justify-content: center">
             <span class="dot"></span> 准备好了吗
           </div>
-          <h2>把模型请回家。</h2>
+          <h2>让模型跑在自己的机器上。</h2>
           <p>
-            下载 Windows 或 Apple Silicon macOS 版 InferHearth，几分钟内跑起第一个本地模型。免费、开源，完全属于你。
+            下载 Windows 或 Apple Silicon macOS 版 InferHearth，几分钟内跑起<span class="nowrap">第一个本地模型</span>。<span class="nowrap">免费、开源，完全属于你。</span>
           </p>
           <div class="cta-actions">
             <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">

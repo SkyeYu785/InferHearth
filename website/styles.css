@@ -379,6 +379,12 @@ a:focus-visible {
   color: transparent;
 }
 
+/* Keep the brand line ("by your hearth." / "就在炉边。") on one line so the
+   hero never falls back to a three-line lockup. */
+.hero h1 .gradient {
+  white-space: nowrap;
+}
+
 .lede {
   max-width: 560px;
   color: var(--muted);
@@ -745,7 +751,7 @@ a:focus-visible {
 }
 
 .section-head {
-  max-width: 680px;
+  max-width: none;
   margin-bottom: clamp(28px, 4vw, 44px);
 }
 
@@ -1149,7 +1155,7 @@ html[lang="en"] .section-title {
 }
 
 .cta-panel p {
-  max-width: 560px;
+  max-width: 680px;
   margin: 10px auto 24px;
   color: var(--muted);
 }
