@@ -271,8 +271,8 @@
 
 - [x] 数据目录：`%LOCALAPPDATA%\InferHearth`
 - [x] SQLite：`database/inferhearth.db`
-- [x] 进程别名：`inferhearth-<deployment-id>`
-- [x] API 模型别名：`inferhearth-<id>`
+- [x] 进程别名：`inferhearth-<model-slug>`（`inferhearth-` 前缀用于识别自有进程）
+- [x] API 模型别名：`inferhearth-<model-slug>`
 - [x] API Key 前缀：`sk-inferhearth-`
 - [x] 运行时环境变量：`INFERHEARTH_RUNTIME_DIR`
 - 说明：按最终决策不保留旧名称兼容；不读取旧目录、旧数据库、旧别名或旧环境变量。
@@ -308,5 +308,5 @@
   工作流；仓库地址为 `https://github.com/SkyeYu785/InferHearth`。
 - 验证结果：`pnpm check` 通过；`pnpm build` 通过；`cargo test` 18 项通过；
   Lighthouse（首页 / 下载页 / 中文页）Accessibility / Best Practices / SEO 均为 100。
-- 安装包已重新构建；构建产物不随仓库提交，由维护者手动分发。
+- 安装包已重新构建；构建产物不随仓库提交，推送 `v*` 标签后由 CI 构建并发布到 GitHub Releases。
 - 待办：注册域名、代码签名、部署官网、发布安装包。

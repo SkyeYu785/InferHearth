@@ -195,13 +195,15 @@ macOS:   ~/Library/Application Support/InferHearth/
 ## 使用 API
 
 推理服务运行后，InferHearth 会对外提供一个地址与模型别名，两者都显示在推理服务详情页。
+请求里的 `model` 值就是这个别名，由模型文件名派生（例如 `inferhearth-qwen2-5-7b-instruct`），
+也可通过 `GET /v1/models` 获取。
 
 ### 对话
 
 ```powershell
 curl http://127.0.0.1:8080/v1/chat/completions `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferhearth-<deployment-id>","messages":[{"role":"user","content":"你好！"}]}'
+  -d '{"model":"inferhearth-<model-slug>","messages":[{"role":"user","content":"你好！"}]}'
 ```
 
 ### 向量化
@@ -209,7 +211,7 @@ curl http://127.0.0.1:8080/v1/chat/completions `
 ```powershell
 curl http://127.0.0.1:8080/v1/embeddings `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferhearth-<deployment-id>","input":"你好，InferHearth"}'
+  -d '{"model":"inferhearth-<model-slug>","input":"你好，InferHearth"}'
 ```
 
 ### 重排序
@@ -328,8 +330,10 @@ src-tauri/target/release/bundle/dmg/InferHearth_1.1.0_aarch64.dmg
 （对外分发还需公证凭据），否则 DMG 处于未签名状态；签名说明见
 [运行时打包](docs/runtime-packaging.md)。
 
-安装包内含运行时与第三方许可证文件，**不包含**模型权重。构建产物不进入仓库，安装包由维护者
-手动发布。
+安装包内含运行时与第三方许可证文件，**不包含**模型权重。构建产物不进入仓库：推送 `v*`
+标签后，CI 会构建 Windows 与 macOS 安装包并自动发布到 GitHub Releases
+（[`release.yml`](.github/workflows/release.yml)）。标签必须与 `package.json`、`Cargo.toml`
+和 `tauri.conf.json` 中的版本一致。
 
 `THIRD_PARTY_LICENSES.md` 收录了所有 Rust crate 与前端生产依赖的完整许可证文本，并在
 设置 → 许可证 中展示。依赖变化后用 `pnpm licenses:generate` 重新生成；Rust 部分需要先
@@ -341,7 +345,7 @@ src-tauri/target/release/bundle/dmg/InferHearth_1.1.0_aarch64.dmg
 - 开启认证时会自动生成 API 密钥，使用 Windows DPAPI 或 macOS 钥匙串支持的 AES-256-GCM
   加密存储，且不会出现在常规的推理服务数据中。「复制 API 密钥」是显式操作，仅解密到剪贴板。
 - 所有文件系统与进程操作都通过 Rust 命令完成，前端没有 shell 或原始文件系统权限。
-- 只有命令行中带有 InferHearth 唯一标记 `--alias inferhearth-<id>` 的进程才会被纳入孤儿
+- 只有命令行中带有 InferHearth 唯一标记 `--alias inferhearth-<slug>` 的进程才会被纳入孤儿
   清理。
 
 安全漏洞请通过 GitHub Security Advisories 私下报告，详见 [SECURITY.md](SECURITY.md)。

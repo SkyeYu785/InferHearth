@@ -20,7 +20,8 @@
   --blue: #5aa9ff;
   --radius: 18px;
   --max: 1180px;
-  --font: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: "Inter", "SF Pro Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI",
+    "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }
 
@@ -104,10 +105,39 @@ p {
   scroll-margin-top: 84px;
 }
 
+/* Chinese typesetting: CJK glyphs need looser leading and tracking than Latin. */
+html[lang="zh-CN"] body {
+  line-height: 1.72;
+}
+
+html[lang="zh-CN"] .eyebrow {
+  letter-spacing: 0.08em;
+}
+
+html[lang="zh-CN"] .hero h1 {
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+html[lang="zh-CN"] .hero-cn {
+  letter-spacing: 0.04em;
+}
+
+html[lang="zh-CN"] .section-title {
+  font-size: clamp(1.55rem, 3.2vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+html[lang="zh-CN"] .cta-panel h2 {
+  font-size: clamp(1.5rem, 3.3vw, 2.5rem);
+}
+
 code {
   color: var(--accent-soft);
   font-family: var(--mono);
   font-size: 0.88em;
+  overflow-wrap: anywhere;
 }
 
 .text-link {
@@ -342,7 +372,7 @@ a:focus-visible {
   grid-template-columns: 1.02fr 0.98fr;
   gap: clamp(32px, 5vw, 72px);
   align-items: center;
-  padding: clamp(64px, 9vw, 112px) 0 clamp(56px, 7vw, 88px);
+  padding: clamp(48px, 7vw, 88px) 0 clamp(44px, 6vw, 72px);
 }
 
 .eyebrow {
@@ -377,6 +407,12 @@ a:focus-visible {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Keep the brand line ("by your hearth." / "就在炉边。") on one line so the
+   hero never falls back to a three-line lockup. */
+.hero h1 .gradient {
+  white-space: nowrap;
 }
 
 .lede {
@@ -701,63 +737,24 @@ a:focus-visible {
 }
 
 /* ============================================================
-   Trust bar
-   ============================================================ */
-
-.trust {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 24px;
-  padding: 18px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.trust-label {
-  color: var(--subtle);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.trust-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.trust-item {
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.025);
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-/* ============================================================
    Sections
    ============================================================ */
 
 .section {
-  padding: clamp(56px, 8vw, 96px) 0;
+  padding: clamp(44px, 6vw, 72px) 0;
 }
 
 .section-head {
-  max-width: 680px;
-  margin-bottom: clamp(28px, 4vw, 44px);
+  max-width: none;
+  margin-bottom: clamp(22px, 3vw, 34px);
 }
 
 .section-title {
-  margin: 12px 0 14px;
-  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  margin: 10px 0 12px;
+  font-size: clamp(1.75rem, 3.4vw, 2.65rem);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.038em;
-}
-
-html[lang="en"] .section-title {
   text-wrap: balance;
 }
 
@@ -770,7 +767,6 @@ html[lang="en"] .section-title {
 .lede,
 .section-lede,
 .step p,
-.roadmap-item p,
 .faq-item p,
 .cta-panel p,
 .prose p,
@@ -835,22 +831,22 @@ html[lang="en"] .section-title {
   outline-offset: 2px;
 }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
 
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
 .card {
   position: relative;
   overflow: hidden;
-  padding: 24px;
+  padding: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
@@ -869,11 +865,11 @@ html[lang="en"] .section-title {
 .card-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 16px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
   border: 1px solid rgba(245, 165, 36, 0.2);
-  border-radius: 11px;
+  border-radius: 10px;
   background: rgba(245, 165, 36, 0.1);
   color: var(--accent);
 }
@@ -886,16 +882,8 @@ html[lang="en"] .section-title {
 
 .card p {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.55;
-}
-
-.card .card-tag {
-  display: inline-block;
-  margin-top: 14px;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.72rem;
 }
 
 /* ============================================================
@@ -904,8 +892,8 @@ html[lang="en"] .section-title {
 
 .screens-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .screen {
@@ -932,10 +920,6 @@ html[lang="en"] .section-title {
   outline-offset: 3px;
 }
 
-.screen.shot.wide {
-  grid-column: 1 / -1;
-}
-
 .screen.shot img {
   display: block;
   width: 100%;
@@ -944,9 +928,9 @@ html[lang="en"] .section-title {
 
 .screen-caption {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
   color: var(--subtle);
   font-family: var(--mono);
@@ -1021,6 +1005,10 @@ html[lang="en"] .section-title {
   white-space: pre-wrap;
 }
 
+.check-row .code-block {
+  margin-top: 0;
+}
+
 .step .code-block {
   margin-top: auto;
   white-space: nowrap;
@@ -1028,49 +1016,6 @@ html[lang="en"] .section-title {
 
 .code-block .prompt {
   color: var(--accent);
-}
-
-/* ============================================================
-   Roadmap
-   ============================================================ */
-
-.roadmap {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.roadmap-item {
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.roadmap-item.done {
-  border-color: rgba(61, 220, 151, 0.22);
-  background: rgba(61, 220, 151, 0.04);
-}
-
-.roadmap-status {
-  color: var(--subtle);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.done .roadmap-status {
-  color: var(--green);
-}
-
-.roadmap-item h3 {
-  margin: 8px 0 4px;
-  font-size: 0.95rem;
-}
-
-.roadmap-item p {
-  color: var(--muted);
-  font-size: 0.82rem;
 }
 
 /* ============================================================
@@ -1095,7 +1040,7 @@ html[lang="en"] .section-title {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 18px;
+  padding: 14px 18px;
   font-size: 0.95rem;
   font-weight: 600;
   list-style: none;
@@ -1118,7 +1063,7 @@ html[lang="en"] .section-title {
 }
 
 .faq-item p {
-  padding: 0 18px 16px;
+  padding: 0 18px 14px;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -1128,7 +1073,11 @@ html[lang="en"] .section-title {
    ============================================================ */
 
 .cta {
-  padding: clamp(48px, 7vw, 80px) 0;
+  padding: clamp(40px, 6vw, 68px) 0;
+}
+
+.cta-eyebrow {
+  justify-content: center;
 }
 
 .cta-panel {
@@ -1146,10 +1095,11 @@ html[lang="en"] .section-title {
 .cta-panel h2 {
   font-size: clamp(1.8rem, 3.5vw, 2.6rem);
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .cta-panel p {
-  max-width: 560px;
+  max-width: 680px;
   margin: 10px auto 24px;
   color: var(--muted);
 }
@@ -1166,7 +1116,7 @@ html[lang="en"] .section-title {
    ============================================================ */
 
 .site-footer {
-  padding: 48px 0 28px;
+  padding: 40px 0 24px;
   border-top: 1px solid var(--border);
 }
 
@@ -1181,6 +1131,11 @@ html[lang="en"] .section-title {
   margin-top: 10px;
   color: var(--subtle);
   font-size: 0.85rem;
+}
+
+.footer-brand .footer-tagline {
+  color: var(--subtle);
+  font-size: 0.78rem;
 }
 
 .footer-col h3 {
@@ -1229,7 +1184,7 @@ html[lang="en"] .section-title {
    ============================================================ */
 
 .download-hero {
-  padding: clamp(56px, 8vw, 96px) 0 32px;
+  padding: clamp(48px, 6vw, 76px) 0 28px;
   text-align: center;
 }
 
@@ -1264,9 +1219,9 @@ html[lang="en"] .section-title {
 
 .platform-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-columns: 1.1fr 1.1fr 0.85fr;
   gap: 16px;
-  margin-top: 36px;
+  margin-top: 32px;
 }
 
 .platform-card {
@@ -1389,6 +1344,11 @@ html[lang="en"] .section-title {
   font-size: 0.94rem;
 }
 
+.prose .section-note {
+  margin-top: 14px;
+  font-size: 0.88rem;
+}
+
 .prose ul {
   padding-left: 20px;
 }
@@ -1460,6 +1420,10 @@ html[lang="en"] .section-title {
     grid-template-columns: 1fr;
   }
 
+  .hero-copy {
+    max-width: 640px;
+  }
+
   .hero-visual {
     order: 2;
     max-width: 620px;
@@ -1467,12 +1431,9 @@ html[lang="en"] .section-title {
   }
 
   .grid-3,
+  .grid-4,
   .screens-grid,
   .steps {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .roadmap {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1546,10 +1507,9 @@ html[lang="en"] .section-title {
   }
 
   .grid-3,
-  .grid-2,
+  .grid-4,
   .screens-grid,
-  .steps,
-  .roadmap {
+  .steps {
     grid-template-columns: 1fr;
   }
 
@@ -1615,8 +1575,7 @@ html[lang="en"] .section-title {
     transition: none;
   }
 
-  .spark i,
-  .typing i {
+  .spark i {
     animation: none;
   }
 

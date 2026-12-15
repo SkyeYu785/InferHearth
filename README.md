@@ -223,14 +223,16 @@ See the [user guide](docs/user-guide.md) for a screen-by-screen walkthrough.
 ## Using the API
 
 When a deployment is running, InferHearth exposes an endpoint and the model alias shown
-on the deployment detail screen.
+on the deployment detail screen. The `model` value is the alias derived from the model
+file name (for example `inferhearth-qwen2-5-7b-instruct`); the deployment detail screen and
+`GET /v1/models` both show it.
 
 ### Chat
 
 ```powershell
 curl http://127.0.0.1:8080/v1/chat/completions `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferhearth-<deployment-id>","messages":[{"role":"user","content":"Hello!"}]}'
+  -d '{"model":"inferhearth-<model-slug>","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
 ### Embedding
@@ -238,7 +240,7 @@ curl http://127.0.0.1:8080/v1/chat/completions `
 ```powershell
 curl http://127.0.0.1:8080/v1/embeddings `
   -H "Content-Type: application/json" `
-  -d '{"model":"inferhearth-<deployment-id>","input":"Hello from InferHearth"}'
+  -d '{"model":"inferhearth-<model-slug>","input":"Hello from InferHearth"}'
 ```
 
 ### Rerank
@@ -364,8 +366,10 @@ The DMG is unsigned unless
 see [Runtime packaging](docs/runtime-packaging.md) for signing notes.
 
 The installers bundle the runtime and third-party license files. Model weights are
-**not** bundled. Build artifacts stay out of the repository; installers are distributed
-manually.
+**not** bundled. Build artifacts stay out of the repository: pushing a `v*` tag builds the
+Windows and macOS installers in CI and publishes them to GitHub Releases
+([`release.yml`](.github/workflows/release.yml)). The tag must match the version in
+`package.json`, `Cargo.toml` and `tauri.conf.json`.
 
 `THIRD_PARTY_LICENSES.md` contains the full license text of every bundled Rust crate and
 frontend production dependency, and is shown in Settings → Licenses. Regenerate it with
@@ -381,7 +385,7 @@ frontend production dependency, and is shown in Settings → Licenses. Regenerat
   clipboard only.
 - All filesystem/process operations go through Rust commands; the frontend has no shell
   or raw filesystem access.
-- Only processes carrying InferHearth's unique `--alias inferhearth-<id>` marker are
+- Only processes carrying InferHearth's unique `--alias inferhearth-<slug>` marker are
   considered for orphan cleanup.
 
 Report a vulnerability privately through GitHub Security Advisories — see

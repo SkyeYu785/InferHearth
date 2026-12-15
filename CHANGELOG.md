@@ -32,6 +32,8 @@ All notable changes to InferHearth are documented here. This project follows
 - Deployment detail and overview were simplified: duplicate facts, created/updated rows
   and no-op refresh controls were removed.
 - Third-party license notices are generated from the lockfiles.
+- Pushing a `v*` tag now builds the Windows and macOS installers in CI and publishes them
+  to GitHub Releases; the tag is checked against the package version.
 
 ### Fixed
 

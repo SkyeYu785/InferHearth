@@ -75,7 +75,9 @@ Keep the summary imperative and under ~72 characters; put the reasoning in the b
 - Update the affected documentation in the same pull request. `docs/` is part of the
   product, not an afterthought.
 - Update [CHANGELOG.md](CHANGELOG.md) for user-visible changes.
-- Do not bump the version; releases are cut by the maintainer.
+- Do not bump the version; releases are cut by the maintainer. Pushing a `v*` tag builds
+  both installers and publishes them to GitHub Releases, after checking that the tag
+  matches the version in `package.json`, `Cargo.toml` and `tauri.conf.json`.
 
 ## Documentation and licensing
 

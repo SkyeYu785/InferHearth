@@ -107,7 +107,7 @@ API key and metrics stream. New deployments choose a free port automatically.
 
 PIDs are persisted in `deployments.last_pid`. On startup, WMI (Windows) or `sysinfo`
 (macOS) is queried for llama-server command lines. A process is killed only when its
-command line contains the unique `inferhearth-<deployment-id>` alias. PIDs are then
+command line contains the unique `--alias inferhearth-<slug>` marker. PIDs are then
 cleared.
 This avoids harming manually launched llama.cpp servers.
 

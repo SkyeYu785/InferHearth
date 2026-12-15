@@ -63,7 +63,7 @@ report.
 - The frontend has no shell or raw filesystem access; every system operation goes through
   a typed Tauri command.
 - Orphan cleanup only terminates processes whose command line carries the unique
-  `inferhearth-<deployment-id>` alias.
+  `--alias inferhearth-<slug>` marker.
 - The application makes no outbound network requests and collects no telemetry.
 
 ## Dependency updates

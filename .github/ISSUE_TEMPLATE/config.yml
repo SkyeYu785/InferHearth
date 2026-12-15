@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/SkyeYu785/InferHearth/tree/master/docs
+    url: https://github.com/SkyeYu785/InferHearth/tree/main/docs
     about: User guide, API reference, troubleshooting, architecture and development notes.
   - name: Security vulnerability
     url: https://github.com/SkyeYu785/InferHearth/security/advisories/new

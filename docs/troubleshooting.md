@@ -215,8 +215,8 @@ used). Quit from the tray menu or change the setting in Settings → Application
 
 If **Stop services when InferHearth closes** is disabled, a service can outlive the app.
 Launch InferHearth again: startup cleanup terminates only `llama-server` processes whose
-command line carries the matching `inferhearth-<id>` alias, so manually started servers are
-never touched.
+command line carries the matching `--alias inferhearth-<slug>` marker, so manually started
+servers are never touched.
 
 ### The tray icon is missing
 
