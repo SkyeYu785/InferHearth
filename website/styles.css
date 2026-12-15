@@ -568,6 +568,8 @@ a:focus-visible {
 }
 
 .app-main {
+  display: flex;
+  flex-direction: column;
   padding: 16px;
 }
 
@@ -715,25 +717,34 @@ a:focus-visible {
   animation-delay: 0.8s;
 }
 
-.api-badge {
-  position: absolute;
-  right: 0;
-  bottom: 24px;
+.app-api {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid rgba(245, 165, 36, 0.3);
-  border-radius: 12px;
-  background: #0f151d;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
-  color: var(--muted);
-  font-size: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
-.api-badge strong {
+.app-api-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--accent);
+  font-size: 9.5px;
   font-weight: 650;
+}
+
+.app-api-label .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.app-api-path {
+  margin-left: auto;
+  color: var(--subtle);
+  font-family: var(--mono);
+  font-size: 9px;
 }
 
 /* ============================================================
@@ -1525,11 +1536,6 @@ a:focus-visible {
   .check-row {
     grid-template-columns: 1fr;
     gap: 4px;
-  }
-
-  .api-badge {
-    right: 8px;
-    bottom: 12px;
   }
 
   .app-body {
