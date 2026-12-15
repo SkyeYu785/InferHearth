@@ -34,7 +34,7 @@ python -m http.server 4321 --directory website
 
 3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html` / `download.zh.html`（平台卡片版本、校验命令里的文件名）、`index.html` / `zh.html`（快速开始里的安装包文件名）以及根目录 `README.md` 的构建产物路径；安装包大小在下载页的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
 
-   如果默认分支不是 `master`，请同步修改页脚中的 `tree/master/...` 和 `blob/master/...` 链接。
+   官网链接默认指向 `main` 分支；如果默认分支变化，请同步修改页脚中的 `tree/main/...` 和 `blob/main/...` 链接。
 
 4. **OG 分享图**：当前使用 `assets/og.png`（1200×630 PNG），已同步配置 `og:image:type`、`og:image:width`、`og:image:height` 和 `alt`。更换图片时请保持 1200×630 尺寸，并同步检查各页面的 `og:image` / `twitter:image`。
 
@@ -47,7 +47,7 @@ python -m http.server 4321 --directory website
 首次使用需要在 GitHub 仓库中设置：
 
 1. **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
-2. 推送到 `master` 或 `main`，或手动运行 **Deploy website** workflow。
+2. 推送到 `main`，或手动运行 **Deploy website** workflow。
 3. 部署完成后，站点地址会显示在 Actions 的 `github-pages` 环境里。
 
 ## 目录结构
