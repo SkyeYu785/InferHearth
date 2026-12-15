@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>下载 — InferHearth 炉边</title>
+    <meta
+      name="description"
+      content="下载 InferHearth（炉边）：支持 Windows 10/11 x64 与 Apple Silicon macOS（macOS 11+），免费开源，内置 CPU、CUDA、Vulkan 和 Metal 的 llama.cpp 运行时。"
+    />
+    <meta name="theme-color" content="#070b10" />
+    <link rel="canonical" href="https://inferhearth.com/download.zh.html" />
+    <link rel="alternate" hreflang="en" href="https://inferhearth.com/download.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://inferhearth.com/download.zh.html" />
+    <link rel="alternate" hreflang="x-default" href="https://inferhearth.com/download.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <script>
+      document.documentElement.classList.add("js");
+      window.addEventListener("load", function () {
+        if (!window.__inferhearthReady) {
+          document.documentElement.classList.remove("js");
+        }
+      });
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InferHearth" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://inferhearth.com/download.zh.html" />
+    <meta property="og:title" content="下载 InferHearth 炉边" />
+    <meta
+      property="og:description"
+      content="在 Windows 和 Apple Silicon macOS 上运行本地大模型。免费、开源、无需云端。"
+    />
+    <meta property="og:image" content="https://inferhearth.com/assets/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InferHearth 炉边 — 本地 AI，就在炉边。" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="下载 InferHearth 炉边" />
+    <meta
+      name="twitter:description"
+      content="在 Windows 和 Apple Silicon macOS 上运行本地大模型。免费、开源、无需云端。"
+    />
+    <meta name="twitter:image" content="https://inferhearth.com/assets/og.png" />
+    <meta name="twitter:image:alt" content="InferHearth 炉边 — 本地 AI，就在炉边。" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+    </svg>
+
+    <header class="site-header" id="site-header">
+      <nav class="nav container" aria-label="主导航">
+        <a class="brand" href="zh.html" aria-label="InferHearth 炉边首页">
+          <img src="assets/logo.svg" alt="" />
+          <span>InferHearth</span>
+        </a>
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="打开菜单"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <svg class="icon"><use href="#i-menu" /></svg>
+        </button>
+        <div class="nav-links" id="nav-links">
+          <a href="zh.html#why">为什么本地</a>
+          <a href="zh.html#features">功能</a>
+          <a href="zh.html#start">快速开始</a>
+          <a href="download.zh.html" aria-current="page">下载</a>
+          <a href="download.html" hreflang="en">EN</a>
+          <a class="nav-cta" data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub ↗</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="download-hero container">
+        <div class="eyebrow cta-eyebrow">
+          <span class="dot"></span> 下载
+        </div>
+        <h1>下载 InferHearth</h1>
+        <p>
+          支持 Windows 10/11 x64 与 Apple Silicon macOS（macOS 11+），免费开源。Windows
+          安装包内置 CPU、CUDA 13.5 和 Vulkan 三套 llama.cpp 运行时，macOS DMG 内置
+          Metal 运行时，模型由你准备。
+        </p>
+        <div class="os-note" id="os-note">
+          Windows 和 macOS 版本均已发布。Linux 已在路线图中，可关注 GitHub Releases 获取通知。
+        </div>
+
+        <div class="platform-grid">
+          <article class="platform-card featured">
+            <div class="platform-head">
+              <h2>Windows</h2>
+              <span class="platform-badge">已发布</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>版本</strong> 1.1.0</span>
+              <span><strong>安装包</strong> NSIS · 当前用户</span>
+              <span><strong>大小</strong> ~595 MiB</span>
+              <span><strong>架构</strong> x64</span>
+              <span><strong>系统要求</strong> Windows 10/11 · WebView2</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+                <svg class="icon"><use href="#i-download" /></svg>
+                下载 Windows 版
+              </a>
+              <a class="btn btn-ghost btn-small" data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">
+                全部版本
+              </a>
+            </div>
+          </article>
+
+          <article class="platform-card">
+            <div class="platform-head">
+              <h2>macOS</h2>
+              <span class="platform-badge">已发布</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>版本</strong> 1.1.0</span>
+              <span><strong>目标系统</strong> macOS 11+ · Apple Silicon</span>
+              <span><strong>运行时</strong> Metal + CPU</span>
+              <span><strong>大小</strong> ~17 MiB</span>
+              <span><strong>架构</strong> arm64</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+                <svg class="icon"><use href="#i-download" /></svg>
+                下载 macOS 版
+              </a>
+              <a class="btn btn-ghost btn-small" data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">
+                全部版本
+              </a>
+            </div>
+          </article>
+
+          <article class="platform-card">
+            <div class="platform-head">
+              <h2>Linux</h2>
+              <span class="platform-badge soon">即将推出</span>
+            </div>
+            <div class="platform-meta">
+              <span><strong>目标架构</strong> x64</span>
+              <span><strong>运行时</strong> CPU / CUDA</span>
+              <span><strong>状态</strong> 计划中</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-ghost btn-small" data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">查看路线图</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="notice reveal">
+          <strong>关于签名：</strong>社区构建的安装包可能尚未代码签名，Windows SmartScreen
+          可能弹出警告；macOS DMG 为临时签名（ad-hoc）且未公证，首次打开请右键选择「打开」。运行前请对照
+          GitHub Release 页面核对 SHA-256。签名构建已在路线图中。
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 校验</div>
+          <h2 class="section-title">核对下载的文件。</h2>
+          <p class="section-lede">
+            每个版本都会在 GitHub Release 页面公布 SHA-256 校验值，安装前请与本地文件比对。
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>版本</strong>
+            <span>1.1.0 · Windows x64 NSIS 安装包 · macOS arm64 DMG</span>
+          </div>
+          <div class="check-row">
+            <strong>校验值</strong>
+            <span class="checksum">见 GitHub Release 页面。</span>
+          </div>
+          <div class="check-row">
+            <strong>PowerShell</strong>
+            <div class="code-block">
+              <span class="prompt">›</span> Get-FileHash .\InferHearth_1.1.0_x64-setup.exe -Algorithm SHA256
+            </div>
+          </div>
+          <div class="check-row">
+            <strong>macOS</strong>
+            <div class="code-block">
+              <span class="prompt">›</span> shasum -a 256 InferHearth_1.1.0_aarch64.dmg
+            </div>
+          </div>
+          <div class="check-row">
+            <strong>比对</strong>
+            <span>与 Release 页面列出的 SHA-256 一致再安装；不一致请不要运行。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 系统要求</div>
+          <h2 class="section-title">需要准备什么？</h2>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>操作系统</strong>
+            <span>Windows 10/11 x64，或 Apple Silicon Mac（macOS 11+）；不支持 Intel Mac。</span>
+          </div>
+          <div class="check-row">
+            <strong>WebView2</strong>
+            <span>当前 Windows 10/11 已自带；如缺失，安装器会自动引导安装。</span>
+          </div>
+          <div class="check-row">
+            <strong>内存</strong>
+            <span>运行 7B Q4 模型建议 16 GB；更大模型需要更多内存或显存。</span>
+          </div>
+          <div class="check-row">
+            <strong>显卡</strong>
+            <span>可选。NVIDIA 显卡使用内置 CUDA 13.5（驱动 R580+），AMD 和 Intel 显卡使用 Vulkan，不支持的设备回退到 CPU。详见下方<a class="text-link" href="#gpu-support">显卡支持</a>。</span>
+          </div>
+          <div class="check-row">
+            <strong>磁盘</strong>
+            <span>应用和运行时约占 600 MiB，另计 GGUF 模型大小。</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="gpu-support" class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 显卡支持</div>
+          <h2 class="section-title">哪些显卡可以加速推理？</h2>
+          <p class="section-lede">
+            安装包内置 CUDA 13.5 和跨厂商的 Vulkan 运行时。CUDA 13.x 最低需要 R580
+            驱动，只有依赖 PTX JIT 的架构才需要 R620；AMD 和 Intel 显卡使用 Vulkan，不支持
+            Vulkan 1.2+ 的设备回退到 CPU。Apple Silicon 使用 Metal 和统一内存。
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="check-row">
+            <strong>RTX 50 / 40 / 30</strong>
+            <span><strong>原生 CUDA。</strong>GeForce RTX 50（Blackwell）、RTX 40（Ada）和 RTX 30（Ampere）在 R580 及以上驱动可正常使用。</span>
+          </div>
+          <div class="check-row">
+            <strong>RTX 20 / GTX 16</strong>
+            <span>Turing 架构没有内置原生内核。R580–R615 驱动建议使用 CPU 运行时；升级到 R620+ 后可使用 PTX 回退。</span>
+          </div>
+          <div class="check-row">
+            <strong>GTX 10 / GTX 900</strong>
+            <span>Pascal 和 Maxwell 架构不受 CUDA 13 支持，请使用 CPU 运行时。</span>
+          </div>
+          <div class="check-row">
+            <strong>A100 / H100</strong>
+            <span>需要 R620+ 驱动通过 PTX 运行；旧驱动建议使用 CPU 运行时。</span>
+          </div>
+          <div class="check-row">
+            <strong>AMD 显卡</strong>
+            <span>Radeon RX、Radeon Pro 和 Ryzen APU 显卡会被识别，并使用内置 Vulkan 运行时；未内置 ROCm。</span>
+          </div>
+          <div class="check-row">
+            <strong>Intel 显卡</strong>
+            <span>UHD / Iris Xe 集成显卡和 Arc A/B 独立显卡会被识别，并使用内置 Vulkan 运行时；未内置 SYCL。</span>
+          </div>
+          <div class="check-row">
+            <strong>笔记本 / Mini PC</strong>
+            <span>带 NVIDIA Optimus 的笔记本会使用独立 NVIDIA 显卡，并遵循上面的表格。只有集成显卡的笔记本和 Mini PC 在驱动支持 Vulkan 1.2+ 时使用 Vulkan，否则使用 CPU 运行时；共享内存和散热会限制持续速度。</span>
+          </div>
+          <div class="check-row">
+            <strong>Apple Silicon</strong>
+            <span>macOS 11+ 使用内置 Metal 运行时和统一内存。</span>
+          </div>
+          <p class="section-note">
+            InferHearth 会列出机器上的所有显卡，尽量标明是集成还是独立，并识别笔记本、台式机或 Mini PC。启动时它会检查 NVIDIA 驱动、Vulkan 设备和计算能力；选中的后端不可用时会说明原因，同时始终保留 CPU 运行时兜底。macOS 上还会显示 Apple GPU、Metal 版本和统一内存。完整的兼容性矩阵见仓库里的
+            <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
+          </p>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 从源码构建</div>
+          <h2 class="section-title">想自己编译？</h2>
+          <p class="section-lede">
+            需要 Node.js 20+、pnpm 10+、Rust 1.80+，以及安装了「使用 C++ 的桌面开发」工作负载的 Visual Studio Build Tools。
+          </p>
+        </div>
+        <div class="prose reveal">
+          <div class="code-block multiline"><span class="prompt">›</span> git clone https://github.com/SkyeYu785/InferHearth.git
+<span class="prompt">›</span> cd InferHearth
+<span class="prompt">›</span> pnpm install
+<span class="prompt">›</span> pnpm runtime:fetch
+<span class="prompt">›</span> pnpm tauri build</div>
+          <p class="section-note">
+            安装包会输出到
+            <code>src-tauri\target\release\bundle\nsis\InferHearth_1.1.0_x64-setup.exe</code>，不包含模型文件。
+          </p>
+        </div>
+      </section>
+
+      <section class="section container">
+        <div class="section-head reveal">
+          <div class="eyebrow"><span class="dot"></span> 常见问题</div>
+          <h2 class="section-title">安装前先看这里。</h2>
+        </div>
+        <div class="faq">
+          <details class="faq-item reveal">
+            <summary>安装包里包含模型吗？</summary>
+            <p>
+              不包含。请另外下载 GGUF 模型，放到 <code>%LOCALAPPDATA%\InferHearth\models</code>（Windows）或
+              <code>~/Library/Application Support/InferHearth/models</code>（macOS），再在「模型管理」页扫描模型库。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>没有独立显卡的笔记本能跑吗？</summary>
+            <p>
+              可以。内置 CPU 运行时适用于任何 Windows x64 机器，包括核显笔记本、Mini PC 和台式机，但速度会慢一些，建议使用小尺寸量化模型。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>AMD 或 Intel 显卡能用吗？</summary>
+            <p>
+              可以。Windows 版内置跨厂商的 Vulkan 运行时，支持 AMD Radeon / Ryzen 和 Intel UHD / Iris / Arc（含核显）。没有可用 Vulkan 1.2+ 设备，或 NVIDIA 驱动不受支持时，会自动回退到 CPU；Apple Silicon 使用 Metal 和集成 GPU。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>会和 Ollama 或 LM Studio 冲突吗？</summary>
+            <p>
+              不会。InferHearth 管理自己的 <code>llama-server</code> 进程并使用独立端口，只会清理带有自身推理服务别名的进程，不影响你手动启动的服务。
+            </p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>如何卸载？</summary>
+            <p>
+              Windows 在「设置 → 应用 → InferHearth → 卸载」中移除；macOS 把 <code>InferHearth.app</code>
+              移到废纸篓。模型和配置保存在 <code>%LOCALAPPDATA%</code>（Windows）或
+              <code>~/Library/Application Support/InferHearth</code>（macOS），不会自动删除，需要彻底清理时手动删除该目录。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="zh.html">
+              <img src="assets/logo.svg" alt="" />
+              <span>InferHearth</span>
+            </a>
+            <p>
+              炉边 · 本地 AI，就在炉边。开源、本地优先的大模型部署与推理管理台。
+            </p>
+          </div>
+          <div class="footer-col">
+            <h3>产品</h3>
+            <a href="zh.html#features">功能</a>
+            <a href="download.zh.html">下载</a>
+            <a data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">路线图</a>
+            <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">版本发布</a>
+          </div>
+          <div class="footer-col">
+            <h3>资源</h3>
+            <a data-repo-path="tree/master/docs" href="https://github.com/SkyeYu785/InferHearth/tree/master/docs">文档</a>
+            <a data-repo-path="blob/master/README.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md">README</a>
+            <a data-repo-path="blob/master/LICENSE" href="https://github.com/SkyeYu785/InferHearth/blob/master/LICENSE">许可证</a>
+            <a data-repo-path="blob/master/THIRD_PARTY_LICENSES.md" href="https://github.com/SkyeYu785/InferHearth/blob/master/THIRD_PARTY_LICENSES.md">第三方许可</a>
+          </div>
+          <div class="footer-col">
+            <h3>社区</h3>
+            <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
+            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">问题反馈</a>
+            <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">讨论</a>
+            <a href="download.html" hreflang="en">English</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
+          <span>基于 Tauri 2 + llama.cpp · <a href="download.zh.html">Windows x64 · macOS Apple Silicon</a></span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>

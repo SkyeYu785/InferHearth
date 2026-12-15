@@ -24,7 +24,7 @@ python -m http.server 4321 --directory website
    const REPO = "https://github.com/SkyeYu785/InferHearth";
    ```
 
-   `index.html` / `download.html` 里也有用于 SEO / 分享的硬编码地址，建议一并替换。
+   各页面里也有用于 SEO / 分享的 `canonical`、`hreflang`、`og:url` 和 `og:image` 地址，建议一并替换。
 
 2. **下载链接**：所有 `data-download` 链接会自动指向 `${REPO}/releases/latest`。请确保 GitHub Releases 里已经有 Windows 安装包，且文件名类似：
 
@@ -32,11 +32,11 @@ python -m http.server 4321 --directory website
    InferHearth_1.1.0_x64-setup.exe
    ```
 
-3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html`（平台卡片版本、校验命令里的文件名）、`index.html` / `zh.html`（快速开始里的安装包文件名）以及根目录 `README.md` 的构建产物路径；安装包大小在 `download.html` 的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
+3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html` / `download.zh.html`（平台卡片版本、校验命令里的文件名）、`index.html` / `zh.html`（快速开始里的安装包文件名）以及根目录 `README.md` 的构建产物路径；安装包大小在下载页的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
 
    如果默认分支不是 `master`，请同步修改页脚中的 `tree/master/...` 和 `blob/master/...` 链接。
 
-4. **OG 分享图**：当前使用 `assets/og.svg`。部分社交平台更偏好 PNG，建议用 1200×630 的 PNG 替换，并同步修改 `<meta property="og:image">`。
+4. **OG 分享图**：当前使用 `assets/og.png`（1200×630 PNG），已同步配置 `og:image:type`、`og:image:width`、`og:image:height` 和 `alt`。更换图片时请保持 1200×630 尺寸，并同步检查各页面的 `og:image` / `twitter:image`。
 
 5. **域名**：如果使用 `inferhearth.com`，在 GitHub Pages 设置里绑定自定义域名，并在仓库根目录或 `website/` 下添加 `CNAME` 文件（内容为域名）。
 
@@ -57,29 +57,30 @@ website/
   index.html          英文首页
   zh.html             中文首页
   download.html       下载页（英文）
+  download.zh.html    下载页（中文）
   styles.css          全站样式
   main.js             导航、OS 检测、下载链接、滚动动画
   robots.txt          搜索引擎抓取规则
   sitemap.xml         站点地图
   assets/
     logo.svg          品牌 Logo / favicon
-    og.svg            社交分享图
+    og.png            社交分享图（1200×630）
     screenshots/      应用真实截图（首页预览使用）
   README.md
 ```
 
-中文首页为 `zh.html`，英文首页导航中有“中文”入口，中文页有“EN”返回入口。
+首页和下载页都提供中英文版本，导航中可互相切换。
 
 ## 设计说明
 
 - 深色底 + 暖琥珀色，呼应“炉边”的品牌意象。
-- 首页包含 Hero、Why local、Features、界面预览、Quick start、Roadmap、FAQ、CTA。
-- 下载页包含平台卡片、系统要求、校验说明和源码构建说明。
-- 「界面预览」使用 `assets/screenshots/` 下的真实应用截图，点击可查看原图。
+- 首页包含 Hero、Why local、Features、界面预览、Quick start、GPU 支持、FAQ、CTA。
+- 下载页包含平台卡片、校验说明、系统要求、GPU 支持、源码构建说明和安装 FAQ。
+- 「界面预览」使用 `assets/screenshots/` 下的真实应用截图，按 2 列网格展示，点击可查看原图。
+- 首页 GPU 支持为精简摘要，完整兼容性矩阵维护在 `docs/gpu-compatibility.md` 和下载页。
 - 移动端适配、键盘焦点、`prefers-reduced-motion` 均已处理。
 
 ## 后续可加
 
-- 中文下载页（目前中文首页的下载按钮直达 GitHub Releases，导航里的下载页仍是英文）。
 - 版本更新日志页（从 GitHub Releases API 自动生成）。
 - 隐私友好的访问统计（Plausible / Umami）。

@@ -9,8 +9,10 @@
       content="Download InferHearth for Windows 10/11 x64 and Apple Silicon macOS. Free and open source, with bundled CPU, CUDA, Vulkan and Metal llama.cpp runtimes."
     />
     <meta name="theme-color" content="#070b10" />
-    <link rel="alternate" hreflang="en" href="download.html" />
-    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+    <link rel="canonical" href="https://inferhearth.com/download.html" />
+    <link rel="alternate" hreflang="en" href="https://inferhearth.com/download.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://inferhearth.com/download.zh.html" />
+    <link rel="alternate" hreflang="x-default" href="https://inferhearth.com/download.html" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
     <script>
       document.documentElement.classList.add("js");
@@ -22,12 +24,28 @@
     </script>
     <link rel="stylesheet" href="styles.css" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InferHearth" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:url" content="https://inferhearth.com/download.html" />
     <meta property="og:title" content="Download InferHearth" />
     <meta
       property="og:description"
       content="Run local LLMs on Windows and Apple Silicon macOS. Free, open source, no cloud."
     />
-    <meta property="og:image" content="assets/og.svg" />
+    <meta property="og:image" content="https://inferhearth.com/assets/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InferHearth — Local AI, by your hearth." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Download InferHearth" />
+    <meta
+      name="twitter:description"
+      content="Run local LLMs on Windows and Apple Silicon macOS. Free and open source."
+    />
+    <meta name="twitter:image" content="https://inferhearth.com/assets/og.png" />
+    <meta name="twitter:image:alt" content="InferHearth — Local AI, by your hearth." />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -43,25 +61,6 @@
       </symbol>
       <symbol id="i-close" viewBox="0 0 24 24">
         <path d="M18 6 6 18M6 6l12 12" />
-      </symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24">
-        <path d="M5 12h14" />
-        <path d="m13 6 6 6-6 6" />
-      </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24">
-        <path d="m5 12 4 4L19 6" />
-      </symbol>
-      <symbol id="i-terminal" viewBox="0 0 24 24">
-        <path d="m4 17 6-6-6-6" />
-        <path d="M12 19h8" />
-      </symbol>
-      <symbol id="i-cpu" viewBox="0 0 24 24">
-        <rect x="7" y="7" width="10" height="10" rx="2" />
-        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
-      </symbol>
-      <symbol id="i-shield" viewBox="0 0 24 24">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-        <path d="m9 12 2 2 4-4" />
       </symbol>
     </svg>
 
@@ -85,8 +84,8 @@
           <a href="index.html#why">Why local</a>
           <a href="index.html#features">Features</a>
           <a href="index.html#start">Quick start</a>
-          <a href="download.html">Download</a>
-          <a href="zh.html" hreflang="zh-CN">中文</a>
+          <a href="download.html" aria-current="page">Download</a>
+          <a href="download.zh.html" hreflang="zh-CN">中文</a>
           <a class="nav-cta" data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub ↗</a>
         </div>
       </nav>
@@ -94,14 +93,14 @@
 
     <main id="main">
       <section class="download-hero container">
-        <div class="eyebrow" style="justify-content: center">
+        <div class="eyebrow cta-eyebrow">
           <span class="dot"></span> Download
         </div>
         <h1>Download InferHearth</h1>
         <p>
           Windows 10/11 x64 and macOS 11+ on Apple Silicon. Free and open source. The
           Windows installer bundles the CPU, CUDA 13.5 and Vulkan llama.cpp runtimes; the
-          macOS DMG bundles the arm64 Metal runtime. You bring the model.
+          macOS DMG bundles the Metal runtime. You bring the model.
         </p>
         <div class="os-note" id="os-note">
           Windows and macOS builds are available now. Linux is on the roadmap — follow the
@@ -139,7 +138,7 @@
             </div>
             <div class="platform-meta">
               <span><strong>Version</strong> 1.1.0</span>
-              <span><strong>Target</strong> macOS 11+ · Apple silicon</span>
+              <span><strong>Target</strong> macOS 11+ · Apple Silicon</span>
               <span><strong>Runtime</strong> Metal + CPU</span>
               <span><strong>Size</strong> ~17 MiB</span>
               <span><strong>Architecture</strong> arm64</span>
@@ -166,7 +165,7 @@
               <span><strong>Status</strong> Planned</span>
             </div>
             <div class="download-actions">
-              <a class="btn btn-ghost btn-small" href="index.html#roadmap">Follow roadmap</a>
+              <a class="btn btn-ghost btn-small" data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">Follow roadmap</a>
             </div>
           </article>
         </div>
@@ -202,13 +201,13 @@
           </div>
           <div class="check-row">
             <strong>PowerShell</strong>
-            <div class="code-block" style="margin-top: 0">
+            <div class="code-block">
               <span class="prompt">›</span> Get-FileHash .\InferHearth_1.1.0_x64-setup.exe -Algorithm SHA256
             </div>
           </div>
           <div class="check-row">
             <strong>macOS</strong>
-            <div class="code-block" style="margin-top: 0">
+            <div class="code-block">
               <span class="prompt">›</span> shasum -a 256 InferHearth_1.1.0_aarch64.dmg
             </div>
           </div>
@@ -239,7 +238,7 @@
           </div>
           <div class="check-row">
             <strong>GPU</strong>
-            <span>Optional. The bundled CUDA 13.5 runtime requires NVIDIA driver R580 or newer and supports GeForce RTX 30/40/50 natively. AMD and Intel GPUs use the bundled Vulkan runtime; machines without a usable Vulkan 1.2+ device fall back to the CPU runtime.</span>
+            <span>Optional. NVIDIA GPUs use the bundled CUDA 13.5 runtime (driver R580+); AMD and Intel GPUs use Vulkan; unsupported devices fall back to the CPU runtime. See <a class="text-link" href="#gpu-support">GPU support</a> below.</span>
           </div>
           <div class="check-row">
             <strong>Disk</strong>
@@ -288,7 +287,11 @@
             <strong>Laptops / mini PCs</strong>
             <span>Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the rows above. Integrated-only laptops and mini PCs use Vulkan when the driver exposes a Vulkan 1.2+ device, otherwise the CPU runtime; shared memory and thermals limit sustained speed.</span>
           </div>
-          <p style="margin-top: 14px">
+          <div class="check-row">
+            <strong>Apple Silicon</strong>
+            <span>Metal runtime with unified memory on macOS 11+.</span>
+          </div>
+          <p class="section-note">
             InferHearth lists every detected GPU, labels integrated vs. discrete where
             possible, identifies laptop / desktop / mini PC, and checks the NVIDIA driver,
             Vulkan device and compute capability at startup. When the selected backend is
@@ -310,11 +313,11 @@
         </div>
         <div class="prose reveal">
           <div class="code-block multiline"><span class="prompt">›</span> git clone https://github.com/SkyeYu785/InferHearth.git
-<span class="prompt">›</span> cd inferhearth
+<span class="prompt">›</span> cd InferHearth
 <span class="prompt">›</span> pnpm install
 <span class="prompt">›</span> pnpm runtime:fetch
 <span class="prompt">›</span> pnpm tauri build</div>
-          <p style="margin-top: 14px">
+          <p class="section-note">
             The installer is written to
             <code>src-tauri\target\release\bundle\nsis\InferHearth_1.1.0_x64-setup.exe</code>.
             Model weights are not bundled.
@@ -331,10 +334,10 @@
           <details class="faq-item reveal">
             <summary>Does the installer include models?</summary>
             <p>
-              No. Model weights are not bundled. Download a GGUF model separately, then place
-              it in <code>%LOCALAPPDATA%\InferHearth\models</code> (Windows) or
-              <code>~/Library/Application Support/InferHearth/models</code> (macOS), or
-              import it from the Models screen.
+              No. Model weights are not bundled. Download a GGUF model separately, place it
+              in <code>%LOCALAPPDATA%\InferHearth\models</code> (Windows) or
+              <code>~/Library/Application Support/InferHearth/models</code> (macOS), then
+              scan the library from the Models screen.
             </p>
           </details>
           <details class="faq-item reveal">
@@ -386,15 +389,16 @@
               <span>InferHearth</span>
             </a>
             <p>
-              Local AI, by your hearth. An open-source desktop app for deploying, serving
+              Local AI, by your hearth. An open-source desktop app for running, serving
               and monitoring local LLMs.
             </p>
+            <p class="footer-tagline">炉边 · 本地推理，就在炉边。</p>
           </div>
           <div class="footer-col">
             <h3>Product</h3>
             <a href="index.html#features">Features</a>
             <a href="download.html">Download</a>
-            <a href="index.html#roadmap">Roadmap</a>
+            <a data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">Roadmap</a>
             <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">Releases</a>
           </div>
           <div class="footer-col">
@@ -409,7 +413,6 @@
             <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
             <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Issues</a>
             <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">Discussions</a>
-            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Report an issue</a>
           </div>
         </div>
         <div class="footer-bottom">

@@ -9,8 +9,10 @@
       content="InferHearth is an open-source desktop app for running, serving and monitoring local LLMs on Windows and Apple Silicon macOS. No cloud, no token bills, no command line."
     />
     <meta name="theme-color" content="#070b10" />
-    <link rel="alternate" hreflang="en" href="index.html" />
-    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+    <link rel="canonical" href="https://inferhearth.com/" />
+    <link rel="alternate" hreflang="en" href="https://inferhearth.com/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://inferhearth.com/zh.html" />
+    <link rel="alternate" hreflang="x-default" href="https://inferhearth.com/" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
     <script>
       document.documentElement.classList.add("js");
@@ -22,19 +24,28 @@
     </script>
     <link rel="stylesheet" href="styles.css" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InferHearth" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:url" content="https://inferhearth.com/" />
     <meta property="og:title" content="InferHearth — Local AI, by your hearth" />
     <meta
       property="og:description"
       content="Run, serve and monitor local LLMs on your own machine. No cloud, no token bills, no command line."
     />
-    <meta property="og:image" content="assets/og.svg" />
+    <meta property="og:image" content="https://inferhearth.com/assets/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InferHearth — Local AI, by your hearth." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="InferHearth — Local AI, by your hearth" />
     <meta
       name="twitter:description"
       content="Run, serve and monitor local LLMs on your own machine."
     />
-    <meta name="twitter:image" content="assets/og.svg" />
+    <meta name="twitter:image" content="https://inferhearth.com/assets/og.png" />
+    <meta name="twitter:image:alt" content="InferHearth — Local AI, by your hearth." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -64,9 +75,6 @@
       </symbol>
       <symbol id="i-activity" viewBox="0 0 24 24">
         <path d="M3 12h4l3 8 4-16 3 8h4" />
-      </symbol>
-      <symbol id="i-chat" viewBox="0 0 24 24">
-        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
       </symbol>
       <symbol id="i-plug" viewBox="0 0 24 24">
         <path d="M12 22v-5M9 7V2M15 7V2" />
@@ -99,21 +107,6 @@
       <symbol id="i-arrow" viewBox="0 0 24 24">
         <path d="M5 12h14" />
         <path d="m13 6 6 6-6 6" />
-      </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24">
-        <path d="m5 12 4 4L19 6" />
-      </symbol>
-      <symbol id="i-terminal" viewBox="0 0 24 24">
-        <path d="m4 17 6-6-6-6" />
-        <path d="M12 19h8" />
-      </symbol>
-      <symbol id="i-box" viewBox="0 0 24 24">
-        <path d="m21 8-9-5-9 5v8l9 5 9-5V8Z" />
-        <path d="m3.3 7 8.7 5 8.7-5" />
-        <path d="M12 22V12" />
-      </symbol>
-      <symbol id="i-spark" viewBox="0 0 24 24">
-        <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
       </symbol>
       <symbol id="i-server" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="7" rx="2" />
@@ -157,7 +150,7 @@
     <main id="main">
       <section class="hero container">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="dot"></span> Open source · MIT · Windows x64 · Apple Silicon</div>
+          <div class="eyebrow"><span class="dot"></span> Open source · MIT License</div>
           <h1>Local AI,<br /><span class="gradient">by your hearth.</span></h1>
           <p class="lede">
             Run, serve and monitor local LLMs on your own machine. No cloud, no token
@@ -165,7 +158,7 @@
           </p>
           <p class="hero-cn">炉边 · 本地推理，就在炉边。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" data-download-page href="download.html">
+            <a class="btn btn-primary" href="download.html">
               <svg class="icon"><use href="#i-download" /></svg>
               Download InferHearth
             </a>
@@ -179,7 +172,7 @@
             </a>
           </div>
           <p class="hero-meta">
-            Free &amp; open source · Windows 10/11 x64 · macOS Apple Silicon · Linux coming
+            Windows 10/11 x64 · macOS 11+ Apple Silicon · Linux coming
           </p>
         </div>
 
@@ -271,26 +264,13 @@
         </div>
       </section>
 
-      <section class="trust container" aria-label="Technologies">
-        <span class="trust-label">Built with</span>
-        <div class="trust-items">
-          <span class="trust-item">llama.cpp</span>
-          <span class="trust-item">GGUF</span>
-          <span class="trust-item">Tauri 2</span>
-          <span class="trust-item">OpenAI-compatible API</span>
-          <span class="trust-item">CPU + CUDA + Vulkan + Metal</span>
-          <span class="trust-item">MIT License</span>
-        </div>
-      </section>
-
       <section id="why" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> Why local</div>
           <h2 class="section-title">Your machine. Your models. Your rules.</h2>
           <p class="section-lede">
-            Cloud AI is convenient until it isn't. InferHearth keeps the whole stack on
-            hardware you control — and makes it feel like a desktop app, not a server
-            project.
+            InferHearth keeps the whole stack on hardware you control — a desktop app, not
+            a server project.
           </p>
         </div>
         <div class="grid-3">
@@ -298,24 +278,24 @@
             <div class="card-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
             <h3>Private by default</h3>
             <p>
-              Prompts, documents and embeddings never leave your computer. Bind to
-              <code>127.0.0.1</code> and your data stays in the room.
+              Prompts, documents and embeddings stay on your machine. Services bind to
+              <code>127.0.0.1</code> by default.
             </p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-wallet" /></svg></div>
             <h3>No token bills</h3>
             <p>
-              Download a model once and run it as often as you like. Your GPU, your
-              electricity, your budget — no monthly API invoice.
+              Download a model once and run it as often as you like — no per-token API
+              invoice.
             </p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-cpu" /></svg></div>
             <h3>Full control</h3>
             <p>
-              Choose the model, runtime, port, context size and GPU layers. Inspect logs,
-              metrics and API keys from one place.
+              Choose the model, runtime, port, context size and GPU layers. Logs, metrics
+              and API keys live in one place.
             </p>
           </article>
         </div>
@@ -325,65 +305,41 @@
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> Features</div>
           <h2 class="section-title">Everything between a GGUF file and an API.</h2>
-          <p class="section-lede">
-            InferHearth handles the boring parts of local inference, so you can spend your
-            time on the model and the app around it.
-          </p>
+          <p class="section-lede">The boring parts of local inference, handled.</p>
         </div>
-        <div class="grid-3">
+        <div class="grid-4">
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-layers" /></svg></div>
             <h3>Model library</h3>
             <p>
-              Scan single-file and multi-shard GGUF models, parse metadata, and see
-              architecture, quantization and context at a glance.
+              Scan single-file and multi-shard GGUF models and inspect architecture,
+              quantization and context at a glance.
             </p>
-            <span class="card-tag">GGUF · shards · metadata</span>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-sliders" /></svg></div>
             <h3>Visual deployments</h3>
             <p>
-              Pick chat, embedding or rerank, set context and GPU layers, and start a
-              managed <code>llama-server</code> without writing a command line.
+              Configure chat, embedding or rerank and start a managed
+              <code>llama-server</code>. Run several side by side, each with its own port,
+              key and logs.
             </p>
-            <span class="card-tag">chat · embedding · rerank</span>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-activity" /></svg></div>
             <h3>Live monitoring</h3>
             <p>
-              CPU, RAM, GPU utilization and VRAM in a one-second loop, with health checks
-              and per-deployment logs.
+              CPU, RAM, GPU load and VRAM refresh every second, with health checks and
+              per-deployment logs.
             </p>
-            <span class="card-tag">health · metrics · logs</span>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon"><use href="#i-chat" /></svg></div>
-            <h3>Built-in chat</h3>
-            <p>
-              Stream responses, stop generation, and measure first-token latency and
-              tokens per second without leaving the app.
-            </p>
-            <span class="card-tag">streaming · stop · tok/s</span>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-plug" /></svg></div>
             <h3>OpenAI-compatible API</h3>
             <p>
-              Point your existing client at <code>http://127.0.0.1:8080/v1</code>. Chat,
-              embeddings and rerank endpoints are ready to use.
+              Point any client at <code>http://127.0.0.1:8080/v1</code>. Includes built-in
+              streaming chat with first-token and tok/s stats.
             </p>
-            <span class="card-tag">/v1/chat · /v1/embeddings · /rerank</span>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon"><use href="#i-box" /></svg></div>
-            <h3>Multiple services</h3>
-            <p>
-              Run chat, embedding and rerank services side by side, each with its own
-              port, API key, logs and process lifecycle.
-            </p>
-            <span class="card-tag">concurrent · isolated · managed</span>
           </article>
         </div>
       </section>
@@ -394,12 +350,12 @@
           <h2 class="section-title">Designed for people who run things locally.</h2>
           <p class="section-lede">
             No YAML, no shell scripts, no mystery ports. Just models, services and the
-            numbers that tell you they are healthy.
+            numbers that keep them healthy.
           </p>
         </div>
         <div class="screens-grid">
           <a
-            class="screen shot wide reveal"
+            class="screen shot reveal"
             href="assets/screenshots/01-overview.png"
             target="_blank"
             rel="noopener"
@@ -482,7 +438,7 @@
             <div class="eyebrow"><span class="dot"></span> Quick start</div>
             <h2 class="section-title">From download to first token in three steps.</h2>
             <p class="section-lede">
-              The installer bundles the llama.cpp runtimes. You bring a GGUF model; InferHearth
+              The installer bundles the llama.cpp runtimes. Bring a GGUF model; InferHearth
               handles the rest.
             </p>
           </div>
@@ -495,56 +451,23 @@
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>Download &amp; install</h3>
-            <p data-os="windows">Run the Windows installer. No Python, Docker or separate backend required.</p>
-            <p data-os="macos">Open the macOS DMG and drag it into Applications. No Python, Docker or separate backend required.</p>
+            <p data-os="windows">Run the installer. No Python, Docker or separate backend.</p>
+            <p data-os="macos">Open the DMG and drag InferHearth into Applications. No Python, Docker or separate backend.</p>
             <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.1.0_x64-setup.exe</div>
             <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.1.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>Add a GGUF model</h3>
-            <p>Drop a model into the library folder, or import it from the Models screen.</p>
+            <p>Drop a model into the library folder, then scan it from the Models screen.</p>
             <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
             <div class="code-block" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
             <h3>Start a service</h3>
-            <p>Choose chat, embedding or rerank, press Start, then use the built-in chat or API.</p>
+            <p>Pick chat, embedding or rerank, press Start, then chat or connect your client.</p>
             <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
-          </div>
-        </div>
-      </section>
-
-      <section id="roadmap" class="section container">
-        <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span> Roadmap</div>
-          <h2 class="section-title">Windows and macOS today. Linux next.</h2>
-          <p class="section-lede">
-            InferHearth is built on Tauri and Rust, so the same core travels to other
-            desktop platforms without a rewrite.
-          </p>
-        </div>
-        <div class="roadmap">
-          <div class="roadmap-item done reveal">
-            <div class="roadmap-status">Available now</div>
-            <h3>Windows x64</h3>
-            <p>Windows 10/11, CPU, CUDA 13.5 and Vulkan runtimes bundled.</p>
-          </div>
-          <div class="roadmap-item done reveal">
-            <div class="roadmap-status">Available now</div>
-            <h3>macOS</h3>
-            <p>macOS 11+ on Apple Silicon, with the Metal llama.cpp runtime.</p>
-          </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">Planned</div>
-            <h3>Linux</h3>
-            <p>Desktop and headless hosts.</p>
-          </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">Exploring</div>
-            <h3>More runtimes</h3>
-            <p>Beyond llama.cpp, without changing the workflow.</p>
           </div>
         </div>
       </section>
@@ -554,20 +477,18 @@
           <div class="eyebrow"><span class="dot"></span> GPU support</div>
           <h2 class="section-title">Which GPUs can accelerate inference?</h2>
           <p class="section-lede">
-            The installer bundles CUDA 13.5 and a cross-vendor Vulkan build. R580 is the
-            minimum driver for CUDA 13.x; R620 is only needed for architectures that rely
-            on PTX JIT. AMD and Intel GPUs use Vulkan; machines without a usable Vulkan
-            1.2+ device fall back to the CPU runtime.
+            Windows bundles CUDA 13.5 and Vulkan; Apple Silicon uses Metal. When a backend
+            is unavailable, InferHearth falls back to CPU.
           </p>
         </div>
         <div class="prose reveal">
           <div class="check-row">
             <strong>RTX 50 / 40 / 30</strong>
-            <span><strong>Native CUDA.</strong> GeForce RTX 50 (Blackwell), RTX 40 (Ada) and RTX 30 (Ampere) work with driver R580 or newer.</span>
+            <span><strong>Native CUDA.</strong> GeForce RTX 50, 40 and 30 work with driver R580 or newer.</span>
           </div>
           <div class="check-row">
             <strong>RTX 20 / GTX 16</strong>
-            <span>Turing has no native kernels in the pinned build. Use driver R620+ for the PTX fallback, or choose the CPU runtime on R580–R615.</span>
+            <span>Turing has no native kernels. Use driver R620+ for PTX, or the CPU runtime on R580–R615.</span>
           </div>
           <div class="check-row">
             <strong>GTX 10 / GTX 900</strong>
@@ -575,27 +496,21 @@
           </div>
           <div class="check-row">
             <strong>A100 / H100</strong>
-            <span>Supported through PTX with driver R620+. On older drivers the CPU runtime is recommended.</span>
+            <span>PTX with driver R620+; use the CPU runtime on older drivers.</span>
           </div>
           <div class="check-row">
-            <strong>AMD GPUs</strong>
-            <span>Radeon RX, Radeon Pro and Ryzen APU graphics are detected and use the bundled Vulkan runtime. ROCm is not bundled.</span>
+            <strong>AMD / Intel</strong>
+            <span>Radeon, Ryzen APU and Intel UHD/Iris/Arc use bundled Vulkan 1.2+. ROCm and SYCL are not bundled.</span>
           </div>
           <div class="check-row">
-            <strong>Intel GPUs</strong>
-            <span>UHD/Iris Xe integrated graphics and Arc A/B discrete GPUs are detected and use the bundled Vulkan runtime. SYCL is not bundled.</span>
+            <strong>Apple Silicon</strong>
+            <span>Metal runtime with unified memory on macOS 11+.</span>
           </div>
-          <div class="check-row">
-            <strong>Laptops / mini PCs</strong>
-            <span>Laptops with NVIDIA Optimus use their discrete NVIDIA GPU and follow the rows above. Integrated-only laptops and mini PCs use Vulkan when the driver exposes a Vulkan 1.2+ device, otherwise the CPU runtime; shared memory and thermals limit sustained speed.</span>
-          </div>
-          <p style="margin-top: 14px">
-            InferHearth lists every detected GPU, labels integrated vs. discrete where
-            possible, identifies laptop / desktop / mini PC, and checks the NVIDIA driver,
-            Vulkan device and compute capability at startup. When the selected backend is
-            unavailable it shows the reason and keeps the CPU runtime available. See the
-            repository's
-            <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a> for the maintained matrix.
+          <p class="section-note">
+            InferHearth detects every GPU and checks drivers and Vulkan support at startup.
+            See the repository's
+            <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>
+            for the full matrix.
           </p>
         </div>
       </section>
@@ -609,65 +524,50 @@
           <details class="faq-item reveal">
             <summary>Is InferHearth really free?</summary>
             <p>
-              Yes. InferHearth is open source under the MIT License. You can use it, modify
-              it and redistribute it. Model weights have their own licenses — check each
-              model before you use it commercially.
+              Yes. InferHearth is open source under the MIT License — use, modify and
+              redistribute it freely. Model weights have their own licenses, so check each
+              model before commercial use.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Does it send my data anywhere?</summary>
             <p>
               No. Models run locally and the API binds to <code>127.0.0.1</code> by default.
-              If you choose <code>0.0.0.0</code>, InferHearth warns you before exposing the
-              service to your network.
+              If you switch to <code>0.0.0.0</code>, InferHearth warns you before exposing
+              the service to your network.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Which models can I run?</summary>
             <p>
-              Single-file and multi-shard GGUF models supported by llama.cpp: chat models,
-              embedding models and rerankers. InferHearth reads GGUF metadata to show
-              architecture, quantization and context size.
+              Single-file and multi-shard GGUF models supported by llama.cpp: chat, embedding
+              and rerank. InferHearth reads GGUF metadata to show architecture, quantization
+              and context size.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Do I need an NVIDIA GPU?</summary>
             <p>
-              No. The CPU runtime works on any Windows x64 machine, including laptops,
-              desktops and mini PCs with Intel or AMD graphics. The bundled CUDA 13.5
-              runtime requires NVIDIA driver R580 or newer and natively supports GeForce
-              RTX 50, RTX 40 and RTX 30. RTX 20 / GTX 16 need driver R620+ for the PTX
-              fallback; Pascal and Maxwell are CPU-only. AMD and Intel GPUs use the
-              bundled Vulkan runtime, and machines without a usable Vulkan 1.2+ device
-              fall back to the CPU runtime. On Apple Silicon, the bundled Metal runtime
-              uses the integrated GPU and unified memory.
-              <a href="#gpu-support">See the GPU support table</a>.
-            </p>
-          </details>
-          <details class="faq-item reveal">
-            <summary>Can I use an AMD or Intel GPU?</summary>
-            <p>
-              Yes. Windows bundles a cross-vendor Vulkan runtime for AMD Radeon/Ryzen and
-              Intel UHD/Iris/Arc adapters, including integrated graphics. ROCm and SYCL
-              are not bundled; machines without a usable Vulkan 1.2+ device fall back to
-              the CPU runtime. On Apple Silicon, the Metal runtime uses the integrated GPU.
+              No. The bundled CPU runtime works on any Windows x64 machine. NVIDIA GPUs use
+              CUDA, AMD and Intel GPUs use Vulkan, and Apple Silicon uses Metal. See the
+              <a class="text-link" href="#gpu-support">GPU support table</a> for driver
+              requirements.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Can I use my existing OpenAI client?</summary>
             <p>
               Yes. Point the base URL at <code>http://127.0.0.1:8080/v1</code> and use the
-              model alias shown on the deployment detail page. Chat, embeddings and rerank
+              model alias shown on the deployment page. Chat, embeddings and rerank
               endpoints are available.
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Why does Windows SmartScreen warn me?</summary>
             <p>
-              Community builds may be unsigned. Verify the SHA-256 published on the GitHub
-              release page, or build from source if you prefer. On macOS, an unsigned DMG
-              must be opened with right-click → Open the first time (or notarized builds
-              used). Signed builds are on the roadmap.
+              Community builds may be unsigned, so SmartScreen may warn you. Verify the
+              SHA-256 published on the GitHub release page, or build from source if you
+              prefer. On macOS, right-click → Open an unsigned DMG on first launch.
             </p>
           </details>
         </div>
@@ -675,16 +575,16 @@
 
       <section class="cta container">
         <div class="cta-panel reveal">
-          <div class="eyebrow" style="justify-content: center">
+          <div class="eyebrow cta-eyebrow">
             <span class="dot"></span> Ready when you are
           </div>
           <h2>Bring your models home.</h2>
           <p>
-            Download InferHearth for Windows or Apple Silicon macOS and run your first
-            local model in minutes. Free, open source, and yours to keep.
+            Download for Windows or Apple Silicon macOS and run your first local model in
+            minutes. Free, open source, and yours to keep.
           </p>
           <div class="cta-actions">
-            <a class="btn btn-primary" data-download-page href="download.html">
+            <a class="btn btn-primary" href="download.html">
               <svg class="icon"><use href="#i-download" /></svg>
               Download InferHearth
             </a>
@@ -710,16 +610,16 @@
               <span>InferHearth</span>
             </a>
             <p>
-              Local AI, by your hearth. An open-source desktop app for deploying, serving
+              Local AI, by your hearth. An open-source desktop app for running, serving
               and monitoring local LLMs.
             </p>
-            <p style="color: var(--subtle); font-size: 0.8rem">炉边 · 本地推理，就在炉边。</p>
+            <p class="footer-tagline">炉边 · 本地推理，就在炉边。</p>
           </div>
           <div class="footer-col">
             <h3>Product</h3>
             <a href="#features">Features</a>
             <a href="download.html">Download</a>
-            <a href="#roadmap">Roadmap</a>
+            <a data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">Roadmap</a>
             <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">Releases</a>
           </div>
           <div class="footer-col">
@@ -734,7 +634,6 @@
             <a data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub</a>
             <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Issues</a>
             <a data-repo-path="discussions" href="https://github.com/SkyeYu785/InferHearth/discussions">Discussions</a>
-            <a data-repo-path="issues" href="https://github.com/SkyeYu785/InferHearth/issues">Report an issue</a>
           </div>
         </div>
         <div class="footer-bottom">

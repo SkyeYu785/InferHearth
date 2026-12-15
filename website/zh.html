@@ -6,12 +6,14 @@
     <title>InferHearth 炉边 — 本地 AI，就在炉边</title>
     <meta
       name="description"
-      content="InferHearth（炉边）是一款开源、本地优先的大模型部署与推理管理台。在 Windows 或 Apple Silicon macOS 上运行、部署和监控本地 LLM，无需云端，没有 token 账单，也不用命令行。"
+      content="InferHearth（炉边）是一款开源、本地优先的桌面应用，在 Windows 或 Apple Silicon macOS 上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。"
     />
     <meta name="theme-color" content="#070b10" />
+    <link rel="canonical" href="https://inferhearth.com/zh.html" />
+    <link rel="alternate" hreflang="en" href="https://inferhearth.com/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://inferhearth.com/zh.html" />
+    <link rel="alternate" hreflang="x-default" href="https://inferhearth.com/" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-    <link rel="alternate" hreflang="en" href="index.html" />
-    <link rel="alternate" hreflang="zh-CN" href="zh.html" />
     <script>
       document.documentElement.classList.add("js");
       window.addEventListener("load", function () {
@@ -22,12 +24,42 @@
     </script>
     <link rel="stylesheet" href="styles.css" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InferHearth" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://inferhearth.com/zh.html" />
     <meta property="og:title" content="InferHearth 炉边 — 本地 AI，就在炉边" />
     <meta
       property="og:description"
-      content="在自己的机器上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。"
+      content="在自己的电脑上运行、部署和监控本地大模型。无需云端，没有 token 账单，也不用命令行。"
     />
-    <meta property="og:image" content="assets/og.svg" />
+    <meta property="og:image" content="https://inferhearth.com/assets/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InferHearth 炉边 — 本地 AI，就在炉边。" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="InferHearth 炉边 — 本地 AI，就在炉边" />
+    <meta
+      name="twitter:description"
+      content="在自己的电脑上运行、部署和监控本地大模型。"
+    />
+    <meta name="twitter:image" content="https://inferhearth.com/assets/og.png" />
+    <meta name="twitter:image:alt" content="InferHearth 炉边 — 本地 AI，就在炉边。" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "InferHearth 炉边",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10, Windows 11, macOS 11+ (Apple Silicon)",
+        "description": "开源桌面应用，使用 llama.cpp 部署、运行和监控本地 GGUF 模型。",
+        "inLanguage": "zh-CN",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "url": "https://inferhearth.com/zh.html"
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
@@ -44,9 +76,6 @@
       </symbol>
       <symbol id="i-activity" viewBox="0 0 24 24">
         <path d="M3 12h4l3 8 4-16 3 8h4" />
-      </symbol>
-      <symbol id="i-chat" viewBox="0 0 24 24">
-        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
       </symbol>
       <symbol id="i-plug" viewBox="0 0 24 24">
         <path d="M12 22v-5M9 7V2M15 7V2" />
@@ -80,11 +109,6 @@
         <path d="M5 12h14" />
         <path d="m13 6 6 6-6 6" />
       </symbol>
-      <symbol id="i-box" viewBox="0 0 24 24">
-        <path d="m21 8-9-5-9 5v8l9 5 9-5V8Z" />
-        <path d="m3.3 7 8.7 5 8.7-5" />
-        <path d="M12 22V12" />
-      </symbol>
       <symbol id="i-server" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="7" rx="2" />
         <rect x="3" y="14" width="18" height="7" rx="2" />
@@ -112,7 +136,7 @@
           <a href="#why">为什么本地</a>
           <a href="#features">功能</a>
           <a href="#start">快速开始</a>
-          <a href="download.html">下载</a>
+          <a href="download.zh.html">下载</a>
           <a href="index.html" hreflang="en">EN</a>
           <a class="nav-cta" data-repo href="https://github.com/SkyeYu785/InferHearth">GitHub ↗</a>
         </div>
@@ -122,14 +146,15 @@
     <main id="main">
       <section class="hero container">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="dot"></span> 开源 · MIT · Windows x64 · Apple Silicon</div>
+          <div class="eyebrow"><span class="dot"></span> 开源 · MIT 许可证</div>
           <h1>本地 AI，<br /><span class="gradient">就在炉边。</span></h1>
           <p class="lede">
-            在自己的机器上运行、部署和监控本地大模型。无需云端，没有 <span class="nowrap">token 账单</span>，也不用命令行。
+            在自己的电脑上运行、部署和监控本地大模型。无需云端，没有
+            <span class="nowrap">token 账单</span>，也不用命令行。
           </p>
           <p class="hero-cn">InferHearth · Local AI, by your hearth.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+            <a class="btn btn-primary" href="download.zh.html">
               <svg class="icon"><use href="#i-download" /></svg>
               下载 InferHearth
             </a>
@@ -138,7 +163,7 @@
               <svg class="icon"><use href="#i-arrow" /></svg>
             </a>
           </div>
-          <p class="hero-meta">免费开源 · Windows 10/11 x64 · macOS Apple Silicon · Linux 即将支持</p>
+          <p class="hero-meta">Windows 10/11 x64 · macOS 11+ Apple Silicon · Linux 即将支持</p>
         </div>
 
         <div class="hero-visual">
@@ -146,52 +171,78 @@
             <div class="app-titlebar">
               <div class="traffic"><i></i><i></i><i></i></div>
               <span class="app-titlebar-title">InferHearth 炉边</span>
-              <span class="app-titlebar-status">● 2 个服务运行中</span>
+              <span class="app-titlebar-status">● 2 个实例运行中</span>
             </div>
-            <div class="app-main" style="min-height: 330px; padding: 18px">
-              <div class="app-topline">
-                <span class="app-page-title">总览</span>
-                <span class="pill">2 个服务</span>
-              </div>
-              <div class="metric-grid">
-                <div class="metric">
-                  <div class="metric-label">CPU</div>
-                  <div class="metric-value">18%</div>
-                  <div class="bar"><i style="width: 18%"></i></div>
+            <div class="app-body">
+              <aside class="app-sidebar">
+                <div class="app-brand">
+                  <img src="assets/logo.svg" alt="" />
+                  InferHearth
                 </div>
-                <div class="metric">
-                  <div class="metric-label">内存</div>
-                  <div class="metric-value">6.4 GB</div>
-                  <div class="bar"><i style="width: 42%"></i></div>
+                <nav class="app-nav">
+                  <span class="app-nav-item active">
+                    <svg class="icon"><use href="#i-activity" /></svg>
+                    <span>总览</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-layers" /></svg>
+                    <span>模型管理</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-server" /></svg>
+                    <span>推理服务</span>
+                  </span>
+                  <span class="app-nav-item">
+                    <svg class="icon"><use href="#i-sliders" /></svg>
+                    <span>系统设置</span>
+                  </span>
+                </nav>
+              </aside>
+              <div class="app-main">
+                <div class="app-topline">
+                  <span class="app-page-title">总览</span>
+                  <span class="pill">2 个实例</span>
                 </div>
-                <div class="metric">
-                  <div class="metric-label">显存</div>
-                  <div class="metric-value">9.1 GB</div>
-                  <div class="bar"><i style="width: 57%"></i></div>
-                </div>
-              </div>
-              <div class="deploy-list">
-                <div class="deploy-card">
-                  <div class="deploy-head">
-                    <span class="deploy-name">Qwen 2.5 7B Instruct</span>
-                    <span class="status">运行中</span>
+                <div class="metric-grid">
+                  <div class="metric">
+                    <div class="metric-label">CPU</div>
+                    <div class="metric-value">18%</div>
+                    <div class="bar"><i style="width: 18%"></i></div>
                   </div>
-                  <div class="deploy-meta">chat · 127.0.0.1:8080 · CUDA</div>
-                  <div class="spark">
-                    <i style="height: 32%"></i><i style="height: 48%"></i><i style="height: 40%"></i>
-                    <i style="height: 62%"></i><i style="height: 54%"></i><i style="height: 76%"></i>
-                    <i style="height: 68%"></i><i style="height: 88%"></i><i style="height: 72%"></i>
-                    <i style="height: 94%"></i><i style="height: 80%"></i><i style="height: 86%"></i>
-                    <i style="height: 66%"></i><i style="height: 74%"></i><i style="height: 58%"></i>
-                    <i style="height: 70%"></i><i style="height: 84%"></i><i style="height: 78%"></i>
+                  <div class="metric">
+                    <div class="metric-label">内存</div>
+                    <div class="metric-value">6.4 GB</div>
+                    <div class="bar"><i style="width: 42%"></i></div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric-label">显存</div>
+                    <div class="metric-value">9.1 GB</div>
+                    <div class="bar"><i style="width: 57%"></i></div>
                   </div>
                 </div>
-                <div class="deploy-card">
-                  <div class="deploy-head">
-                    <span class="deploy-name">nomic-embed-text</span>
-                    <span class="status">运行中</span>
+                <div class="deploy-list">
+                  <div class="deploy-card">
+                    <div class="deploy-head">
+                      <span class="deploy-name">Qwen 2.5 7B Instruct</span>
+                      <span class="status">运行中</span>
+                    </div>
+                    <div class="deploy-meta">chat · 127.0.0.1:8080 · CUDA</div>
+                    <div class="spark">
+                      <i style="height: 32%"></i><i style="height: 48%"></i><i style="height: 40%"></i>
+                      <i style="height: 62%"></i><i style="height: 54%"></i><i style="height: 76%"></i>
+                      <i style="height: 68%"></i><i style="height: 88%"></i><i style="height: 72%"></i>
+                      <i style="height: 94%"></i><i style="height: 80%"></i><i style="height: 86%"></i>
+                      <i style="height: 66%"></i><i style="height: 74%"></i><i style="height: 58%"></i>
+                      <i style="height: 70%"></i><i style="height: 84%"></i><i style="height: 78%"></i>
+                    </div>
                   </div>
-                  <div class="deploy-meta">embedding · 127.0.0.1:8081 · CPU</div>
+                  <div class="deploy-card">
+                    <div class="deploy-head">
+                      <span class="deploy-name">nomic-embed-text</span>
+                      <span class="status">运行中</span>
+                    </div>
+                    <div class="deploy-meta">embedding · 127.0.0.1:8081 · CPU</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -203,25 +254,12 @@
         </div>
       </section>
 
-      <section class="trust container" aria-label="技术栈">
-        <span class="trust-label">构建于</span>
-        <div class="trust-items">
-          <span class="trust-item">llama.cpp</span>
-          <span class="trust-item">GGUF</span>
-          <span class="trust-item">Tauri 2</span>
-          <span class="trust-item">OpenAI 兼容 API</span>
-          <span class="trust-item">CPU + CUDA + Vulkan + Metal</span>
-          <span class="trust-item">MIT 许可证</span>
-        </div>
-      </section>
-
       <section id="why" class="section container">
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> 为什么本地</div>
-          <h2 class="section-title">你的机器，你的模型，你的规则。</h2>
+          <h2 class="section-title"><span class="nowrap">你的机器，</span><span class="nowrap">你的模型，</span><span class="nowrap">你的规则。</span></h2>
           <p class="section-lede">
-            云端 AI 用着确实省心，前提是一切顺利。InferHearth 把整条链路放回你能掌控的硬件上，
-            让它更像一个桌面应用，而不是一个需要照看的服务器项目。
+            InferHearth 把整条推理链路放回你自己的电脑——是桌面应用，不是需要照看的服务器项目。
           </p>
         </div>
         <div class="grid-3">
@@ -229,21 +267,20 @@
             <div class="card-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
             <h3>默认私密</h3>
             <p>
-              提示词、文档和向量都不会离开你的电脑。服务默认只在本机监听，数据不出门。
+              提示词、文档和向量都不会离开本机，服务默认只监听 <code>127.0.0.1</code>。
             </p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-wallet" /></svg></div>
             <h3>没有 token 账单</h3>
-            <p>
-              模型下载一次，想跑多少次就跑多少次。用的是你的显卡和电费，不是按 token 计费的 API。
-            </p>
+            <p>模型下载一次，想跑多少次就跑多少次，没有按 token 计费的 API 账单。</p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-cpu" /></svg></div>
             <h3>完全掌控</h3>
             <p>
-              模型、运行时、端口、上下文、GPU 层数都由你决定。日志、指标和 API Key 在一个界面里。
+              模型、运行时、端口、上下文和 GPU 层数都由你决定，日志、指标和 API Key
+              集中在一处。
             </p>
           </article>
         </div>
@@ -253,46 +290,32 @@
         <div class="section-head reveal">
           <div class="eyebrow"><span class="dot"></span> 功能</div>
           <h2 class="section-title">从 GGUF 文件到 API 之间的一切。</h2>
-          <p class="section-lede">
-            InferHearth 负责本地推理里那些琐碎的部分，让你把时间花在模型和上层应用上。
-          </p>
+          <p class="section-lede">本地推理里琐碎的部分，交给炉边。</p>
         </div>
-        <div class="grid-3">
+        <div class="grid-4">
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-layers" /></svg></div>
             <h3>模型库</h3>
-            <p>自动扫描单文件和多分片 GGUF 模型，解析元数据，直接看到架构、量化方式和上下文。</p>
-            <span class="card-tag">GGUF · 分片 · 元数据</span>
+            <p>自动扫描单文件和多分片 GGUF，解析元数据，架构、量化方式和上下文长度一目了然。</p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-sliders" /></svg></div>
-            <h3>可视化部署</h3>
-            <p>选择 chat、embedding 或 rerank，设置上下文和 GPU 层数，一键启动托管的 llama-server。</p>
-            <span class="card-tag">chat · embedding · rerank</span>
+            <h3>可视化推理服务</h3>
+            <p>
+              配置聊天、向量或重排模式，一键启动 <code>llama-server</code>；多个运行实例互不干扰，各有独立端口、密钥和日志。
+            </p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-activity" /></svg></div>
             <h3>实时监控</h3>
-            <p>一秒一次的 CPU、内存、GPU 利用率和显存监控，配合健康检查与每个服务的日志。</p>
-            <span class="card-tag">健康检查 · 指标 · 日志</span>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon"><use href="#i-chat" /></svg></div>
-            <h3>内置聊天</h3>
-            <p>流式输出、停止生成，并测量首 token 延迟和每秒 token 数，不用离开应用。</p>
-            <span class="card-tag">流式 · 停止 · tok/s</span>
+            <p>每秒刷新 CPU、内存、GPU 利用率和显存，附带健康检查和每个推理服务的日志。</p>
           </article>
           <article class="card reveal">
             <div class="card-icon"><svg class="icon"><use href="#i-plug" /></svg></div>
             <h3>OpenAI 兼容 API</h3>
-            <p>把现有客户端指向 <code>http://127.0.0.1:8080/v1</code>，聊天、向量和重排端点直接可用。</p>
-            <span class="card-tag">/v1/chat · /v1/embeddings · /rerank</span>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon"><use href="#i-box" /></svg></div>
-            <h3>多服务并发</h3>
-            <p>聊天、向量和重排服务可以同时运行，每个都有独立的端口、API Key、日志和进程。</p>
-            <span class="card-tag">并发 · 隔离 · 托管</span>
+            <p>
+              把现有客户端指向 <code>http://127.0.0.1:8080/v1</code> 即可接入；内置流式聊天，实时显示首 token 延迟和 tok/s。
+            </p>
           </article>
         </div>
       </section>
@@ -302,12 +325,12 @@
           <div class="eyebrow"><span class="dot"></span> 安静的控制台</div>
           <h2 class="section-title">为在本机跑模型的人设计。</h2>
           <p class="section-lede">
-            不用写 YAML，不用写脚本，也没有什么神秘端口。只有模型、服务，和一眼就能看出健康状况的数字。
+            不用写 YAML 或脚本，也没有神秘端口。模型、服务状态和关键指标都在一个界面里。
           </p>
         </div>
         <div class="screens-grid">
           <a
-            class="screen shot wide reveal"
+            class="screen shot reveal"
             href="assets/screenshots/01-overview.zh.png"
             target="_blank"
             rel="noopener"
@@ -321,7 +344,7 @@
               loading="lazy"
             />
             <span class="screen-caption"
-              ><span>总览</span><span>硬件 · 服务 · 模型库</span></span
+              ><span>总览</span><span>硬件 · 运行实例 · 模型库</span></span
             >
           </a>
 
@@ -353,13 +376,13 @@
           >
             <img
               src="assets/screenshots/03-deployments.zh.png"
-              alt="推理服务：对话、向量和重排服务的端口与状态"
+              alt="推理服务：聊天、向量和重排配置及运行状态"
               width="2524"
               height="1629"
               loading="lazy"
             />
             <span class="screen-caption"
-              ><span>推理服务</span><span>对话 · 向量 · 重排</span></span
+              ><span>推理服务</span><span>聊天 · 向量 · 重排</span></span
             >
           </a>
 
@@ -368,17 +391,17 @@
             href="assets/screenshots/06-deployment-chat.zh.png"
             target="_blank"
             rel="noopener"
-            aria-label="查看对话界面原图"
+            aria-label="查看聊天界面原图"
           >
             <img
               src="assets/screenshots/06-deployment-chat.zh.png"
-              alt="对话：流式本地回复，显示首 token 延迟和每秒 token 数"
+              alt="聊天：流式本地回复，显示首 token 延迟和每秒 token 数"
               width="2524"
               height="1629"
               loading="lazy"
             />
             <span class="screen-caption"
-              ><span>对话</span><span>流式 · tok/s · 首 token</span></span
+              ><span>聊天</span><span>流式 · tok/s · 首 token</span></span
             >
           </a>
         </div>
@@ -390,7 +413,7 @@
             <div class="eyebrow"><span class="dot"></span> 快速开始</div>
             <h2 class="section-title">三步，从下载到第一个 token。</h2>
             <p class="section-lede">
-              安装包已经内置 llama.cpp 运行时。你只需要准备一个 GGUF 模型，剩下的交给炉边。
+              安装包已经内置 llama.cpp 运行时，你只需要准备一个 GGUF 模型。
             </p>
           </div>
           <div class="os-switch" role="group" aria-label="选择操作系统" data-os-switch>
@@ -402,55 +425,23 @@
           <div class="step reveal">
             <div class="step-number">01</div>
             <h3>下载并安装</h3>
-            <p data-os="windows">运行 Windows 安装包。不需要 Python、Docker 或额外的后端。</p>
-            <p data-os="macos">打开 macOS DMG，拖进「应用程序」。不需要 Python、Docker 或额外的后端。</p>
+            <p data-os="windows">运行 Windows 安装包即可，不需要 Python、Docker 或额外的后端。</p>
+            <p data-os="macos">打开 DMG，把 InferHearth 拖进「应用程序」即可，不需要 Python、Docker 或额外的后端。</p>
             <div class="code-block" data-os="windows"><span class="prompt">›</span> InferHearth_1.1.0_x64-setup.exe</div>
             <div class="code-block" data-os="macos"><span class="prompt">›</span> InferHearth_1.1.0_aarch64.dmg</div>
           </div>
           <div class="step reveal">
             <div class="step-number">02</div>
             <h3>放入 GGUF 模型</h3>
-            <p>把模型放进模型库目录，或者在“模型”页面导入。</p>
+            <p>把模型放进模型库目录，然后在「模型管理」页扫描。</p>
             <div class="code-block" data-os="windows"><span class="prompt">›</span> %LOCALAPPDATA%\InferHearth\models</div>
             <div class="code-block" data-os="macos"><span class="prompt">›</span> ~/Library/Application Support/InferHearth/models</div>
           </div>
           <div class="step reveal">
             <div class="step-number">03</div>
-            <h3>启动服务</h3>
-            <p>选择 chat、embedding 或 rerank，点击启动，然后使用内置聊天或 API。</p>
+            <h3>启动推理服务</h3>
+            <p>选择聊天、向量或重排模式，点击启动，再用内置聊天或 API。</p>
             <div class="code-block"><span class="prompt">›</span> http://127.0.0.1:8080/v1</div>
-          </div>
-        </div>
-      </section>
-
-      <section id="roadmap" class="section container">
-        <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span> 路线图</div>
-          <h2 class="section-title">今天支持 Windows 和 macOS，<span class="nowrap">下一步是 Linux。</span></h2>
-          <p class="section-lede">
-            InferHearth 基于 Tauri 和 Rust，同一套核心可以迁移到其他桌面平台，<span class="nowrap">而不需要重写。</span>
-          </p>
-        </div>
-        <div class="roadmap">
-          <div class="roadmap-item done reveal">
-            <div class="roadmap-status">已支持</div>
-            <h3>Windows x64</h3>
-            <p>Windows 10/11，内置 CPU、CUDA 13.5 和 Vulkan 运行时。</p>
-          </div>
-          <div class="roadmap-item done reveal">
-            <div class="roadmap-status">已支持</div>
-            <h3>macOS Apple Silicon</h3>
-            <p>macOS 11+，内置 Metal 和 CPU llama.cpp 运行时。</p>
-          </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">计划中</div>
-            <h3>Linux</h3>
-            <p>桌面和无头主机。</p>
-          </div>
-          <div class="roadmap-item reveal">
-            <div class="roadmap-status">探索中</div>
-            <h3>更多运行时</h3>
-            <p>不止 llama.cpp，工作流保持不变。</p>
           </div>
         </div>
       </section>
@@ -460,40 +451,38 @@
           <div class="eyebrow"><span class="dot"></span> 显卡支持</div>
           <h2 class="section-title">哪些显卡可以加速推理？</h2>
           <p class="section-lede">
-            安装包已经带上了 CUDA 13.5 和跨厂商的 Vulkan 运行时。CUDA 13.x 最低需要 R580 驱动，只有依赖 PTX JIT 的架构<span class="nowrap">才需要 R620</span>。AMD 和 Intel 显卡走内置 Vulkan，驱动不支持 Vulkan 1.2+ 时会自动回退到 CPU。Apple Silicon Mac 则使用<span class="nowrap">内置 Metal 运行时和统一内存</span>。
+            Windows 版内置 CUDA 13.5 和 Vulkan，Apple Silicon 使用 Metal；后端不可用时会自动回退到 CPU。
           </p>
         </div>
         <div class="prose reveal">
           <div class="check-row">
             <strong>RTX 50 / 40 / 30</strong>
-            <span><strong>原生 CUDA。</strong>GeForce RTX 50（Blackwell）、RTX 40（Ada）和 RTX 30（Ampere）在 R580 及以上驱动可正常使用。</span>
+            <span><strong>原生 CUDA。</strong>GeForce RTX 50、40、30 需要 R580 及以上驱动。</span>
           </div>
           <div class="check-row">
             <strong>RTX 20 / GTX 16</strong>
-            <span>Turing 架构没有内置原生内核。R580–R615 驱动建议使用 CPU 运行时；升级到 R620+ 后可使用 <span class="nowrap">PTX 回退</span>。</span>
+            <span>Turing 没有原生内核：R620+ 驱动可用 PTX 回退，R580–R615 请用 CPU 运行时。</span>
           </div>
           <div class="check-row">
             <strong>GTX 10 / GTX 900</strong>
-            <span>Pascal 和 Maxwell 架构不受 CUDA 13 支持，请使用 CPU 运行时。</span>
+            <span>Pascal 和 Maxwell 不受 CUDA 13 支持，请用 CPU 运行时。</span>
           </div>
           <div class="check-row">
             <strong>A100 / H100</strong>
-            <span>需要 R620+ 驱动通过 PTX 运行；旧驱动建议使用 CPU 运行时。</span>
+            <span>需要 R620+ 驱动通过 PTX 运行，旧驱动请用 CPU 运行时。</span>
           </div>
           <div class="check-row">
-            <strong>AMD 显卡</strong>
-            <span>Radeon RX、Radeon Pro 和 Ryzen APU 显卡会被识别，并使用内置 Vulkan 运行时；未内置 ROCm。</span>
+            <strong>AMD / Intel</strong>
+            <span>Radeon、Ryzen APU 和 Intel UHD / Iris / Arc 使用内置 Vulkan 1.2+ 运行时；未内置 ROCm 和 SYCL。</span>
           </div>
           <div class="check-row">
-            <strong>Intel 显卡</strong>
-            <span>UHD / Iris Xe 集成显卡和 Arc A/B 独立显卡会被识别，并使用内置 Vulkan 运行时；未内置 SYCL。</span>
+            <strong>Apple Silicon</strong>
+            <span>macOS 11+ 使用内置 Metal 运行时和统一内存。</span>
           </div>
-          <div class="check-row">
-            <strong>笔记本 / Mini PC</strong>
-            <span>带 NVIDIA Optimus 的笔记本会使用独立 NVIDIA 显卡，并遵循上面的表格。只有集成显卡的笔记本和 Mini PC 在驱动支持 Vulkan 1.2+ 时使用 Vulkan，否则使用 CPU 运行时；共享内存和散热会限制持续速度。</span>
-          </div>
-          <p style="margin-top: 14px">
-            InferHearth 会列出机器上的所有显卡，尽量标明是集成还是独立，并识别笔记本、台式机或 Mini PC。启动时它会检查 NVIDIA 驱动、Vulkan 设备和计算能力；选中的后端不可用时会说明原因，同时始终保留 CPU 运行时兜底。macOS 上还会显示 Apple GPU、Metal 版本和统一内存。完整的兼容性矩阵见仓库里的 <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
+          <p class="section-note">
+            InferHearth 会在启动时检测显卡、驱动和 Vulkan 支持，后端不可用时说明原因并回退到 CPU。
+            完整矩阵见仓库里的
+            <a class="text-link" href="https://github.com/SkyeYu785/InferHearth/blob/master/docs/gpu-compatibility.md"><code>docs/gpu-compatibility.md</code></a>。
           </p>
         </div>
       </section>
@@ -507,53 +496,42 @@
           <details class="faq-item reveal">
             <summary>InferHearth 是免费的吗？</summary>
             <p>
-              是，完全免费。InferHearth 以 MIT 许可证开源，你可以随意使用、修改和分发。模型文件本身有各自的许可证，商用前记得确认一下。
+              是。InferHearth 以 MIT 许可证开源，可以自由使用、修改和分发。模型文件有各自的许可证，商用前请确认。
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>我的数据会被上传吗？</summary>
             <p>
-              不会。模型只在本机运行，API 默认绑定 <code>127.0.0.1</code>。如果你把它改成
-              <code>0.0.0.0</code>，InferHearth 会在服务暴露到局域网之前提醒你。
+              不会。模型在本机运行，API 默认只监听 <code>127.0.0.1</code>；改成
+              <code>0.0.0.0</code> 之前，InferHearth 会提醒你服务将暴露到局域网。
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>能跑哪些模型？</summary>
             <p>
-              llama.cpp 支持的单文件和多分片 GGUF 模型都可以，包括聊天、向量和重排。InferHearth
-              会读取模型里的 GGUF 元数据，把架构、量化方式和上下文长度直接显示出来。
+              llama.cpp 支持的单文件和多分片 GGUF 都可以，包括聊天、向量和重排模型。InferHearth
+              会读取元数据，显示架构、量化方式和上下文长度。
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>一定要有 NVIDIA 显卡吗？</summary>
             <p>
-              不一定。只要有 Windows x64 机器，CPU 运行时就能跑，用 Intel 或 AMD
-              核显的笔记本、台式机和 Mini PC 也没问题。内置的 CUDA 13.5 运行时需要 NVIDIA R580 或更新驱动，原生支持
-              GeForce RTX 50、RTX 40 和 RTX 30；RTX 20 / GTX 16 要升到 R620+ 才能用 PTX
-              回退；Pascal 和 Maxwell 只能走 CPU。AMD 和 Intel 显卡用的是内置 Vulkan
-              运行时，没有可用的 Vulkan 1.2+ 设备时会自动回退到 CPU。Apple Silicon 则使用内置 Metal
-              运行时和统一内存。可以对照上面的<a class="text-link" href="#gpu-support">显卡支持表</a>一起看。
-            </p>
-          </details>
-          <details class="faq-item reveal">
-            <summary>AMD 或 Intel 显卡能用吗？</summary>
-            <p>
-              可以。Windows 版内置了跨厂商的 Vulkan 运行时，AMD Radeon / Ryzen 和 Intel
-              UHD / Iris / Arc（包括核显）都能用。我们没有内置 ROCm 和 SYCL；如果机器不支持 Vulkan
-              1.2+，会自动回退到 CPU。Apple Silicon 用的是 Metal 运行时和集成 GPU。
+              不一定。CPU 运行时适用于任何 Windows x64 机器；NVIDIA 显卡走 CUDA，AMD 和 Intel
+              显卡走 Vulkan，Apple Silicon 走 Metal。驱动要求见上方的
+              <a class="text-link" href="#gpu-support">显卡支持表</a>。
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>现有的 OpenAI 客户端能直接接进来吗？</summary>
             <p>
-              可以。把 Base URL 指向 <code>http://127.0.0.1:8080/v1</code>，模型名填部署详情页里显示的别名就行。聊天、向量和重排接口都支持。
+              可以。把 Base URL 指向 <code>http://127.0.0.1:8080/v1</code>，模型名填推理服务详情页里的别名，聊天、向量和重排接口都支持。
             </p>
           </details>
           <details class="faq-item reveal">
             <summary>Windows 为什么会弹 SmartScreen 警告？</summary>
             <p>
-              因为社区构建的安装包可能没有代码签名，SmartScreen 会先拦一下。你可以对照 GitHub Release 页面公布的 SHA-256 做校验，或者干脆从源码自己构建。macOS
-              上第一次打开未签名的 DMG 时，需要右键选择“打开”（或者使用已公证的版本）。签名构建已经在计划里了。
+              社区构建的安装包可能尚未签名，SmartScreen 会先拦截。请对照 GitHub Release 页面公布的
+              SHA-256 做校验，或者从源码构建。macOS 首次打开未签名的 DMG 时，需要右键选择「打开」。
             </p>
           </details>
         </div>
@@ -561,20 +539,21 @@
 
       <section class="cta container">
         <div class="cta-panel reveal">
-          <div class="eyebrow" style="justify-content: center">
+          <div class="eyebrow cta-eyebrow">
             <span class="dot"></span> 准备好了吗
           </div>
           <h2>让模型跑在自己的机器上。</h2>
           <p>
-            下载 Windows 或 Apple Silicon macOS 版 InferHearth，几分钟内跑起<span class="nowrap">第一个本地模型</span>。<span class="nowrap">免费、开源，完全属于你。</span>
+            下载 Windows 或 Apple Silicon macOS 版 InferHearth，几分钟内跑起
+            <span class="nowrap">第一个本地模型</span>。免费、开源，<span class="nowrap">完全属于你</span>。
           </p>
           <div class="cta-actions">
-            <a class="btn btn-primary" data-download href="https://github.com/SkyeYu785/InferHearth/releases/latest">
+            <a class="btn btn-primary" href="download.zh.html">
               <svg class="icon"><use href="#i-download" /></svg>
               下载 InferHearth
             </a>
             <a class="btn btn-ghost" data-repo href="https://github.com/SkyeYu785/InferHearth">
-              在 GitHub 关注
+              在 GitHub 点 Star
               <svg class="icon"><use href="#i-arrow" /></svg>
             </a>
           </div>
@@ -591,14 +570,14 @@
               <span>InferHearth</span>
             </a>
             <p>
-              炉边 · 本地 AI，就在炉边。开源、本地优先的<span class="nowrap">大模型</span>部署与推理管理台。
+              炉边 · 本地 AI，就在炉边。开源、本地优先的大模型部署与推理管理台。
             </p>
           </div>
           <div class="footer-col">
             <h3>产品</h3>
             <a href="#features">功能</a>
-            <a href="download.html">下载</a>
-            <a href="#roadmap">路线图</a>
+            <a href="download.zh.html">下载</a>
+            <a data-repo-path="blob/master/README.md#roadmap" href="https://github.com/SkyeYu785/InferHearth/blob/master/README.md#roadmap">路线图</a>
             <a data-repo-path="releases" href="https://github.com/SkyeYu785/InferHearth/releases">版本发布</a>
           </div>
           <div class="footer-col">
@@ -618,7 +597,7 @@
         </div>
         <div class="footer-bottom">
           <span>© <span data-year>2026</span> InferHearth contributors · MIT License</span>
-          <span>基于 Tauri 2 + llama.cpp · <a href="download.html">Windows x64 · macOS Apple Silicon</a></span>
+          <span>基于 Tauri 2 + llama.cpp · <a href="download.zh.html">Windows x64 · macOS Apple Silicon</a></span>
         </div>
       </div>
     </footer>

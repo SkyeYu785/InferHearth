@@ -76,11 +76,24 @@ function wireOsNote() {
     note.classList.add("visible");
   }
 
+  const isChinese = document.documentElement.lang.startsWith("zh");
+  const titles = isChinese
+    ? {
+        macos: "下载 macOS Apple Silicon DMG",
+        windows: "下载 Windows x64 安装包",
+        linux: "Linux 版本即将推出",
+      }
+    : {
+        macos: "Download the macOS Apple Silicon DMG",
+        windows: "Download the Windows x64 installer",
+        linux: "Linux build coming soon",
+      };
+
   // Both Windows and macOS builds are published from the same releases page.
   document.querySelectorAll("[data-download]").forEach((link) => {
-    if (os === "macos") link.setAttribute("title", "Download the macOS Apple Silicon DMG");
-    if (os === "windows") link.setAttribute("title", "Download the Windows x64 installer");
-    if (os === "linux") link.setAttribute("title", "Linux build coming soon");
+    if (os === "macos") link.setAttribute("title", titles.macos);
+    if (os === "windows") link.setAttribute("title", titles.windows);
+    if (os === "linux") link.setAttribute("title", titles.linux);
   });
 }
 
@@ -150,6 +163,7 @@ function wireReveal() {
 }
 
 function wireSmoothAnchors() {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
     link.addEventListener("click", (event) => {
       const id = link.getAttribute("href");
@@ -157,7 +171,10 @@ function wireSmoothAnchors() {
       const target = document.querySelector(id);
       if (!target) return;
       event.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({
+        behavior: reduceMotion.matches ? "auto" : "smooth",
+        block: "start",
+      });
       history.replaceState(null, "", id);
     });
   });
