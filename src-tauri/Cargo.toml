@@ -36,7 +36,7 @@ thiserror = "2"
 
 [target.'cfg(windows)'.dependencies]
 wmi = "0.18"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_Security_Cryptography",
