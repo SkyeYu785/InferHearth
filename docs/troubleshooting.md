@@ -19,6 +19,7 @@ deployment writes to its own `logs/deployments/<id>.log` and mirrors the same ou
 - [API and connectivity](#api-and-connectivity)
 - [Tray, shutdown and orphan processes](#tray-shutdown-and-orphan-processes)
 - [Reset, upgrade and uninstall](#reset-upgrade-and-uninstall)
+- [Common questions](#common-questions)
 
 ## Installation and launch
 
@@ -247,7 +248,25 @@ Uninstall from Windows Settings → Apps, or move the macOS app to the Trash. Un
 not delete the data directory; remove it manually if you want a clean slate. Model files
 inside `models/` are not removed by the uninstaller.
 
-### Does InferHearth send anything to the internet?
+## Common questions
 
-No. The application makes no outbound requests, collects no telemetry and requires no
+### Does InferHearth download models?
+
+No. It scans a folder you control and only manages GGUF files you place there; there is no
+model marketplace and no in-app download.
+
+### Does it need internet access?
+
+No. The installed app makes no outbound requests, collects no telemetry and requires no
 account. See [Privacy and offline use](../README.md#privacy-and-offline-use).
+
+### Can I run several models at once?
+
+Yes. Every deployment is an independent process with its own port, log file, API key and
+metrics. The practical limit is the host's RAM/VRAM — see
+[Memory and performance](#memory-and-performance).
+
+### Which quantization formats work?
+
+Any GGUF the bundled llama.cpp build can load. Multi-shard models are grouped automatically;
+a missing shard marks the model **Incomplete** and blocks starting it.

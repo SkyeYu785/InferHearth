@@ -28,6 +28,28 @@ llama-server  (CPU/CUDA/Vulkan on Windows, CPU/Metal on macOS, pinned b13098)
 http://127.0.0.1:<port>   OpenAI-compatible API
 ```
 
+## Repository layout
+
+```text
+src/                           React 19 + TypeScript UI
+  app/                         router and Zustand stores
+  components/                  layout, common UI, model/deployment components
+  pages/                       Overview, Models, Deployments, Settings
+  services/                    typed Tauri command wrappers
+  i18n/                        English and Chinese dictionaries
+src-tauri/
+  src/commands/                Tauri IPC commands
+  src/core/                    hardware, GGUF, model, runtime, process, deployment,
+                               monitoring, chat and security managers
+  src/database/                SQLite schema and queries
+  resources/runtime/llama.cpp/ bundled CPU/CUDA/Vulkan/Metal runtime + manifest
+  tauri.macos.conf.json        macOS DMG bundle config
+  Entitlements.plist           hardened-runtime entitlements for bundled dylibs
+docs/                          architecture, development, API, user guide, tests
+scripts/                       verified runtime downloaders and the macOS DMG packager
+website/                       static landing and download site
+```
+
 ## Frontend
 
 - **React Router** (`HashRouter`) with Overview, Models, Deployments, Deployment detail
@@ -109,7 +131,21 @@ PIDs are persisted in `deployments.last_pid`. On startup, WMI (Windows) or `sysi
 (macOS) is queried for llama-server command lines. A process is killed only when its
 command line contains the unique `--alias inferhearth-<slug>` marker. PIDs are then
 cleared.
-This avoids harming manually launched llama.cpp servers.
+This avoids harming manually launched llama.cpp servers. On Windows every child is also
+assigned to a job object, so the OS terminates it even if InferHearth crashes or is
+force-killed.
+
+## Monitoring
+
+`monitor_manager` emits CPU and RAM for the host and for each running service. On Windows,
+GPU utilization and memory come from `nvidia-smi` on NVIDIA adapters and from the Windows GPU
+performance counters (the source behind Task Manager) on Intel and AMD adapters, including
+integrated GPUs, which report their shared-memory working set because dedicated usage alone
+is near zero. Per-process VRAM is used when the driver exposes it, otherwise device-wide
+VRAM. macOS reports device-wide utilization and in-use unified memory from the AGX driver
+via `ioreg`, holding the last non-zero reading for three consecutive samples to avoid
+0%/peak flicker; per-process GPU attribution is not available there. Anything that cannot
+be measured is reported as **N/A** instead of being estimated.
 
 ## Service types
 

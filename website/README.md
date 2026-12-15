@@ -32,7 +32,7 @@ python -m http.server 4321 --directory website
    InferHearth_1.1.0_x64-setup.exe
    ```
 
-3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html` / `download.zh.html`（平台卡片版本、校验命令里的文件名）、`index.html` / `zh.html`（快速开始里的安装包文件名）以及根目录 `README.md` 的构建产物路径；安装包大小在下载页的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
+3. **版本 / 大小 / 校验和**：发版时同步更新 `download.html` / `download.zh.html`（平台卡片版本、校验命令里的文件名）以及 `index.html` / `zh.html`（快速开始里的安装包文件名）；安装包大小在下载页的平台卡片中维护。SHA-256 建议只在 GitHub Release 页面维护，官网指向该页面即可，避免两处不一致。
 
    官网链接默认指向 `main` 分支；如果默认分支变化，请同步修改页脚中的 `tree/main/...` 和 `blob/main/...` 链接。
 

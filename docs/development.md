@@ -80,6 +80,52 @@ cargo test  --manifest-path src-tauri/Cargo.toml
 cargo fmt   --manifest-path src-tauri/Cargo.toml
 ```
 
+## Build the installers
+
+Windows:
+
+```powershell
+pnpm runtime:fetch      # pinned runtime archives
+pnpm test:rust          # unit tests
+pnpm build              # TypeScript + Vite production build
+pnpm tauri build        # NSIS installer
+```
+
+Output: `src-tauri\target\release\bundle\nsis\InferHearth_<version>_x64-setup.exe`
+
+The Windows installer installs per user and never prompts for administrator rights. It
+targets `%LOCALAPPDATA%\InferHearth` by default; a custom folder must be writable by the
+current user, otherwise the file copy step fails. The installer UI follows the system
+language, while the application language is set in Settings → Language. There is no
+installer license page: `LICENSE` and `THIRD_PARTY_LICENSES.md` are installed with the app
+and can be opened from Settings → Licenses.
+
+macOS (Apple Silicon):
+
+```bash
+pnpm runtime:fetch:macos
+pnpm test:rust
+pnpm build:macos
+```
+
+Output: `src-tauri/target/release/bundle/dmg/InferHearth_<version>_aarch64.dmg`
+
+`pnpm build:macos` builds `InferHearth.app`, ad-hoc signs it (or uses
+`APPLE_SIGNING_IDENTITY`) and creates the DMG with `hdiutil`, so it also works on
+headless/CI Macs. `tauri.macos.conf.json` provides the bundle metadata and entitlements; see
+[Runtime packaging](runtime-packaging.md) for signing and notarization notes.
+
+The installers bundle the runtime and third-party license files; model weights are **not**
+bundled. Build artifacts stay out of the repository: pushing a `v*` tag builds the Windows
+and macOS installers in CI and publishes them to GitHub Releases
+([`release.yml`](../.github/workflows/release.yml)). The tag must match the version in
+`package.json`, `Cargo.toml` and `tauri.conf.json`.
+
+`THIRD_PARTY_LICENSES.md` contains the full license text of every bundled Rust crate and
+frontend production dependency, and is shown in Settings → Licenses. Regenerate it with
+`pnpm licenses:generate` after changing dependencies; the Rust half requires
+`cargo install cargo-about --locked --features cli`.
+
 ## Data directories
 
 The app deliberately uses a product folder rather than Tauri's identifier folder so that

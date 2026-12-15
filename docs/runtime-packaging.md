@@ -205,8 +205,8 @@ GPU layers.
 - CUDA remains the preferred backend when both CUDA and Vulkan are usable on an NVIDIA
   GPU; Vulkan is the fallback for AMD/Intel and for NVIDIA systems whose driver is too
   old for the bundled CUDA 13.5 runtime.
-- GPU utilization monitoring still uses `nvidia-smi`; AMD/Intel deployments show CPU and
-  RAM metrics without a live GPU utilization figure.
+- GPU utilization monitoring uses `nvidia-smi` on NVIDIA adapters and the Windows GPU
+  performance counters on AMD and Intel adapters, including integrated GPUs.
 
 See [GPU and driver compatibility](gpu-compatibility.md) for the full consumer GPU
 support matrix.
