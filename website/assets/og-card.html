@@ -1,0 +1,321 @@
+<!doctype html>
+<!--
+  Source for assets/og.png — the 1200x630 social sharing card.
+
+  To regenerate (e.g. after a logo change):
+    1. open this file in a browser (or http://localhost:1420/website/assets/og-card.html)
+    2. set the viewport to 1200x630 CSS px with device scale factor 2
+    3. screenshot the page and downscale the 2400x1260 capture to 1200x630
+       (plain bilinear — sharper resamplers ring around the orange headline)
+  The Inter webfont is fetched from rsms.me so the card matches the site's type.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>og card</title>
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("https://rsms.me/inter/font-files/InterVariable.woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #070b10;
+        --text: #e9eef4;
+        --muted: #9ca8b5;
+        --subtle: #6b7885;
+        --accent: #f5a524;
+        --ember: #e8590c;
+        --green: #3ddc97;
+        --font: "Inter", "Segoe UI", system-ui, sans-serif;
+        --mono: "Cascadia Code", "Consolas", monospace;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+      }
+      #stage {
+        width: 1200px;
+        height: 630px;
+      }
+      #og {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          radial-gradient(680px 620px at 26% 24%, rgba(245, 165, 36, 0.2), transparent 70%),
+          linear-gradient(103deg, #080d13 0%, #090e15 55%, #0c121a 100%);
+        color: var(--text);
+        font-family: var(--font);
+        font-variation-settings: "opsz" 32;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      #og::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+        background-size: 56px 56px;
+        -webkit-mask-image: radial-gradient(1100px 680px at 6% 0%, #000 18%, transparent 78%);
+        mask-image: radial-gradient(1100px 680px at 6% 0%, #000 18%, transparent 78%);
+      }
+
+      .brand {
+        position: absolute;
+        left: 83px;
+        top: 85px;
+        display: flex;
+        align-items: center;
+        gap: 23px;
+      }
+      .brand img {
+        width: 75px;
+        height: 75px;
+        display: block;
+      }
+      .brand span {
+        font-size: 31px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        line-height: 1;
+      }
+
+      .headline {
+        position: absolute;
+        left: 85px;
+        top: 221.5px;
+        font-size: 81.4px;
+        line-height: 1.05;
+        font-weight: 720;
+        letter-spacing: -0.05em;
+      }
+      .headline .l1 {
+        color: var(--text);
+      }
+      .headline .l2 {
+        color: var(--accent);
+      }
+
+      .sub {
+        position: absolute;
+        left: 87px;
+        font-size: 25px;
+        line-height: 1.5;
+        letter-spacing: -0.005em;
+        font-weight: 400;
+      }
+      .sub.one {
+        top: 420px;
+        color: var(--muted);
+      }
+      .sub.two {
+        top: 465px;
+        color: var(--subtle);
+      }
+
+      .pills {
+        position: absolute;
+        left: 83px;
+        top: 549px;
+        display: flex;
+        gap: 20px;
+      }
+      .pill {
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        font-size: 16.7px;
+        font-weight: 600;
+        letter-spacing: -0.005em;
+        white-space: nowrap;
+      }
+      .pill.a {
+        color: var(--accent);
+        background: rgba(245, 165, 36, 0.08);
+        border: 1px solid rgba(245, 165, 36, 0.42);
+      }
+      .pill.b {
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+      }
+
+      .win {
+        position: absolute;
+        left: 759px;
+        top: 189px;
+        width: 362px;
+        height: 297px;
+        border-radius: 14px;
+        background: #0c1219;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.85);
+      }
+      .win-head {
+        height: 45px;
+        display: flex;
+        align-items: center;
+        padding: 0 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        position: relative;
+      }
+      .dots {
+        display: flex;
+        gap: 11px;
+      }
+      .dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: block;
+      }
+      .dots i:nth-child(1) {
+        background: #e2695c;
+      }
+      .dots i:nth-child(2) {
+        background: #eaa93c;
+      }
+      .dots i:nth-child(3) {
+        background: var(--green);
+      }
+      .win-title {
+        position: absolute;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--subtle);
+      }
+      .win-body {
+        padding: 19px 22px 0;
+      }
+      .row {
+        height: 58px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        margin-bottom: 8px;
+      }
+      .row .meta {
+        font-size: 11.5px;
+        color: #8b97a3;
+        line-height: 1.35;
+      }
+      .row .state {
+        font-size: 13.2px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+        letter-spacing: -0.005em;
+      }
+      .row .dot {
+        margin-left: auto;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+      .api {
+        height: 78px;
+        border-radius: 12px;
+        background: rgba(245, 165, 36, 0.06);
+        border: 1px solid rgba(245, 165, 36, 0.4);
+        padding: 14px 16px 0;
+      }
+      .api .label {
+        font-size: 10px;
+        line-height: 1.3;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+      }
+      .api .value {
+        margin-top: 10px;
+        font-family: var(--mono);
+        font-size: 13.2px;
+        line-height: 1.35;
+        color: var(--text);
+      }
+      .api .value b {
+        font-weight: 600;
+        margin-right: 8px;
+      }
+      .api .rule {
+        width: 94px;
+        height: 2px;
+        margin-top: 9px;
+        background: rgba(245, 165, 36, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="og" role="img" aria-label="InferHearth social card">
+        <div class="brand">
+          <img src="logo.svg" alt="" />
+          <span>InferHearth</span>
+        </div>
+
+        <div class="headline">
+          <div class="l1">Local AI,</div>
+          <div class="l2">by your hearth.</div>
+        </div>
+
+        <div class="sub one">Run, serve and monitor local LLMs on your own machine.</div>
+        <div class="sub two">No cloud. No token bills. No command line.</div>
+
+        <div class="pills">
+          <div class="pill a">Open source · MIT</div>
+          <div class="pill b">Windows 10 / 11 x64</div>
+        </div>
+
+        <div class="win">
+          <div class="win-head">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <div class="win-title">InferHearth</div>
+          </div>
+          <div class="win-body">
+            <div class="row">
+              <div>
+                <div class="meta">Qwen 2.5 7B Instruct</div>
+                <div class="state">Running · 127.0.0.1:8080</div>
+              </div>
+              <span class="dot"></span>
+            </div>
+            <div class="row">
+              <div>
+                <div class="meta">nomic-embed-text</div>
+                <div class="state">Running · 127.0.0.1:8081</div>
+              </div>
+              <span class="dot"></span>
+            </div>
+            <div class="api">
+              <div class="label">OPENAI-COMPATIBLE API</div>
+              <div class="value"><b>POST</b>/v1/chat/completions</div>
+              <div class="rule"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

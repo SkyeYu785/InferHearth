@@ -65,6 +65,7 @@ website/
   assets/
     logo.svg          品牌 Logo / favicon
     og.png            社交分享图（1200×630）
+    og-card.html      社交分享图的源文件（改版后用浏览器重新截图）
     screenshots/      应用真实截图（首页预览使用）
   README.md
 ```
@@ -77,6 +78,7 @@ website/
 - 首页包含 Hero、Why local、Features、界面预览、Quick start、GPU 支持、FAQ、CTA。
 - 下载页包含平台卡片、校验说明、系统要求、GPU 支持、源码构建说明和安装 FAQ。
 - 「界面预览」使用 `assets/screenshots/` 下的真实应用截图，按 2 列网格展示，点击可查看原图。
+- 社交分享图 `assets/og.png` 由 `assets/og-card.html` 渲染而来：改 Logo 或文案后，用 1200×630 视口、2 倍像素密度截图，再把 2400×1260 缩到 1200×630。
 - 首页 GPU 支持为精简摘要，完整兼容性矩阵维护在 `docs/gpu-compatibility.md` 和下载页。
 - 移动端适配、键盘焦点、`prefers-reduced-motion` 均已处理。
 
