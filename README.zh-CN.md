@@ -1,4 +1,7 @@
-# InferHearth 炉边
+<h1>
+  <img src="website/assets/logo.svg" width="48" height="48" align="texttop" alt="InferHearth 炉边 logo" />
+  InferHearth 炉边
+</h1>
 
 **面向 Windows 与 Apple Silicon macOS 的本地大模型部署平台 —— 不用命令行也能用上 llama.cpp。**
 

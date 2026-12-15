@@ -1,4 +1,7 @@
-# InferHearth
+<h1>
+  <img src="website/assets/logo.svg" width="48" height="48" align="texttop" alt="InferHearth logo" />
+  InferHearth
+</h1>
 
 **Local LLM deployment platform for Windows and Apple Silicon macOS — llama.cpp without
 the command line.**
