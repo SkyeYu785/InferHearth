@@ -1326,7 +1326,7 @@ a:focus-visible {
 }
 
 .prose {
-  max-width: 820px;
+  max-width: none;
 }
 
 .prose h2 {
