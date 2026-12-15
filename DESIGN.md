@@ -187,7 +187,7 @@ Elevation:
 - Dialog: strong shadow + blurred scrim.
 - Toast/popover: elevated background + strong shadow.
 - The page canvas may carry a very faint dot texture and ambient accent/info tint. Keep it low-contrast; it must never compete with content.
-- Do not add colored glows except the primary button, the brand mark, and the running-status dot.
+- Do not add colored glows except the primary button and the running-status dot.
 
 ### 2.5 Iconography
 

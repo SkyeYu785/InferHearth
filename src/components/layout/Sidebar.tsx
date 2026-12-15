@@ -68,11 +68,7 @@ export function Sidebar() {
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-background-elevated/55 backdrop-blur-xl">
       <div className="flex items-center gap-2.5 px-4 pb-5 pt-6">
-        <img
-          src={logoUrl}
-          alt=""
-          className="size-9 shrink-0 rounded-xl shadow-[0_0_24px_-8px_var(--accent)]"
-        />
+        <img src={logoUrl} alt="" className="size-9 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
             <span className="text-[15px] font-semibold tracking-tight">{t("app.name")}</span>
