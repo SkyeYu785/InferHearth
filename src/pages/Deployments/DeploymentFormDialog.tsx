@@ -394,24 +394,20 @@ export function DeploymentFormDialog({
     if (!estimate) return [];
     const hints: { tone: "warning" | "danger"; text: string }[] = [];
     for (const pool of estimate.pools) {
-      if (pool.severity !== "warning" && pool.severity !== "danger") continue;
-      const label = t(POOL_LABEL_KEYS[pool.kind]);
-      if (pool.severity === "danger" && pool.availableBytes !== null) {
-        hints.push({
-          tone: "danger",
-          text: t("deployments.resourceOver", {
-            pool: label,
-            size: formatBytes(pool.requiredBytes - pool.availableBytes),
-          }),
-        });
-      } else {
-        hints.push({
-          tone: "warning",
-          text: t("deployments.resourceTight", { pool: label }),
-        });
-      }
+      if (pool.severity !== "danger" || pool.availableBytes === null) continue;
+      hints.push({
+        tone: "danger",
+        text: t("deployments.resourceOver", {
+          pool: t(POOL_LABEL_KEYS[pool.kind]),
+          size: formatBytes(pool.requiredBytes - pool.availableBytes),
+        }),
+      });
     }
-    if (hints.length > 0 && estimate.maxContextTokens) {
+    if (
+      form.serviceType === "chat" &&
+      estimate.maxContextTokens !== null &&
+      form.contextSize > estimate.maxContextTokens
+    ) {
       hints.push({
         tone: "warning",
         text: t("deployments.resourceContextCap", {
@@ -420,10 +416,12 @@ export function DeploymentFormDialog({
       });
     }
     return hints;
-  }, [estimate, t]);
+  }, [estimate, t, form.contextSize, form.serviceType]);
 
-  const estimateKnown =
-    estimate?.pools.every((pool) => pool.severity !== "unknown") ?? false;
+  // "Fits" is a positive state, so only claim it when every pool is comfortably
+  // inside its limit. A merely tight pool keeps the pressure-colored bar alone.
+  const estimateFits =
+    estimate?.pools.every((pool) => pool.severity === "ok") ?? false;
 
   const update = <K extends keyof DeploymentInput>(key: K, value: DeploymentInput[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -500,6 +498,9 @@ export function DeploymentFormDialog({
     }
     setRecommending(true);
     try {
+      // Re-read live VRAM usage first: the recommendation is only as accurate as the
+      // host's current memory pressure, which changes while the dialog stays open.
+      await refreshHardware().catch(() => undefined);
       const result = await getGpuLayerRecommendation(
         form.modelId,
         runtimeType,
@@ -991,7 +992,7 @@ export function DeploymentFormDialog({
                       </li>
                     ))}
                   </ul>
-                ) : estimateKnown ? (
+                ) : estimateFits ? (
                   <p className="mt-2.5 flex items-center gap-1.5 text-xs text-success">
                     <CheckCircle2 className="size-3.5 shrink-0" />
                     {t("deployments.resourceFits")}

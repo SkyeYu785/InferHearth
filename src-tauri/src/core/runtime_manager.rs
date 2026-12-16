@@ -683,11 +683,13 @@ pub fn recommend_gpu_layers(
         };
     };
     // Apple Silicon shares RAM between the CPU and GPU; leave more headroom than
-    // on a dedicated GPU so macOS does not start swapping immediately.
+    // on a dedicated GPU so macOS does not start swapping immediately. Dedicated
+    // GPUs use the free VRAM reported by the driver; the runtime buffer below is
+    // the service's own overhead, not a second desktop reserve.
     let budget = if unified_memory {
         total.saturating_mul(2) / 3
     } else {
-        total.saturating_sub(used).saturating_sub(768 * MIB)
+        total.saturating_sub(used)
     };
 
     let gguf = parse_gguf(Path::new(&model.path)).ok();

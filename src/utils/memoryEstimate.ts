@@ -16,8 +16,6 @@ const GPU_CONTEXT_BYTES = 320 * MIB;
 const LOGITS_BYTES_PER_TOKEN = 640 * 1024;
 /** llama.cpp defaults to a 512-token micro-batch, which sizes the logits buffer. */
 const MAX_UBATCH = 512;
-/** Reserved so the desktop and driver keep working while a service loads. */
-const GPU_RESERVE_BYTES = 768 * MIB;
 const MIN_CONTEXT = 256;
 
 /** Bytes per KV element. f16 = 2; q8_0 = 34 and q4_0 = 18 bytes per 32 elements. */
@@ -142,10 +140,12 @@ export function estimateDeploymentMemory({
       : gpu?.vramUsed ?? 0;
   const unified = runtimeType !== "cpu" && gpu?.vendor === "Apple";
   const canOffload = runtimeType !== "cpu" && (vramTotal ?? 0) > 0;
-  // Budget the app is willing to fill, leaving the desktop and driver headroom.
+  // Dedicated GPUs can use all free VRAM: the runtime buffer already covers the
+  // service's own context, logits, and graph allocations. Apple Silicon shares RAM
+  // with the CPU, so it keeps a wider margin to avoid swapping.
   const vramBudget = unified
     ? ((vramTotal ?? 0) * 2) / 3
-    : Math.max(0, (vramTotal ?? 0) - vramUsed - GPU_RESERVE_BYTES);
+    : Math.max(0, (vramTotal ?? 0) - vramUsed);
   const offloadedLayers = !canOffload
     ? 0
     : gpuLayers < 0
@@ -264,10 +264,12 @@ export function estimateDeploymentMemory({
       });
       if (kvCacheOffload) {
         // Growing the context makes the recommender spill expert weights to system
-        // memory, so the ceiling assumes only dense weights stay on the GPU.
+        // memory, so the ceiling assumes only dense weights stay on the GPU. Measure
+        // against the same free VRAM the pool row shows, not the recommender's
+        // reserved budget, or the hint would cap context below a window that fits.
         const denseOnGpu = densePerLayer * offloadedLayers;
         maxContextTokens = contextLimit(
-          vramBudget,
+          available,
           denseOnGpu + gpuBufferBytes,
           kvBytesPerLayerToken * offloadedLayers,
         );
@@ -300,6 +302,15 @@ export function estimateDeploymentMemory({
         ),
       );
     }
+  }
+
+  // The trained context is the hard ceiling; never suggest a window the model cannot serve.
+  const trainedContext =
+    gguf?.contextLength && gguf.contextLength > 0
+      ? Math.floor(Number(gguf.contextLength))
+      : null;
+  if (maxContextTokens !== null && trainedContext !== null) {
+    maxContextTokens = Math.min(maxContextTokens, trainedContext);
   }
 
   return {
