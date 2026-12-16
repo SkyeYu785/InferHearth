@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -31,10 +31,29 @@ import {
   startDeployment,
   stopDeployment,
 } from "@/services/deployments";
+import type { DeploymentStatus, DeploymentView } from "@/types";
 import { normalizeError } from "@/utils/errors";
 import { formatDuration } from "@/utils/format";
 import { DeploymentFormDialog } from "./DeploymentFormDialog";
 import { cn } from "@/utils/cn";
+
+// Running services lead the list so a live instance is never buried below the fold.
+// Transitional states share the running rank on purpose: a card then moves exactly once
+// per real transition instead of jumping again when `starting` resolves to `running`.
+function deploymentRank(status: DeploymentStatus) {
+  return status === "running" || status === "starting" || status === "stopping" ? 0 : 1;
+}
+
+// Derived order only; the store keeps the backend's creation order. The createdAt/id
+// tie-break keeps each group stable no matter which order push events arrive in.
+function orderDeployments(deployments: DeploymentView[]) {
+  return [...deployments].sort(
+    (a, b) =>
+      deploymentRank(a.status) - deploymentRank(b.status) ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      a.id.localeCompare(b.id),
+  );
+}
 
 export default function DeploymentsPage() {
   const { t } = useI18n();
@@ -45,6 +64,8 @@ export default function DeploymentsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopId, setStopId] = useState<string | null>(null);
+
+  const orderedDeployments = useMemo(() => orderDeployments(deployments), [deployments]);
 
   useEffect(() => {
     getDeployments()
@@ -152,7 +173,7 @@ export default function DeploymentsPage() {
         />
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-2">
-          {deployments.map((deployment) => {
+          {orderedDeployments.map((deployment) => {
             const isRunning = deployment.status === "running";
             const startBusy = busy === `start:${deployment.id}`;
             const stopBusy = busy === `stop:${deployment.id}`;

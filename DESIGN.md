@@ -260,6 +260,7 @@ Use a card when content is a bounded, independently actionable group.
 - Read-only data uses borderless rows with dividers. Input-like chrome is reserved for editable controls.
 - A card title is 14/600; a card description is 12/muted and optional. Do not use an uppercase 11px label as the only title.
 - A deployment card summarizes identity, status, configuration, endpoint, and actions. Live metrics (token usage, throughput) belong to the deployment detail; do not add metric rows that appear only while the service runs, because they desynchronize card heights.
+- The deployments list leads with live services (`running`, `starting`, `stopping`) and keeps creation order inside each group, so a running instance is never buried below the fold. The order is derived at render time with a stable comparator (`createdAt`, then `id`); do not persist it in the store or freeze it on mount. Transitional states rank with `running` so one start or stop moves a card exactly once.
 - A failed deployment card shows only the `FAILED` status badge plus `Details`. Error text and log hints belong to the deployment detail; do not repeat the error message on the card, because it desynchronizes card heights and duplicates the detail banner.
 - While a service is starting, the pulsing status badge is the only progress indicator on the card; the "what is happening" hint belongs to the deployment detail.
 
