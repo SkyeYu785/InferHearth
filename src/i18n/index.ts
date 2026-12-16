@@ -353,6 +353,10 @@ const en = {
   "deployments.portHint": "Ports 1024–65535 are allowed.",
   "deployments.findPort": "Find a free port",
   "deployments.contextHint": "llama-server context window, 256–1,048,576.",
+  "deployments.contextHintModel":
+    "llama-server context window, 256–{max} (model maximum).",
+  "deployments.contextExceedsModel":
+    "Context length cannot exceed the model maximum of {max} tokens.",
   "deployments.contextFixed": "Model-fixed",
   "deployments.contextFixedHint":
     "Embedding and rerank context is fixed by the model GGUF; llama.cpp uses the model default.",
@@ -846,6 +850,8 @@ const zh: Record<Keys, string> = {
   "deployments.portHint": "允许端口范围 1024–65535。",
   "deployments.findPort": "自动选择空闲端口",
   "deployments.contextHint": "llama-server 上下文长度，256–1,048,576。",
+  "deployments.contextHintModel": "llama-server 上下文长度，256–{max}（模型上限）。",
+  "deployments.contextExceedsModel": "上下文长度不能超过模型上限 {max} tokens。",
   "deployments.contextFixed": "模型固定",
   "deployments.contextFixedHint":
     "Embedding / Rerank 的上下文由模型 GGUF 决定，llama.cpp 使用模型默认值。",

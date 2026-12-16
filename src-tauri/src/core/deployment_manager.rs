@@ -466,6 +466,30 @@ impl DeploymentManager {
                 "Context size must be between 256 and 1,048,576.",
             ));
         }
+        if input.service_type == ServiceType::Chat {
+            // The GGUF trained context is a hard ceiling; reject a longer window early
+            // instead of letting llama.cpp fail while starting.
+            let model = self.db.model(&input.model_id)?;
+            if let Some(model) = model {
+                let detail = model_detail(&self.db, &model.id)?;
+                let trained = detail
+                    .gguf
+                    .as_ref()
+                    .and_then(|gguf| gguf.context_length)
+                    .filter(|context| *context >= 256);
+                if let Some(trained) = trained {
+                    if input.context_size as u64 > trained {
+                        return Err(AppError::new(
+                            "context_exceeds_model",
+                            format!(
+                                "Context size cannot exceed the model maximum of {} tokens.",
+                                trained
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
         if input.batch_size == 0 || input.batch_size > 65_536 {
             return Err(AppError::new(
                 "invalid_batch",

@@ -68,6 +68,10 @@ const emptyForm: DeploymentInput = {
   apiKeyEnabled: false,
 };
 
+const MIN_CONTEXT = 256;
+/** Upper bound only when the model's GGUF does not report a trained context length. */
+const MAX_CONTEXT_FALLBACK = 1_048_576;
+
 const GPU_NOTE_KEYS: Record<string, TranslationKey> = {
   no_gpu: "deployments.noteNoGpu",
   no_layer_count: "deployments.noteNoLayerCount",
@@ -186,6 +190,8 @@ export function DeploymentFormDialog({
   const looksLikeReranker = /rerank/i.test(
     `${selectedModel?.name ?? ""} ${selectedModel?.path ?? ""}`,
   );
+  // The GGUF trained context is the hard ceiling; llama.cpp cannot serve a longer window.
+  const maxContextSize = nativeContext ?? MAX_CONTEXT_FALLBACK;
 
   useEffect(() => {
     if (!open) return;
@@ -279,12 +285,17 @@ export function DeploymentFormDialog({
         setNativeContext(context);
         setNativeDimension(dimension);
         setNativeGguf(detail.gguf ?? null);
-        if (context && form.serviceType !== "chat") {
-          setForm((current) =>
-            current.modelId === form.modelId && current.serviceType !== "chat"
-              ? { ...current, contextSize: context }
-              : current,
-          );
+        if (context) {
+          setForm((current) => {
+            if (current.modelId !== form.modelId) return current;
+            const nextContext =
+              current.serviceType !== "chat"
+                ? context
+                : Math.min(current.contextSize, context);
+            return nextContext === current.contextSize
+              ? current
+              : { ...current, contextSize: nextContext };
+          });
         }
       })
       .catch(() => {
@@ -547,8 +558,20 @@ export function DeploymentFormDialog({
       setError(t("deployments.portHint"));
       return;
     }
-    if (form.serviceType === "chat" && form.contextSize < 256) {
+    if (form.serviceType === "chat" && form.contextSize < MIN_CONTEXT) {
       setError(t("deployments.contextHint"));
+      return;
+    }
+    if (
+      form.serviceType === "chat" &&
+      nativeContext &&
+      form.contextSize > nativeContext
+    ) {
+      setError(
+        t("deployments.contextExceedsModel", {
+          max: formatTokenCount(nativeContext),
+        }),
+      );
       return;
     }
     if (form.kvCacheType !== "f16" && form.flashAttention === "off") {
@@ -820,17 +843,27 @@ export function DeploymentFormDialog({
               label={t("deployments.context")}
               hint={
                 form.serviceType === "chat"
-                  ? t("deployments.contextHint")
+                  ? nativeContext
+                    ? t("deployments.contextHintModel", {
+                        max: formatTokenCount(nativeContext),
+                      })
+                    : t("deployments.contextHint")
                   : t("deployments.contextFixedHint")
               }
             >
               {form.serviceType === "chat" ? (
                 <Input
                   type="number"
-                  min={256}
-                  max={1048576}
+                  min={MIN_CONTEXT}
+                  max={maxContextSize}
                   value={form.contextSize}
-                  onChange={(event) => update("contextSize", Number(event.target.value))}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    update(
+                      "contextSize",
+                      value > maxContextSize ? maxContextSize : value,
+                    );
+                  }}
                   aria-label={t("deployments.context")}
                 />
               ) : (

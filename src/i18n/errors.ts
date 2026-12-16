@@ -24,6 +24,7 @@ const zh: Record<string, string> = {
   invalid_chat: "聊天消息无效：至少需要一条消息，且单条不能超过 4 MiB。",
   invalid_close_behavior: "关闭行为必须为询问、最小化到托盘或退出。",
   invalid_context: "上下文长度必须介于 256 和 1,048,576 之间。",
+  context_exceeds_model: "上下文长度不能超过模型支持的上下文上限。",
   invalid_embedding_input: "待嵌入文本不能为空，且不能超过 64 KiB。",
   invalid_gpu_layers: "GPU 层数必须为 -1（自动）或 0–512；CPU 运行时必须为 0。",
   invalid_gpu_policy: "GPU 层数策略必须为自动或手动。",
