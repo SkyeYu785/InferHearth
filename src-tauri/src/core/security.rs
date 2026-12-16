@@ -240,7 +240,7 @@ fn encrypt_with_key(key: &[u8; 32], plaintext: &[u8]) -> AppResult<Vec<u8>> {
     let mut nonce = [0u8; NONCE_LEN];
     OsRng.fill_bytes(&mut nonce);
     let ciphertext = cipher
-        .encrypt(Nonce::from_slice(&nonce), plaintext)
+        .encrypt(&Nonce::from(nonce), plaintext)
         .map_err(|_| {
             AppError::new(
                 "secret_encrypt_failed",
@@ -266,11 +266,17 @@ fn decrypt_with_key(key: &[u8; 32], blob: &[u8]) -> AppResult<Vec<u8>> {
         ));
     }
     let nonce = &blob[ENCRYPTION_MAGIC.len()..ENCRYPTION_MAGIC.len() + NONCE_LEN];
+    let nonce = Nonce::try_from(nonce).map_err(|_| {
+        AppError::new(
+            "secret_decrypt_failed",
+            "The saved API key is not in the macOS encryption format.",
+        )
+    })?;
     let ciphertext = &blob[ENCRYPTION_MAGIC.len() + NONCE_LEN..];
     let cipher = Aes256Gcm::new_from_slice(key)
         .map_err(|_| AppError::new("secret_decrypt_failed", "Unable to initialise AES-256-GCM."))?;
     cipher
-        .decrypt(Nonce::from_slice(nonce), ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|_| {
             AppError::new(
                 "secret_decrypt_failed",
