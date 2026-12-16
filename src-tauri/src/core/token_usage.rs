@@ -24,6 +24,7 @@ impl TokenUsage {
     ///
     /// `prompt_tokens` already counts evaluated and reused tokens, so it is the
     /// denominator; `None` when the build does not expose the cached counter.
+    #[cfg(test)]
     pub fn cache_hit_ratio(&self) -> Option<f64> {
         let cached = self.prompt_cached_tokens?;
         let total = self.prompt_tokens?;
