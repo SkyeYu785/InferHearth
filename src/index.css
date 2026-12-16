@@ -35,6 +35,16 @@
 
 :root {
   color-scheme: light;
+  /* macOS overlays the native title bar on the app; the shell reserves this strip. */
+  --titlebar-inset: 0px;
+  /*
+   * Distance from the title bar to the first content. On macOS the overlaid title bar
+   * clears the traffic lights vertically, so the sidebar brand and page header sit
+   * right under it; fullscreen keeps a small guard strip so the lights never land on
+   * the brand while the exit animation runs.
+   */
+  --sidebar-top: 24px;
+  --content-top: 28px;
   --bg: #f3f7f8;
   --bg-elevated: #ffffff;
   --card: #ffffff;
@@ -80,6 +90,42 @@
   --warning: #f2b95c;
   --danger: #f47c82;
   --info: #6cbcf7;
+}
+
+/*
+ * macOS overlaid title bar: the native title bar is transparent and the traffic
+ * lights float on the app surface, so the shell keeps its background behind them
+ * and only pads its content down by the title bar height.
+ */
+html.titlebar-overlay {
+  --titlebar-inset: 36px;
+  --sidebar-top: 6px;
+  --content-top: 6px;
+}
+
+/*
+ * macOS hides the title bar and traffic lights in fullscreen, so the reserved strip
+ * collapses. The brand and header stay at the same 42px position as in windowed mode
+ * (they clear the light zone on their own), so toggling fullscreen never moves them.
+ */
+html.titlebar-overlay.titlebar-fullscreen {
+  --titlebar-inset: 0px;
+  --sidebar-top: 42px;
+  --content-top: 42px;
+}
+
+/* Draggable strip behind the overlaid title bar; the traffic lights stay above it. */
+.titlebar-drag-region {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--titlebar-inset);
+  z-index: 30;
+}
+
+html.titlebar-fullscreen .titlebar-drag-region {
+  display: none;
 }
 
 @layer base {

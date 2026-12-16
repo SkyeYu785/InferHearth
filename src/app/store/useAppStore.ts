@@ -85,12 +85,36 @@ function resolveTheme(theme: Theme): "dark" | "light" {
   return theme;
 }
 
+/**
+ * macOS draws the native title bar on top of the app, so the shell reserves that strip.
+ * Only true inside the desktop build; the browser preview keeps the plain layout.
+ */
+const overlaysTitleBar =
+  "__TAURI_INTERNALS__" in window && navigator.userAgent.includes("Macintosh");
+
+/**
+ * Keep the window chrome (macOS title bar and its traffic lights) in the app's theme,
+ * so a dark app never sits under a light bar, or the reverse.
+ */
+async function syncWindowTheme(theme: Theme) {
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    // "system" hands the window back to the OS appearance.
+    await getCurrentWindow().setTheme(theme === "system" ? null : theme);
+  } catch {
+    // Window chrome is cosmetic; a failed call must not break startup or a theme switch.
+  }
+}
+
 function applyAppearance(language: Language, theme: Theme) {
   const resolved = resolveTheme(theme);
   setActiveLanguage(language);
   document.documentElement.lang = language;
   document.documentElement.classList.toggle("dark", resolved === "dark");
   document.documentElement.classList.toggle("light", resolved === "light");
+  document.documentElement.classList.toggle("titlebar-overlay", overlaysTitleBar);
+  void syncWindowTheme(theme);
 }
 
 function mergeRuntime(
