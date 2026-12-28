@@ -255,7 +255,7 @@ html.titlebar-fullscreen .titlebar-drag-region {
   }
 }
 .animate-page {
-  animation: fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 @keyframes dialog-in {
