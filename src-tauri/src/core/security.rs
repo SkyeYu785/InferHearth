@@ -133,9 +133,15 @@ fn load_or_create_master_key() -> AppResult<[u8; 32]> {
     if let Some(hex) = read_keychain_secret()? {
         return decode_key(&hex);
     }
-    use rand::{rngs::OsRng, RngCore};
+    use rand::rngs::SysRng;
+    use rand::TryRng;
     let mut key = [0u8; 32];
-    OsRng.fill_bytes(&mut key);
+    SysRng.try_fill_bytes(&mut key).map_err(|err| {
+        AppError::new(
+            "secret_encrypt_failed",
+            format!("Unable to generate an API key encryption key: {err}"),
+        )
+    })?;
     write_keychain_secret(&encode_hex(&key))?;
     Ok(key)
 }
@@ -233,12 +239,18 @@ fn decode_key(hex: &str) -> AppResult<[u8; 32]> {
 fn encrypt_with_key(key: &[u8; 32], plaintext: &[u8]) -> AppResult<Vec<u8>> {
     use aes_gcm::aead::{Aead, KeyInit};
     use aes_gcm::{Aes256Gcm, Nonce};
-    use rand::{rngs::OsRng, RngCore};
+    use rand::rngs::SysRng;
+    use rand::TryRng;
 
     let cipher = Aes256Gcm::new_from_slice(key)
         .map_err(|_| AppError::new("secret_encrypt_failed", "Unable to initialise AES-256-GCM."))?;
     let mut nonce = [0u8; NONCE_LEN];
-    OsRng.fill_bytes(&mut nonce);
+    SysRng.try_fill_bytes(&mut nonce).map_err(|err| {
+        AppError::new(
+            "secret_encrypt_failed",
+            format!("Unable to generate an API key encryption nonce: {err}"),
+        )
+    })?;
     let ciphertext = cipher
         .encrypt(&Nonce::from(nonce), plaintext)
         .map_err(|_| {
